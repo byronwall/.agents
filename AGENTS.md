@@ -122,6 +122,16 @@ Rules:
 - Move up one tier when a worker fails twice on the same step or reports that the task needs judgment. Do not start at the higher tier "to be safe".
 - Byron's explicit model choice always wins.
 
+## Mentioned threads: new session, not a revive
+
+When Byron mentions another thread or session (an `@[...]` mention, a link, or a title) and gives work for it, start a NEW session for that work. Do not send the work to the old thread.
+
+- An old thread can hold 500k tokens with an expired cache. A message to it re-reads all of that, which is very expensive.
+- Send work to the old thread only when Byron says so explicitly, for example "do the work in the other thread", "revive that thread", or "send it to that session".
+- Give the new session a short, complete brief: the task, the repository, the branch or PR, and the task ID. Read the old thread's recent events or its task file to write the brief. Do not fork the old thread's context.
+- If it is not clear whether Byron wants a new session or the old thread, ask him before you act.
+- This applies to every message to another session (SendMessage, `send_message`), not only to work requests.
+
 ## Orchestration and workers (Codex only)
 
 - An orchestrator task name starts with `⭐ <family-icon> 00 ·`. Treat this
