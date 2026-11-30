@@ -80,6 +80,11 @@
   transition-timing-function: var(--ease);
   -webkit-tap-highlight-color: transparent;
 }
+/* The pointer sweeps across rows and menu items: a fade trails it, so hover switches at once.
+   Add menu-item classes here. */
+.row {
+  transition-duration: 0ms;
+}
 :is(.btn, .text-btn, .icon-btn, .seg, .tag):active {
   transition-duration: var(--dur-instant);
 }

@@ -46,6 +46,24 @@ Byron reviews UI on a large monitor and works through it quickly. He wants calm,
 - A list pane never scrolls sideways. Set `overflow-x: hidden` on list panes, cap every chip to the row width (`max-width: 100%` with an ellipsis), and give long values a short form. One sentence-long chip (684px) made a whole list scroll sideways (Nov 2026).
 - Hover cards sit close to the trigger and above everything else. Remove hover cards that only repeat what is visible; Byron finds them annoying.
 
+## Worst-case data
+
+Before you report a data screen as done, show it with hostile data.
+
+- Text columns in flex or grid get `min-width: 0` (`minmax(0, 1fr)`). Icons,
+  avatars and row actions get `flex-shrink: 0`.
+- Emails and URLs get `overflow-wrap: anywhere`.
+- Never truncate a number, amount, date or other compared value.
+- When names differ at the end (paths, hashes, files), truncate in the middle.
+- Numbers that change or line up use `tabular-nums`. Format numbers and plurals
+  with `Intl`. Guard `null` and `NaN`.
+- Test 0, 1, page size + 1 and 1,000+ items, the longest value the schema
+  allows, and 200% zoom. Report a field with no length limit.
+- Swap fixtures where data enters, behind a dev toggle in the URL. Do not edit
+  markup to force a break.
+
+(Adapted from Emil Kowalski's `break-ui` skill, MIT.)
+
 ## Entity hover cards
 
 Byron likes dense hover cards on entity links (a company, person, project, or task). The goal is to understand the entity without navigating to its page.
@@ -161,7 +179,7 @@ Byron called the result of these rules "really nice" (Nov 2026, on a master/deta
   - Tailwind 4: `cursor-pointer hover:bg-(--hover) active:bg-(--press) active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2` on the component, not on each use. Tailwind 4 `hover:` already applies only under `@media (hover: hover)`.
   - Panda: `_hover`, `_active`, `_focusVisible`, and `cursor: "pointer"` in the recipe base, and in each variant whose fill differs. A variant with `_hover` but no `_active` is the usual miss.
 - Prove the states with `audit-states.mjs` (see "Working method"), not by eye.
-- Use `emil-design-eng` motion: short color fades of 120–160ms, no `transition: all`, respect reduced motion.
+- Use `emil-design-eng` motion: short color fades of 120–160ms, no `transition: all`, respect reduced motion. Rows and menu items that the pointer sweeps across get no hover fade; their hover fill switches at once.
 - A dialog containing typed text does not close on a backdrop click; require Cancel. An empty dialog may close on any outside click.
 - A dialog or menu with a text filter focuses it on open, and only Esc (or ×) closes it. No letter key closes or toggles it while the filter has focus, including the key that opened it; every letter must be searchable.
 - An investigatory click never navigates. Clicking a row, step, or reference to find out what it is opens a modal, popover, or peek over the current page, with the selection in the URL; leaving the page takes an explicit "Open" action. ("An investigatory click is jumping you around, which is not what we want", Nov 2026.)
@@ -179,7 +197,7 @@ Byron called the result of a controls pass with these rules much better than bef
 - Use one state model everywhere:
   - Hover is one step stronger, and only under `@media (hover: hover)`.
   - Press is two steps stronger, plus `scale(0.97)` on compact controls. It snaps in at the instant duration.
-  - Selected uses the accent tint and switches at once. Only hover fades.
+  - Selected uses the accent tint and switches at once. Only hover fades, and not on rows or menu items.
   - Focus shows only for the keyboard (`:focus-visible`). Compact controls get a 2px ring outside. Rows get the ring inside, because scroll containers clip an outside ring. Fields get a border and a soft halo.
   - Disabled is 45% opacity with a not-allowed cursor.
 - A state must never change a control's size. Selected tabs, tags, segments, and buttons keep the rest font weight, border width, and padding. Bold selection made controls 1–5px wider and reflowed tag rows.
