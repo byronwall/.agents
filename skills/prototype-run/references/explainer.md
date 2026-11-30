@@ -28,6 +28,10 @@ Every image carries `data-kind` (`mockup`, `built`, `diagram`, `chart`): mockups
 
 Before Byron reviews or records: start the server from the branch with the plain command, warm it (open each way in once), run automatic agent work ahead of time or turn it off for the session, and clear eval leftovers from the fixture. Nothing he is reading should change under him.
 
+## After a feedback round
+
+Republish the page after each fix round. Add a "What changed since the first explainer" part that lists durable new behavior apart from corrections (fix stale statements in place as well), a "How we got here" part per review round (what it found, what got fixed, what's open), and the open decisions with the settled ones removed. Label every image by the round of code it shows, and pre-fix frames as Before, using the after-shots the fix round saved.
+
 ## Checks before saying it's done
 
 1. `template/check.py` passes (every image has a kind and a file; prints the `files` list).

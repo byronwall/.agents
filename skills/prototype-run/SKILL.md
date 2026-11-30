@@ -51,7 +51,7 @@ Blind eval attempts run on Sonnet; Codex reviews, councils and writes server cod
 
 Entry: Byron names one or more features, usually from a pitch or seed document.
 
-1. **Scope and completeness.** Record in the coordinating task, from Byron's words, (a) the scope: the whole feature by default, or the thin vertical slice he names, and (b) how complete he wants it: build only, build plus second pass, or a usage budget if he gives one. Don't ask if he didn't say; default to the whole feature, unattended, with the second pass only when he asked for "as good as possible" or gave a budget. After this the run doesn't stop for him until Phase 4's approval, then not until Phase 9. A usage budget is a ceiling, never a target: a prototype is done when it matches its shape, plan and mockups with a good experience and polish, however much budget is left. Never spend leftover time or tokens for their own sake.
+1. **Scope and completeness.** Record in the coordinating task, from Byron's words, (a) the scope: the whole feature by default, or the thin vertical slice he names, and (b) how complete he wants it: build only, build plus second pass, or a usage budget if he gives one. Don't ask if he didn't say; default to the whole feature, unattended, with the second pass only when he asked for "as good as possible" or gave a budget. After this the run doesn't stop for him until Phase 4's approval, then not until Phase 9. A usage budget is a ceiling, never a target: a prototype is done when it matches its shape, plan and mockups with a good experience and polish, however much budget is left. Never spend leftover time or tokens for their own sake. When a pitch is as large as a whole new surface, suggest once a core slice that reaches something testable sooner, with the rest as a follow-up; Byron often answers "do it all", and that's fine.
 2. **Tasks.** Create a coordinating task and one task per prototype with the workspace's task script, or a `docs/prototypes/<name>/` folder per prototype where there's no task system.
 3. **The app's facts.** From the overlay, or written into the coordinating task now: the repository and its agent instructions, how to start a server and on which port, whether two servers can share its data, the design rules and tokens, the test command, the PR-description skill. Follow the repository's rule on branches; if it says not to create one unasked, ask once, here, whether the prototype gets its own branch.
 4. **Start one design session per prototype** with the brief in [references/session-briefs.md](references/session-briefs.md), and a shared notes folder for the group.
@@ -93,8 +93,9 @@ Exit: Byron says to scope it.
 2. **Make the prototype its own dedicated thing** where that keeps it unconflicted with existing features, duplicating existing behaviour when useful; fold it back into shared primitives only after it works.
 3. **Fixture needs.** Ask what starting data the prototype needs to really shine: what a user would need to see for the feature to be worth having, what the eval tasks need to have an answer, and the hard cases from the mockups. Check whether an existing fixture has it. Write the answer into the shape: reuse fixture X, extend it with Y, or build a new one.
 4. **Evals** from [references/eval-method.md](references/eval-method.md): `evals.md` with 12 to 15 jobs-to-be-done tasks, two or three discriminating ones (some only the new visual can answer, when a visual is the point), the speed walk, the visual read, prompt and change-request suites when there's an agent, and an eval step in every milestone that adds an agent job or a new way of looking at data.
-5. **Mockup coverage.** List every UI piece the shape calls for (each surface, panel, state and way in, such as a chat beside a new object) and the mockup that shows it. A piece with no clear mockup is a gap: mock it now by the Phase 2 method, or name it in the approval.
-6. **Approval, on its own.** Ask for his approval of the shape and plan as its own step, never folded into a go-ahead for the run. Lead with **where the build stops**: what will be built; every statement from his intent answers that the shape narrows, defers or reverses, quoted beside the new reading; every praised mockup that won't be built; and every shaped UI piece with no mockup. The shape may not reverse something he stated without this. Expect him to send it back for more mockups; that's the point.
+5. **Decide shared questions once.** When several prototypes in a run face the same question (where chat about an object goes, how its history shows), settle it once at the coordinating task and apply it to every prototype, rather than asking per prototype.
+6. **Mockup coverage.** List every UI piece the shape calls for (each surface, panel, state and way in, such as a chat beside a new object) and the mockup that shows it. A piece with no clear mockup is a gap: mock it now by the Phase 2 method, or name it in the approval.
+7. **Approval, on its own.** Ask for his approval of the shape and plan as its own step, never folded into a go-ahead for the run. Lead with **where the build stops**: what will be built; every statement from his intent answers that the shape narrows, defers or reverses, quoted beside the new reading; every praised mockup that won't be built; and every shaped UI piece with no mockup. The shape may not reverse something he stated without this. Expect him to send it back for more mockups; that's the point.
 
 Exit: Byron approves the shape, with where the build stops in front of him.
 
@@ -115,6 +116,8 @@ Exit: the fixture is committed, loads from a clean checkout into each prototype'
 Entry: an approved plan, the fixture, gold. The run orchestrator writes the run brief from [references/run-brief.md](references/run-brief.md) into the coordinating task, then starts one Opus build session per milestone per prototype on it and arms a heartbeat.
 
 Each milestone: read, council when the design is open (an Opus subagent and Codex on the same brief), build (Claude writes all UI; Codex writes server code and tests, never UI), focused tests, evals, Codex review sorted into regression / pre-existing / theoretical / wrong, browser proof on the fixture, record. The full loop, the server rules and the usage-limit rules are in the run brief. Run unattended: decide open choices with a council and record them under Decisions made unattended.
+
+**Reuse the app's shells.** The build brief lists the app's existing panel chrome, chat composer, hover card, markdown renderer, query view, table and chart components and error styling. The prototype uses them rather than rebuilding its own, and each review checks that none was rebuilt.
 
 **Build to the mockups.** The picked mockup is the most important design artifact: the built screen should look very close to it, pixel for pixel, or the task records a real reason for each difference. The mockup's HTML is a useful reference for components, but the built markup needn't match it. A council chooses among mocked designs; it never invents a new visual. UI the mockups don't cover gets mocked first by the Phase 2 method, then built as drawn, and is listed as not from an approved mockup at the top of the summary.
 
@@ -151,13 +154,16 @@ Entry: Byron records a walk-through (with Context Recorder), usually following t
 
 1. Run `context-recorder-breakdown` on the recording: an exhaustive categorized feedback list at `<task>/feedback/<date>-recording.md`, with its check proving every comment and mark was covered.
 2. Sort every item:
-   - **Prototype fix:** back through Phase 6's loop on the same branch and PR, then a PR description update and an explainer republish.
+   - **Prototype fix:** back through Phase 6's loop on the same branch and PR, then a PR description update and an explainer republish. When an agent-driven feature fails in several different-looking ways (a validation error, a wrong but valid result, a silent "nothing changed"), look for one shared cause in what the agent can express before patching each symptom.
    - **Decision for Byron:** a decision step in the prototype's task with the options.
    - **General UI feedback** about the host app, not the prototype: one shared task for the app, not the prototype's steps.
    - **Process lesson:** anything that says the process produced the wrong thing or made him repeat himself. Append it to the overlay's feedback log (or the coordinating task's, with no overlay). When the lesson holds for any app, fold it into this skill too and mark it folded.
-3. Record a dated update in each prototype task and the coordinating task.
+3. **Fix round.** When several agents fix in parallel, give each its own server and its own copy of the fixture's data (Phase 5), or batch server edits and restart once, and do browser checks only after the server-side agents finish: a hot-reloading save restarts the server under everyone. Save one screenshot per fixed item into the feedback folder as it's verified (state, round, commit).
+4. **Siblings.** When prototypes are reviewed one after another, turn each review's complaints into a checklist and fix the matches in the prototypes not yet reviewed, before their reviews.
+5. **Close the round** with a short second recording of the same steps on the fix commit, in the same session when possible; it confirms the fixes and surfaces the next gaps. Then republish the explainer (see [references/explainer.md](references/explainer.md#after-a-feedback-round)).
+6. Record a dated update in each prototype task and the coordinating task.
 
-Exit: every item is fixed, decided, routed or logged.
+Exit: every item is fixed, decided, routed or logged, and the short re-recording is done or offered.
 
 ## Phase 11: Make it real
 
