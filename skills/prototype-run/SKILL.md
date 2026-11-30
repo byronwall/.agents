@@ -36,8 +36,8 @@ Blind eval attempts run on Sonnet; Codex reviews, councils and writes server cod
 | --- | --- | --- | --- | --- |
 | 0 | Frame | Names the scope and how complete | `orchestrate-work` | Tasks exist, scope and completeness recorded, design sessions started |
 | 1 | Questions | Voice-over answers | `software-design-sleuth` | Intent brief written from his answers |
-| 2 | Mockups, breadth | Voice-over read | `byron-ui-taste`, `dataviz` | 3 to 5 directions screenshotted, his read recorded |
-| 3 | Mockups, depth | Voice-over read, "go scope it" | same | Blends built, flow diagram if interactive, he says scope it |
+| 2 | Mockups, breadth | Voice-over read | `ui-mockups` | 3 to 5 directions screenshotted, his read recorded |
+| 3 | Mockups, depth | Voice-over read, "go scope it" | `ui-mockups` | Blends built, flow diagram if interactive, he says scope it |
 | 4 | Shape and plan | Approves the shape | `software-design-sleuth`, `consider-contrast` | Shape, plan with milestones, fixture needs, evals, his approval |
 | 5 | Fixture and base | None | `gh-stack` if a stack is involved | The fixture is in the repository, reproducible, with gold answers |
 | 6 | Build loop, per milestone | None | `byron-ui-taste`, `pr-description` | Every milestone built, evaled, reviewed, proven, recorded |
@@ -69,21 +69,13 @@ Exit: the intent brief is written.
 
 ## Phase 2: Mockups, breadth
 
-1. Load `byron-ui-taste` in full, and `dataviz` when there are charts. Read the repository's design rules.
-2. Make a scratch checkout of the app and start it on its own port, checking that sibling design sessions aren't using that port or its data.
-3. Build **3 to 5 mockups, each a fundamentally different direction**: what it emphasizes, the layout, the structure, the navigation. Never vary the theme: real design tokens, real components, real data. Force them into the running app with throwaway edits (swap a component, route or panel with hard-coded data, or inject into the page). Never commit, push or open a PR from these edits.
-4. Label every mockup uniquely across rounds: `R1-A`, `R1-B`, then `R2-A`, so voice-overs are never ambiguous.
-5. Screenshot each in a browser (navigate, then resize, then screenshot; see [references/explainer.md](references/explainer.md#browser-traps)), at every width the feature can live at. Save to `<task>/mockups/r1-a-<name>.png`.
-6. List them in the task under a Mockups, round 1 heading, each with a one-line direction and what it trades off; show Byron the task and ask which directions to push.
+Follow the `ui-mockups` skill, steps 1 to 6: a scratch checkout on its own port (check sibling design sessions' ports and data first), 3 to 5 fundamentally different directions built inside the running app with its real tokens, components and data as throwaway edits that are never committed, labels unique across rounds, screenshots at every width into `<task>/mockups/`, and a Mockups, round 1 section in the task. Ask Byron which directions to push.
 
 Exit: Byron's read is recorded: kept, dropped, blended.
 
 ## Phase 3: Mockups, depth
 
-1. Build 5 to 10 mockups that blend and deepen what he liked, two or three per kept direction plus one distilled recommendation. Answer every concern he raised, and show the hard cases (list values, a gnarly input, an empty state).
-2. When the feature is a flow (click here, land there), add a `draftably` flow diagram of how the views connect.
-3. Record his read the same way. Usually he says "go scope it" after round two; a third round only if he asks.
-4. Keep a **praised list**: every mockup he liked. Each one is built, or named as deferred with a reason in the shape and at the top of the summary. A shape that quietly defers a mockup he liked leaves him asking "where's that version?" after the run.
+Follow the `ui-mockups` skill, step 7: 5 to 10 blends with the hard cases, a flow diagram when the feature is a flow, and his read recorded. Keep its **praised list** in the task; Phase 4 carries it into the shape and the summary. Usually he says "go scope it" after round two; a third round only if he asks.
 
 Exit: Byron says to scope it.
 
@@ -94,7 +86,7 @@ Exit: Byron says to scope it.
 3. **Fixture needs.** Ask what starting data the prototype needs to really shine: what a user would need to see for the feature to be worth having, what the eval tasks need to have an answer, and the hard cases from the mockups. Check whether an existing fixture has it. Write the answer into the shape: reuse fixture X, extend it with Y, or build a new one.
 4. **Evals** from [references/eval-method.md](references/eval-method.md): `evals.md` with 12 to 15 jobs-to-be-done tasks, two or three discriminating ones (some only the new visual can answer, when a visual is the point), the speed walk, the visual read, prompt and change-request suites when there's an agent, and an eval step in every milestone that adds an agent job or a new way of looking at data.
 5. **Decide shared questions once.** When several prototypes in a run face the same question (where chat about an object goes, how its history shows), settle it once at the coordinating task and apply it to every prototype, rather than asking per prototype.
-6. **Mockup coverage.** List every UI piece the shape calls for (each surface, panel, state and way in, such as a chat beside a new object) and the mockup that shows it. A piece with no clear mockup is a gap: mock it now by the Phase 2 method, or name it in the approval.
+6. **Mockup coverage.** Run the `ui-mockups` coverage pass (step 8) against the shape: every UI piece it calls for, and the mockup that shows it. Mock each gap now, or name it in the approval.
 7. **Approval, on its own.** Ask for his approval of the shape and plan as its own step, never folded into a go-ahead for the run. Lead with **where the build stops**: what will be built; every statement from his intent answers that the shape narrows, defers or reverses, quoted beside the new reading; every praised mockup that won't be built; and every shaped UI piece with no mockup. The shape may not reverse something he stated without this. Expect him to send it back for more mockups; that's the point.
 
 Exit: Byron approves the shape, with where the build stops in front of him.
@@ -119,7 +111,7 @@ Each milestone: read, council when the design is open (an Opus subagent and Code
 
 **Reuse the app's shells.** The build brief lists the app's existing panel chrome, chat composer, hover card, markdown renderer, query view, table and chart components and error styling. The prototype uses them rather than rebuilding its own, and each review checks that none was rebuilt.
 
-**Build to the mockups.** The picked mockup is the most important design artifact: the built screen should look very close to it, pixel for pixel, or the task records a real reason for each difference. The mockup's HTML is a useful reference for components, but the built markup needn't match it. A council chooses among mocked designs; it never invents a new visual. UI the mockups don't cover gets mocked first by the Phase 2 method, then built as drawn, and is listed as not from an approved mockup at the top of the summary.
+**Build to the mockups.** The picked mockup is the most important design artifact; follow the `ui-mockups` skill, step 9. The built screen looks very close to it, pixel for pixel, or the task records a real reason for each difference; the built markup needn't match the mockup's HTML. A council chooses among mocked designs and never invents a new visual. UI the mockups don't cover is mocked first, built as drawn, and listed as not from an approved mockup at the top of the summary.
 
 **On by default.** The feature is on with no flag, env var or URL parameter: the branch, started with the plain command at the normal URL, shows it. A setting the code needs later defaults to on.
 

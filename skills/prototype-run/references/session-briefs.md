@@ -8,7 +8,7 @@ Start-session briefs for each kind of thread in a prototype run. Fill in the bra
 >
 > 1. Keep all notes, intent and screenshots in [task].
 > 2. First message to Byron: a plain written numbered list of 8 to 15 intent questions, not a question tool. Cover [the topics that matter for this feature]. He'll answer by voice-over; record it as intent with `software-design-sleuth`.
-> 3. Then mockups per Phases 2 and 3: 3 to 5 directions in the running app with real tokens, labelled `R1-A`…, screenshotted into the task, each with a one-line direction and trade-off; then a depth round after his read. Never commit the mockup edits or open a PR from the scratch checkout. [Sibling sessions] run the app on other ports; check before starting yours.
+> 3. Then mockups per Phases 2 and 3 with the `ui-mockups` skill: 3 to 5 directions built inside the running app with real tokens, labelled `R1-A`…, screenshotted into the task, each with a one-line direction and trade-off; then a depth round after his read. Never commit the mockup edits or open a PR from the scratch checkout. [Sibling sessions] run the app on other ports; check before starting yours.
 > 4. After he says to scope it: Phase 4's shape brief, data path, fixture needs, implementation plan and `evals.md`, then ask for his approval.
 >
 > Done when Byron has approved the shape and plan. Don't build beyond the mockups in this session; fresh build sessions implement it.

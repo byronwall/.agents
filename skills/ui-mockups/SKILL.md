@@ -1,0 +1,110 @@
+---
+name: ui-mockups
+description: Build UI mockups as real HTML inside the running app, with the app's own design tokens, components and data, so each mockup looks like a screenshot of the finished feature. Covers a scratch checkout on its own port, throwaway mock code that is never committed, a breadth round of 3 to 5 different directions, a depth round of blends with hard cases, labels that stay unique across rounds, screenshots at every width, recording the reviewer's read and a praised list, a coverage pass against a shaped plan, and keeping the picked mockups as the reference a build is compared to. Use whenever Byron asks for mockups, "mock it up", design directions, "show me some options" for a screen, a panel or a flow, a mockup round, or phases 2 and 3 of `prototype-run`, and before building any UI that has no approved mockup yet, even when he doesn't name this skill.
+---
+
+# UI mockups
+
+Build each mockup inside the real app. Load the real page, then build the new part into it with the app's own HTML, tokens, components and data. The result looks like a screenshot of the finished feature, not a sketch of it.
+
+Why this works: a reviewer reacts to what he sees. A mockup in the real shell, with real type, spacing, colors and data, shows the real trade-offs (what fits, what crowds, what reads at a glance). A drawing or a generated image hides them. Byron's words after three prototypes: the mockups were "really, really good", and the unlock was "telling the mock-ups to go load the real site's HTML and then to go build the mock-up using the same HTML".
+
+The picked mockup then becomes the most important design artifact of the feature. A build is held to it, pixel for pixel. The mockup's HTML is a good reference for components, but the build's markup does not have to match it.
+
+This skill is app-agnostic. Take the app's facts (how to start it, its ports, its design rules, where its data comes from) from the repository's agent instructions or from a local overlay that the calling skill names.
+
+## Before you start
+
+- Load `byron-ui-taste` in full. Load `dataviz` when a mockup has a chart. Read the repository's design rules and its token file.
+- Know the intent: a brief, a pitch, or the reviewer's answers to questions. A mockup round with no intent produces pretty guesses.
+- Pick the folder where the mockups land: the task folder in a planning workspace (`<task>/mockups/`), or `docs/mockups/<topic>/` in the repository when there is nothing else. Screenshots never go in the app's source tree.
+- `codex-visual-assets` and other image tools are for raster art. Do not use them for these mockups.
+
+## 1. A scratch checkout on its own port
+
+1. Make a scratch checkout of the app (a worktree or a clone) named for the topic, such as `mock/<topic>`. Follow the repository's rule for worktrees and branches. The checkout is local and is never pushed.
+2. Start the app on its own port. Before you choose one, check that sibling sessions are not using that port. Do not share a writable data store with another server: a mock server that writes can break another session's data.
+3. Record the checkout path, the port and the data source in the mockups section, so the next round and the build can find them.
+
+## 2. Read the real page
+
+1. Open the screen that the feature lives on (or the nearest existing screen) in a browser. Read its DOM and its source: the shell, the panels, the components and the tokens it uses.
+2. List what the mockups will reuse: panel chrome, headers, tables, lists, chat composer, hover cards, menus, charts, empty and error styles. A mockup that rebuilds one of these by hand drifts from the app, and the build then copies the drift.
+3. Choose the data. Use the app's real data or fixture when it has what the feature needs. Otherwise hard-code data that has the app's real shape and realistic values: real-looking names, long values, many rows. Never use lorem ipsum or `Item 1`, because they hide what a real value does to the layout.
+
+## 3. Mount the mockups in the real page
+
+1. Put all mock code in one folder, such as `src/mock-<topic>/`: one component per mockup and one shared data file.
+2. Add one small switch to the real page that renders a mockup when a URL hash or query flag is set, for example `#mock=r1-a`. With no flag, the app is unchanged. The flag value is the mockup's label, so a URL always names exactly one mockup.
+3. Render each mockup inside the real shell. Replace or add only the part under design; keep the navigation, the other panels and the page around it real.
+4. Use the app's own components and tokens: its CSS variables or theme values for color, type, spacing, radius and shadow. Add no new colors, fonts or sizes. When a direction needs something the app does not have, build it from the app's tokens so it looks native.
+5. Make a mockup interactive only where the interaction is the point (a hover card, an open menu, a step through a list). Otherwise a static state is enough, with each important state as its own label or flag.
+6. Never commit, push or open a PR from these edits. They are throwaway. Keep the scratch checkout until the build is done, because the build uses the mock code as a reference.
+
+## 4. Round 1: breadth
+
+1. Build **3 to 5 mockups, each a fundamentally different direction**. Vary what it emphasizes, the layout, the structure, where it lives in the app, how the user gets to it, and how they move through it. Never vary the theme. Five color schemes of one layout are one direction.
+2. Give each one a short name and one line on its direction and one on what it trades off. The trade-off is what makes the reviewer's choice informed.
+
+### Labels
+
+Label every mockup so that the label is unique across all rounds: `R1-A`, `R1-B`, … in round 1, then `R2-A`, `R2-B`, … in round 2. Use the same label in the flag (`#mock=r2-a`), the screenshot file name (`r2-a-<name>.png`) and the text. The reviewer answers by voice-over ("A is good, but…"), and a plain `A` in round 2 is ambiguous.
+
+## 5. Screenshots
+
+1. For each mockup and each important state: navigate to its URL, then resize the window, then take the screenshot. A blank tab can't be resized, so always navigate first.
+2. Take a screenshot at every width the feature can live at: a wide desktop, a narrow panel or split view, a phone when the app supports one. A layout that only works at one width is a finding.
+3. Use one fixed size per width across all mockups (for example 1600×1000 at 2x), and state the size in the mockups section, so the reviewer compares like with like.
+4. Save each one to the mockups folder as `r<round>-<letter>-<name>[-<width>].png`.
+5. Browser traps: run JavaScript as its own call, never as a placeholder inside a batch of actions; take a fresh screenshot before you click by coordinate after the page changes; prefer element refs, read from the current page.
+
+## 6. Show them and record the read
+
+1. Write a **Mockups, round N** section where the reviewer reads: one paragraph on how they were built (checkout, flag, port, data, screenshot size), the images in a row, and a table with label, direction and trade-off. Show it to the reviewer and ask which directions to push. Don't pick for him.
+2. Record his read under **Round N feedback**: for each label, kept, dropped or blended, with his words where they decide something. Record concerns as concerns; round 2 has to answer each one.
+3. Keep a **praised list**: every mockup he liked, by label, with his words. The list travels with the feature. Each praised mockup is built later, or is named as deferred with a reason. A shape that quietly drops a mockup he liked leaves him asking "where's that version?" after the build.
+
+## 7. Round 2: depth
+
+1. Build **5 to 10 mockups** that blend and deepen what he liked: two or three per kept direction, plus one distilled recommendation that combines the best of them.
+2. Answer every concern from round 1, and list the changes as bullets at the top of the round ("links are no longer blue", "the facts are a table instead of cards").
+3. Show the **hard cases**: long and short values, many items and one item, the empty state, loading, an error, a gnarly input, the narrowest width. A mockup that only shows the happy path makes the build guess the rest.
+4. When the feature is a flow (click here, land there), draw how the views connect with a `draftably` diagram, and put the screens in the order a user meets them.
+5. Record his read and update the praised list the same way. Usually he says "go scope it" after round 2. Run a third round only when he asks.
+
+## 8. Coverage pass against the shaped plan
+
+When a shape or a plan exists for the feature, check that the mockups cover it before anyone approves it.
+
+1. List every UI piece the shape calls for: each surface, panel, state and way in (for example, a chat beside a new object, a context menu on a row, an empty dashboard).
+2. Next to each one, name the mockup label that shows it.
+3. A piece with no clear mockup is a gap. Mock it now by the method above, or name it in the approval request as "not mocked". A gap found after the build is much more expensive than one more mockup.
+
+## 9. The picked mockups are the build's reference
+
+1. Keep a **Picked mockups** list: the label, its screenshot, and its flag in the scratch checkout, for each surface and state to build.
+2. Hold the build to the pixels. Compare each built screen with its picked mockup **side by side**, at the same width and state. Every visible difference is fixed, or the task records a real reason for it. A build that comes in different from, or short of, a mockup the reviewer approved is a gap in expectation, even when the build is good.
+3. Use the mockup's HTML as a reference for components and structure. Do not copy the mock code wholesale; the build follows the app's real data flow, state and component rules.
+4. A choice between designs is a choice among mockups. A council or a build session never invents a new visual. UI that no mockup covers is mocked first by this method, then built as drawn, and listed as "not from an approved mockup" in the build's summary.
+
+## Things the reviewer should never have to say
+
+- Mockups are real HTML in the running app, with its tokens, components and data.
+- Directions differ in structure, not in theme.
+- Labels are unique across rounds.
+- Every width the feature can live at has a screenshot.
+- The hard cases are in round 2, not discovered in the build.
+- A flow has a diagram of how its views connect.
+- Every mockup he praised is built or named as deferred.
+- Every shaped UI piece has a mockup, or the approval says it doesn't.
+- The build looks like the picked mockup, or says why not.
+- Mock code is never committed, pushed or put in a PR.
+
+## Where everything lands
+
+| Artifact | Path |
+| --- | --- |
+| Mock code | `src/mock-<topic>/` in the scratch checkout only |
+| Screenshots | `<mockups folder>/r<round>-<letter>-<name>[-<width>].png` |
+| Rounds, feedback, praised list, picked mockups, coverage | Sections of the task or the mockups README |
+| Flow diagram | Beside the task's other diagrams, embedded in the round 2 section |
