@@ -1,6 +1,6 @@
 ---
 name: byron-ui-taste
-description: Byron Wall's recurring UI and diagram preferences — density, borders, layout stability, links, truncation, hierarchy, interaction, control states and design tokens, and diagram layout. Use before designing, restyling, "punching up", or reviewing any interface or technical diagram for Byron (planning viewers, data apps, dialogs, dashboards), and compose it with `impeccable`, `high-quality-application-ui-design`, and `emil-design-eng`. These are corrections Byron has given repeatedly; apply them by default instead of waiting for him to ask again.
+description: Byron Wall's recurring UI and diagram preferences — density, borders, layout stability, links, truncation, hierarchy, detail panes and sticky headers, section links, interaction, control states and design tokens, and diagram layout. Use before designing, restyling, "punching up", or reviewing any interface or technical diagram for Byron (planning viewers, data apps, dialogs, dashboards), and compose it with `impeccable`, `high-quality-application-ui-design`, and `emil-design-eng`. These are corrections Byron has given repeatedly; apply them by default instead of waiting for him to ask again.
 ---
 
 # Byron UI Taste
@@ -43,6 +43,7 @@ Byron reviews UI on a large monitor and works through it quickly. He wants calm,
 - In lists, show the full text. Lists are for reading, not inline references.
 - Truncate only inline references, around 28–48 characters, and back them with a hover card (not a `title` attribute) that adds information beyond the name.
 - Every truncation needs a way to see the full content.
+- A list pane never scrolls sideways. Set `overflow-x: hidden` on list panes, cap every chip to the row width (`max-width: 100%` with an ellipsis), and give long values a short form. One sentence-long chip (684px) made a whole list scroll sideways (Nov 2026).
 - Hover cards sit close to the trigger and above everything else. Remove hover cards that only repeat what is visible; Byron finds them annoying.
 
 ## Entity hover cards
@@ -79,6 +80,49 @@ Byron called the result of these rules "awesome" and "really nice" (Nov 2026). S
 - Show a probability as a thin bar plus a tabular number. Group the full set under small caps headers (Gates, The work, Red flags). Byron liked this grid enough to keep it, but in the popover, not inline.
 - When items in a one-line summary may not fit, let them wrap onto a hidden second line (`flex-wrap` with a fixed height and `overflow: hidden`), so an item drops out whole instead of being cut mid-word.
 - Replace a guessed signal when better data exists. Rows that guessed role and location from the title went away once model answers from the full text were available. Do not show both.
+
+## Detail panes and sticky headers
+
+Byron called the result of these rules "really nice" (Nov 2026, on a master/detail app with record and entity panes). Apply them to any detail pane beside a list.
+
+### The sticky header
+
+- The header holds everything needed to act on the record, in three fixed-height lines, and sticks to the top of the pane:
+  1. Logo, the name, and the actions at the top right. Long names clamp to two lines; never cut a title to one line with an ellipsis.
+  2. The description directly under the name (one line, cut with an ellipsis), or the key facts joined with ` · ` (place, pay, date, a link out). Facts that don't fit drop out whole (the hidden-wrap rule above).
+  3. Section links.
+- Put the description in the header, under the name. Byron asked for this twice; a description lower in the body is not enough. Show the full description in the body only when the header line is cut. Measure the cut with a `ResizeObserver`, not a character count.
+- Actions sit at the top right of line 1, not in a row of their own. Keep only the actions for the job at hand (for triage, two buttons). Move the other actions next to the section they act on.
+- The header spans the full pane width and has no gap above it. Remove the pane's top padding when the header is present (`.pane:has(> .doc > .head)`); a negative margin on a sticky element does not work. Show a soft shadow only after the pane scrolls.
+- Shared panes share one header component. When a second pane needs a sticky header, extract it, so a fix to scrolling or marking reaches both.
+
+### Section links
+
+- Each link reads `Label count · hint`: `Checks 12 · 5 partial`. Put a dot between two values; never let two numbers touch.
+- The hint says what the count does not. Leave it out when it repeats the count (`Tasks 13 · 13 open` becomes `Tasks 13`) or only adds a unit (`9 runs` becomes `9`).
+- Color a hint only when it needs attention: red for a failure, amber for a weak spot. Draft or unverified data stays neutral, never green.
+- Mark the section in view. A section counts as "in view" once its top passes a line about 30% down the visible pane (at most 200px under the header). The header's bottom edge as the line marks the section above the one being read.
+- At the end of the pane, mark the last section.
+- After a link click, keep that section marked until the user's own wheel, touch, key, or pointer input. Otherwise the end-of-pane rule marks a different section.
+- Scroll with a computed `pane.scrollTo` that subtracts the header's measured bottom plus a small gap. `scrollIntoView` hides the section under a sticky header, and it fails on a section inside a `display: contents` parent.
+- Hide hints when the pane is narrow, with container queries on the pane (`container-type: inline-size`), not media queries. The pane's width depends on the list beside it, not on the window.
+
+### The body
+
+- Order sections by the next decision: what blocks or fails first, then what to do next, then reference text.
+- Sort a checklist worst first: gaps, then weak evidence, then partial, then met. Fold the met rows to one line each and put their evidence in a popover.
+- Put an action next to the thing it acts on: a "copy prompt" button in the heading of the section the prompt is for, a stage select in the heading of the stage section.
+- A button is primary only when the record's state makes it the next step. The same button on a record that is new or rejected is secondary.
+- A section is one of: a heading plus content with one shared gap token. No card box around a section that already has a heading.
+- Keep the source's own headings. Do not put one added heading ("Full text") over a body that holds several sections; it mislabels the others. Style the source's headings to match the pane's section labels.
+- Counts in a section label take the label's size, at a lighter weight.
+
+### Names and values
+
+- Show a human name, never a slug or file name, when one exists. When the linked record is missing, fall back to the item's own title, its short description, or then its file name. Never show a blank title.
+- Trim a trailing period from each item before you join items with ` · ` or `, `. Otherwise a joined line ends in `..`.
+- A link inside a meta line inherits the line's font size. It may keep its weight.
+- Values that can be a full sentence (a free-text "stage" or "status" field) need a short form for chips and headers. Drop the value from the chip when no short form exists, and keep the full value in the detail view.
 
 ## Interaction
 
@@ -179,3 +223,7 @@ Add these details (adapted from `make-interfaces-feel-better` by Jakub Krehel, M
 - Prove a popover with numbers: the next element's `top` is the same before and after open, and `elementFromPoint` inside the popover hits the popover. A screenshot taken too early can miss it.
 - Audit scripts must not change data. Block every non-GET request. Release a held mouse button away from the control, so no click fires. A press in an early screenshot run changed real records. After each run, check `git status` for data the app writes.
 - Disable transitions before you read computed styles. A style read in mid-transition reports the old value and gives a false miss.
+- Before you add a class name, search the stylesheet for it. A generic name (`.rail-row`, `.co-why`) matched list rows elsewhere and picked up their clamp and padding. Prefix new classes per component.
+- Prove "no sideways scroll" by measurement on every list page, not only the one in the report: `scrollWidth > clientWidth` on each pane and row, with the longest real values.
+- Test a detail pane on at least three records that differ in shape: one with full data, one with only draft data and a failure, and one with almost nothing. Each shape found defects the others hid.
+- Test section-link marking by scrolling, not only by clicking. Check that the marked link matches the heading at the top of the view at four or five scroll positions.

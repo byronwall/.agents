@@ -20,6 +20,7 @@ These are follow-ups Byron sent *after* an agent finished a 10x, punch-up, or im
 - [ ] No blue-on-blue or other low-contrast pairs in a hero or highlighted area.
 - [ ] No ugly focus ring around a whole chart or canvas. Show focus on the element being operated on.
 - [ ] Filter pills don't overflow into a horizontal scroll. Use a menu, a popover, or wrapping.
+- [ ] No list pane scrolls sideways. Measure `scrollWidth` on every list page with the longest real values. (Nov 2026: one long chip made a whole list scroll.)
 
 ## Information architecture
 
@@ -28,6 +29,7 @@ These are follow-ups Byron sent *after* an agent finished a 10x, punch-up, or im
 - [ ] The user never sees raw JSON, internal IDs, or dev or debug copy ("Traveler", coverage tooling, placeholder text). Turn logs and AI activity into a readable timeline.
 - [ ] Large inputs collapse once their job is done, so the review or result can take the space.
 - [ ] Calculated, derived, or inferred values are marked as such, and the user can inspect them in place.
+- [ ] A detail pane's sticky header puts the description directly under the name and the actions at the top right. (Nov 2026: "desc below the company name… interactive things to be top right.")
 
 ## Stability and interaction
 
