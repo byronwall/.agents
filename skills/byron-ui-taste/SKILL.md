@@ -281,7 +281,7 @@ Add these details (adapted from `make-interfaces-feel-better` by Jakub Krehel, M
   - Read "NOT CHECKED" first. It lists controls in closed menus, dialogs, and tabs. Open each with `--open '<css>'` (or `--open 'text=Label'`) and run again. A pass does not cover what it did not check.
   - Apply "root cause" lines first. One base rule can fix many misses.
   - "suggested fix" uses the app's own tokens and syntax: CSS rules, Tailwind classes, or a Panda recipe change. Move it into the shared component or the Controls section, look at it, then run again.
-  - `--within <css>` checks one region. The page loads normally; after load, the script blocks non-GET requests and prints them.
+  - `--within <css>` checks one region. `--ready <css>` waits for a selector first, for an app that loads or scans (Srcly: `--ready '[data-scan-state=ready]'`). The page loads normally; after load, the script blocks non-GET requests and prints them.
 - Audit control geometry with `node ~/.agents/skills/byron-ui-taste/scripts/audit-controls.mjs --base <url> --pages /,/list`. It lists targets under 24px, mixed heights in a toolbar row, and selections that change font weight. For a visual check, use the `state-sheet` skill: a contact sheet of every control at rest, on hover, with focus, and pressed.
 - Before adding a rule for a selector, search the stylesheet for it. Earlier passes may define the same selector again further down, and the later rule wins. Fix the existing rules in place instead of adding a third.
 - Prove a popover with numbers: the next element's `top` is the same before and after open, and `elementFromPoint` inside the popover hits the popover. A screenshot taken too early can miss it.
