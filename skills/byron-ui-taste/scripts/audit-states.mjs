@@ -1,5 +1,5 @@
 // Gate: every interactive element has a visible hover, a pressed state, a focus ring, and the pointer cursor.
-// usage: node audit-states.mjs <url> [<url> ...] [--within css] [--open css]... [--shots dir|none] [--width 1440] [--sample 3]
+// usage: node audit-states.mjs <url> [<url> ...] [--ready css] [--within css] [--open css]... [--shots dir|none] [--width 1440] [--sample 3]
 //
 // It hovers each control with the real mouse and compares computed styles on the control, its children, and
 // the row around it. It also finds controls that appear only on row hover, and checks that they show on
@@ -7,6 +7,7 @@
 // It ends with a CSS block built from the app's own tokens that fixes each miss.
 //
 // --within  check one region (the panel under design).
+// --ready   wait for this selector before the audit, for an app that loads or scans first.
 // --open    click this element (CSS or text=Label) to open a menu, dialog, or tab, then check only the
 //           controls that appeared. Repeat for a nested menu.
 // Network: the page loads normally. After load, non-GET requests are blocked and printed.
@@ -24,7 +25,7 @@ for (let a = process.argv.slice(2), i = 0; i < a.length; i++) {
   else urls.push(a[i]);
 }
 if (!urls.length) {
-  console.log("usage: node audit-states.mjs <url> [<url> ...] [--within css] [--open css]... [--shots dir|none] [--width 1440] [--sample 3]");
+  console.log("usage: node audit-states.mjs <url> [<url> ...] [--ready css] [--within css] [--open css]... [--shots dir|none] [--width 1440] [--sample 3]");
   process.exit(2);
 }
 
@@ -348,6 +349,7 @@ const BAD_CURSOR = ["auto", "default", "text", "initial", "inherit"];
 for (const url of urls) {
   loading = true;
   await page.goto(url, { waitUntil: "networkidle" });
+  if (o.ready) await page.waitForSelector(o.ready, { timeout: 300000 });
   await page.waitForTimeout(+o.wait);
   loading = false;
   if (opens.length) await page.evaluate(() => { window.__pre = new Set(document.querySelectorAll("*")); });
@@ -389,6 +391,19 @@ for (const url of urls) {
     await page.mouse.move(-10, -10);
     await page.keyboard.press("Shift");
     r.focus = await page.evaluate((i) => __st.focus(__st.els[i]), i);
+    // In a roving-focus list (tree, listbox) a row action is reached through its row: it must show when
+    // the row has keyboard focus.
+    if (host && r.focus.state === "not focusable") {
+      const viaRow = await page.evaluate((i) => {
+        const e = __st.els[i], row = e.parentElement?.closest("[tabindex]");
+        if (!row) return false;
+        row.focus({ preventScroll: true });
+        const ok = document.activeElement === row && __st.visible(e);
+        row.blur();
+        return ok;
+      }, i);
+      if (viaRow) r.focus = { state: "ok", shown: true };
+    }
     r.revealed = !!host;
     if (process.env.DEBUG) console.log("  debug", r.key.slice(0, 50), JSON.stringify(r.changed), r.cursor, JSON.stringify(r.focus));
     return r;
