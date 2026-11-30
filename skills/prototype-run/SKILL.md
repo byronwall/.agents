@@ -1,0 +1,213 @@
+---
+name: prototype-run
+description: Byron's end-to-end playbook for UI prototypes, one feature or a "wave" of several at once, in any app. Covers intent questions, mockups built in the running app, shaping, a fixture that lets the prototype shine, an unattended build with evals (including how long the user waits), 10x and 100x passes, an optional break-it second pass, an explainer artifact and review handoff, a feedback round that improves both the prototype and this skill, and splitting the result into real PRs. Use when Byron says "prototype", "run a prototype", "prototype run", "Wave N" or "Wave N prototypes", "mock it up and build it", or hands over pitches or seeds to turn into working prototypes, even when he doesn't name this skill.
+---
+
+# Prototype run
+
+A general recipe for taking a UI idea from intent to a working, measured, reviewable prototype. Byron's summary: Software Design Sleuth, ask questions, do mockups, give feedback, go implement, a 10x and a 100x pass, an eval process, document it all in an artifact, then his feedback improves both the prototype and the process.
+
+Byron's part is small and fixed: name the scope, answer questions by voice-over, react to mockups by voice-over, approve the shape, and record feedback on the result. Everything else runs unattended. Every item under [Things Byron should never have to say](#things-byron-should-never-have-to-say) is something he once had to type by hand; doing it by default is the point of this skill.
+
+## The local overlay
+
+This skill is app-agnostic. The concrete facts of an app and a workspace live in a local overlay that isn't part of the skill: how to get a checkout and start a server, whether two servers can share data, the fixture, the design rules, the planning workspace's scripts, and a feedback log of process lessons from earlier runs.
+
+Before Phase 0, look for it: the workspace's `AGENTS.md` or `CLAUDE.md` names the overlay folder when there is one. Read its index, the setup file for the target app, and its feedback log. Wherever this skill says "the app", "the server", "the fixture" or "the workspace's task script", use the overlay's values. When there's no overlay, write the same facts into the coordinating task in Phase 0, and keep process lessons there.
+
+## Roles and threads
+
+A run is several sessions, never one. The thread that receives Byron's request is an orchestrator: it spawns and coordinates and does no major work inline.
+
+| Thread | Model | Phases | Holds |
+| --- | --- | --- | --- |
+| Design session, one per prototype | Opus | 1 to 4 | The prototype's task: intent, mockups, shape, plan, evals |
+| Fixture session, one per run (only when needed) | Opus | 5, then refreshes on request | The fixture, and the base branch if there is one |
+| Run orchestrator, one per run | Opus | 5 to 11 | The coordinating task: run brief, run log, heartbeat, summary |
+| Build session, one per milestone per prototype | Opus | 6 to 8 | Its milestone on the prototype's branch; Run state and decisions in the task |
+| Page builder, one subagent per explainer page | Opus | 9 | One artifact page |
+| Feedback session, one per recording | Opus | 10 | Recorder breakdown, fix list, process lessons |
+
+Blind eval attempts run on Sonnet; Codex reviews, councils and writes server code and tests, never UI. Briefs for each thread are in [references/session-briefs.md](references/session-briefs.md). Pass the model explicitly on every spawn; for anything not in this table, follow the workspace's model-routing policy if it has one. A single prototype still gets separate design and build sessions; the orchestrator can be the thread Byron started.
+
+## Phases at a glance
+
+| # | Phase | Byron's part | Main skills | Exit when |
+| --- | --- | --- | --- | --- |
+| 0 | Frame | Names the scope and how complete | `orchestrate-work` | Tasks exist, scope and completeness recorded, design sessions started |
+| 1 | Questions | Voice-over answers | `software-design-sleuth` | Intent brief written from his answers |
+| 2 | Mockups, breadth | Voice-over read | `byron-ui-taste`, `dataviz` | 3 to 5 directions screenshotted, his read recorded |
+| 3 | Mockups, depth | Voice-over read, "go scope it" | same | Blends built, flow diagram if interactive, he says scope it |
+| 4 | Shape and plan | Approves the shape | `software-design-sleuth`, `consider-contrast` | Shape, plan with milestones, fixture needs, evals, his approval |
+| 5 | Fixture and base | None | `gh-stack` if a stack is involved | The fixture is in the repository, reproducible, with gold answers |
+| 6 | Build loop, per milestone | None | `byron-ui-taste`, `pr-description` | Every milestone built, evaled, reviewed, proven, recorded |
+| 7 | 10x, 100x, draft PR | None | `10x`, `100x`, `codex-review` | Evals re-run, final review, draft PR open, CI green |
+| 8 | Second pass, when the completeness asks for it | None | `break-it` | A round finds nothing worth fixing, or three rounds |
+| 9 | Explainer and review handoff | Reads it | `byron-artifact`, `draftably` | Published, read back from its URL, server settled, summary written |
+| 10 | Feedback round | Records a walk-through | `context-recorder-breakdown` | Every item fixed, decided, routed or logged |
+| 11 | Make it real, on Byron's word | Says which prototypes go further | `byronize-task-list`, `gh-stack` | Split plan, PR stack and issue drafts ready for his approval |
+
+## Phase 0: Frame
+
+Entry: Byron names one or more features, usually from a pitch or seed document.
+
+1. **Scope and completeness.** Record in the coordinating task, from Byron's words, (a) the scope: the whole feature by default, or the thin vertical slice he names, and (b) how complete he wants it: build only, build plus second pass, or a usage budget if he gives one. Don't ask if he didn't say; default to the whole feature, unattended, with the second pass only when he asked for "as good as possible" or gave a budget. After this the run doesn't stop for him until Phase 4's approval, then not until Phase 9.
+2. **Tasks.** Create a coordinating task and one task per prototype with the workspace's task script, or a `docs/prototypes/<name>/` folder per prototype where there's no task system.
+3. **The app's facts.** From the overlay, or written into the coordinating task now: the repository and its agent instructions, how to start a server and on which port, whether two servers can share its data, the design rules and tokens, the test command, the PR-description skill. Follow the repository's rule on branches; if it says not to create one unasked, ask once, here, whether the prototype gets its own branch.
+4. **Start one design session per prototype** with the brief in [references/session-briefs.md](references/session-briefs.md), and a shared notes folder for the group.
+
+Exit: tasks exist, scope and completeness are recorded, design sessions are running.
+
+## Phase 1: Questions
+
+1. Read the pitch, the related code and earlier work with `software-design-sleuth` (intent recovery). Use read-only Sonnet or Codex surveys for wide code reading.
+2. **First message to Byron: a plain written numbered list of 8 to 15 questions**, never a multiple-choice question tool. Cover who uses it first and why, where they get into it, what the first slice must answer, the agent's role and what it must never do (if there's an agent), cost and freshness, what's out of scope, hard constraints, and what data the feature needs to be worth looking at.
+3. He answers by voice-over, often in one long paste. Record it as `intent/intent-brief.md` in the task, his words kept where they decide something, plus a short Intent section in the task file.
+4. When his answer asks for a comparison, run `consider-contrast` inline and record the pick.
+
+Exit: the intent brief is written.
+
+## Phase 2: Mockups, breadth
+
+1. Load `byron-ui-taste` in full, and `dataviz` when there are charts. Read the repository's design rules.
+2. Make a scratch checkout of the app and start it on its own port, checking that sibling design sessions aren't using that port or its data.
+3. Build **3 to 5 mockups, each a fundamentally different direction**: what it emphasizes, the layout, the structure, the navigation. Never vary the theme: real design tokens, real components, real data. Force them into the running app with throwaway edits (swap a component, route or panel with hard-coded data, or inject into the page). Never commit, push or open a PR from these edits.
+4. Label every mockup uniquely across rounds: `R1-A`, `R1-B`, then `R2-A`, so voice-overs are never ambiguous.
+5. Screenshot each in a browser (navigate, then resize, then screenshot; see [references/explainer.md](references/explainer.md#browser-traps)), at every width the feature can live at. Save to `<task>/mockups/r1-a-<name>.png`.
+6. List them in the task under a Mockups, round 1 heading, each with a one-line direction and what it trades off; show Byron the task and ask which directions to push.
+
+Exit: Byron's read is recorded: kept, dropped, blended.
+
+## Phase 3: Mockups, depth
+
+1. Build 5 to 10 mockups that blend and deepen what he liked, two or three per kept direction plus one distilled recommendation. Answer every concern he raised, and show the hard cases (list values, a gnarly input, an empty state).
+2. When the feature is a flow (click here, land there), add a `draftably` flow diagram of how the views connect.
+3. Record his read the same way. Usually he says "go scope it" after round two; a third round only if he asks.
+4. Keep a **praised list**: every mockup he liked. Each one is built, or named as deferred with a reason in the shape and at the top of the summary. A shape that quietly defers a mockup he liked leaves him asking "where's that version?" after the run.
+
+Exit: Byron says to scope it.
+
+## Phase 4: Shape and plan
+
+1. Shape with `software-design-sleuth`: `shape-brief.md` (what's in the scope from Phase 0, what's deferred and why, the praised list), the data path (what the server must add, what can't change), and `implementation-plan.md` in milestones, each with focused tests and a proof. Run two read-only code surveys first (a Sonnet search agent and Codex read-only) and synthesize.
+2. **Make the prototype its own dedicated thing** where that keeps it unconflicted with existing features, duplicating existing behaviour when useful; fold it back into shared primitives only after it works.
+3. **Fixture needs.** Ask what starting data the prototype needs to really shine: what a user would need to see for the feature to be worth having, what the eval tasks need to have an answer, and the hard cases from the mockups. Check whether an existing fixture has it. Write the answer into the shape: reuse fixture X, extend it with Y, or build a new one.
+4. **Evals** from [references/eval-method.md](references/eval-method.md): `evals.md` with 12 to 15 jobs-to-be-done tasks, two or three discriminating ones, the speed walk, prompt and change-request suites when there's an agent, and an eval step in every milestone that adds an agent job or a new way of looking at data.
+5. Ask for his one approval of the shape and plan.
+
+Exit: Byron approves.
+
+## Phase 5: Fixture and base
+
+Entry: the approved shapes say what fixture each prototype needs.
+
+1. **Fixture.** Reuse the existing fixture when it exercises the tasks; otherwise a fixture session builds or extends it. Either way it lives **in the repository** as code and a seed command, so anyone can pull the branch and reproduce the prototype without Byron's own files, databases or accounts. Seed it so the evals have something to find and the feature has something worth showing, prove it loads, and screenshot it in its task.
+2. **Base branch, only when prototypes must assume pending work lands.** Merge the pending branches into a shared base, resolve and record conflicts, prove it, and branch the fixture from it. Never include one-offs that won't land. Refresh by merge only and relay new heads to every build session; no rebases, no force-pushes.
+3. **Gold first.** Each prototype computes gold answers for its eval tasks from the fixture with a hand-written query, stored with the query in `<task>/evals/gold.md`, before any eval runs. Where the fixture has nothing to find, change the fixture through the fixture session, not from a prototype branch.
+4. **Eval driver.** Check the blind browser driver works against the app (see [references/eval-method.md](references/eval-method.md#the-blind-attempt)); extend it if a prototype needs something it lacks.
+
+Exit: the fixture is committed, loads from a clean checkout, and gold is written.
+
+## Phase 6: Build loop
+
+Entry: an approved plan, the fixture, gold. The run orchestrator writes the run brief from [references/run-brief.md](references/run-brief.md) into the coordinating task, then starts one Opus build session per milestone per prototype on it and arms a heartbeat.
+
+Each milestone: read, council when the design is open (an Opus subagent and Codex on the same brief), build (Claude writes all UI; Codex writes server code and tests, never UI), focused tests, evals, Codex review sorted into regression / pre-existing / theoretical / wrong, browser proof on the fixture, record. The full loop, the server rules and the usage-limit rules are in the run brief. Run unattended: decide open choices with a council and record them under Decisions made unattended.
+
+**On by default.** The feature is on with no flag, env var or URL parameter: the branch, started with the plain command at the normal URL, shows it. A setting the code needs later defaults to on.
+
+Exit: every milestone is complete in the task, with evidence linked.
+
+## Phase 7: 10x, 100x and the draft PR
+
+1. Run `10x` on the prototype's UI, then the `100x` craft pass.
+2. Re-run the discriminating tasks and the speed walk; record the round.
+3. Final Codex review of the whole branch; fix regressions.
+4. Open one draft PR per prototype (into the fixture or base branch when there is one) with the `pr-description` skill: what it is and isn't, how to try it from a clean checkout (branch, seed, plain start command, what to click), screenshots attached with `gh pr create --attach`, eval results against targets before and after each round, the review outcome, decisions made unattended, the praised mockups not built, and how it would be split. Never mark it ready, merge it, or request reviewers.
+
+Exit: the draft PR is open and CI is green (fix a red check's cause; never skip it).
+
+## Phase 8: Second pass
+
+Runs when Phase 0's completeness asks for it. Each round: three independent reads (`break-it` with live probes, an Opus subagent critiquing fresh screenshots with `byron-ui-taste` and no code, Codex reviewing the whole diff from scratch at high effort), the full eval sweep with two new personas, a council on the top three problems, fixes, re-runs, and a PR description update. Stop when a round finds nothing worth fixing, after three rounds, or when the budget is spent.
+
+## Phase 9: Explainer and review handoff
+
+Entry: every prototype's Run state is done.
+
+1. **Explainer.** One Opus subagent per prototype builds a page with `byron-artifact` by [references/explainer.md](references/explainer.md): For the user first, mockup versus built marked on every image, planned versus built, and what's deliberately missing. Read each published URL back after every publish.
+2. **A settled server.** Before Byron reviews, leave the app reproducible and quiet: warm the server, run any automatic agent work ahead of time or turn it off so nothing changes under him while he reads, and say in the handoff which background behaviours are on.
+3. **Summary.** The orchestrator writes one table row per prototype (draft PR, head, what to look at first, explainer link), what the evals found and changed against their targets, every praised mockup deferred, and known limits. Then a short retro of the page process.
+
+Exit: Byron has the summary and the links.
+
+## Phase 10: Feedback round
+
+Entry: Byron records a walk-through (with Context Recorder), usually following the explainer's For the user steps.
+
+1. Run `context-recorder-breakdown` on the recording: an exhaustive categorized feedback list at `<task>/feedback/<date>-recording.md`, with its check proving every comment and mark was covered.
+2. Sort every item:
+   - **Prototype fix:** back through Phase 6's loop on the same branch and PR, then a PR description update and an explainer republish.
+   - **Decision for Byron:** a decision step in the prototype's task with the options.
+   - **General UI feedback** about the host app, not the prototype: one shared task for the app, not the prototype's steps.
+   - **Process lesson:** anything that says the process produced the wrong thing or made him repeat himself. Append it to the overlay's feedback log (or the coordinating task's, with no overlay). When the lesson holds for any app, fold it into this skill too and mark it folded.
+3. Record a dated update in each prototype task and the coordinating task.
+
+Exit: every item is fixed, decided, routed or logged.
+
+## Phase 11: Make it real
+
+Entry: Byron says which prototypes go further, after their feedback has landed. Until then a prototype stays one draft PR.
+
+1. Plan the split with `byronize-task-list`: thin vertical slices, each a reviewable PR with its own tests and proof, in dependency order. Fold the prototype's dedicated objects back into shared primitives where Phase 4 said they belong.
+2. Build the stack with `gh-stack`, cutting from the main branch rather than the fixture branch; the fixture goes in as its own PR first if it isn't there yet.
+3. Draft an epic and one issue per slice in the team's tracker format, as drafts in the prototype's task. File nothing until Byron approves each.
+4. Carry the evals: the scripted browser specs and suites move with the slices that need them.
+
+Exit: the split plan, the stack's first PRs and the issue drafts are ready for his review.
+
+## Things Byron should never have to say
+
+- Questions are a plain written list, not a question tool.
+- Mockups are real HTML in the running app with real tokens; directions vary, theme doesn't.
+- Mockup labels are unique across rounds.
+- An interactive flow gets a diagram of how its views connect.
+- The fixture is what makes a prototype shine; decide it in the shape, keep it in the repository, reproducible by anyone.
+- Evals are woven into every milestone, including how long the user sits waiting.
+- Councils include Codex; Codex never writes UI code.
+- One branch and one draft PR per prototype; split later.
+- No messages to anyone, no tracker writes and no review requests during the run. A draft prototype PR gets no reviewers.
+- Expect five-hour usage limits: keep Run state current and resume with a heartbeat.
+- The feature is on by default: no flag, env var or URL parameter.
+- Mockups he praised are built or explicitly deferred at the top of the summary.
+- Targets are tried hard and reported; a missed target never throws the prototype out.
+- Explainer pages mark mockup versus built, show planned versus built and what's missing, include the user's side, and are checked at their published URL.
+
+## Where everything lands
+
+`<task>` is the prototype's task folder (`tasks/TASK-NNNN/` in a planning workspace).
+
+| Artifact | Path |
+| --- | --- |
+| Intent, shape, plan | `<task>/intent/` |
+| Mockup screenshots | `<task>/mockups/r<round>-<letter>-<name>.png` |
+| Flow and shape diagrams | `<task>/diagrams/<n>-<name>.draft`, embedded in the task |
+| Eval list, gold, round reports | `<task>/evals.md`, `evals/gold.md`, `evals/round-N/report.md`, `evals/second-pass/round-N/report.md` |
+| Codex reviews and council reports | `<task>/reviews/` |
+| Break-it report | `<task>/break-it/` |
+| Milestone and proof screenshots | `<task>/screenshots/` |
+| Decisions made unattended, Run state | Sections of the task file |
+| Run brief, scope and completeness, run log, summary, page retro | The coordinating task |
+| Recorder feedback | `<task>/feedback/` |
+| Split plan and issue drafts | `<task>/real/` |
+| Code and fixture | The prototype's branch in the app's repository only; never planning files |
+| Throwaway output (council scratch, eval run dirs) | A Git-ignored `tmp/` or the session scratchpad |
+
+Link every asset from its task, and commit planning files as each step lands.
+
+## References
+
+- [references/session-briefs.md](references/session-briefs.md): briefs for every kind of session.
+- [references/run-brief.md](references/run-brief.md): the rules every build session follows.
+- [references/eval-method.md](references/eval-method.md): the four eval legs, targets, the blind driver, rounds and the council.
+- [references/explainer.md](references/explainer.md): the explainer page, the review handoff, and the browser traps.
