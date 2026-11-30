@@ -39,6 +39,7 @@ Inspect each zoomed region against this list. Each item describes something you 
 
 - Hover cards and tooltips appear in about 150–300 ms, sit next to the trigger, and never cover the thing being read.
 - Transitions run on specific properties for about 120–200 ms and respect reduced motion. Nothing animates its layout on load.
+- Page changes do not flash: panes that change size between pages grow or shrink into place (view transitions), Back and Forward included, and a click changes the screen in about 100 ms.
 - Keyboard: a logical tab order, Esc closes the top layer, Enter confirms, arrow keys move through lists and tables, and shortcuts are shown in hints.
 - Click targets are at least 24 px (44 px on touch). Hit areas aren't smaller than the visible control.
 - A copy action confirms with a subtle animation in place. Destructive actions offer undo or a confirmation that names the item.

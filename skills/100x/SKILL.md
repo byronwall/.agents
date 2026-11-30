@@ -75,7 +75,7 @@ Fix every S1 and S2, and every S3 that takes under about 15 minutes. Group the f
 2. Layout and alignment: grid lines, baselines, column widths, sticky regions
 3. States: hover, focus, loading, empty, and error
 4. Copy and number formatting
-5. Motion and feel
+5. Motion and feel. On a multi-page app, include page transitions: see "Advanced: page transitions" in `byron-ui-taste`.
 
 Mark each ledger row as fixed, deferred with a reason, or rejected with a reason.
 

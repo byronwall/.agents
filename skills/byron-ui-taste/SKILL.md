@@ -1,6 +1,6 @@
 ---
 name: byron-ui-taste
-description: Byron Wall's recurring UI and diagram preferences — density, borders, layout stability, links, truncation, hierarchy, detail panes and sticky headers, section links, interaction, control states and design tokens, and diagram layout. Use before designing, restyling, "punching up", or reviewing any interface or technical diagram for Byron (planning viewers, data apps, dialogs, dashboards), and compose it with `impeccable`, `high-quality-application-ui-design`, and `emil-design-eng`. These are corrections Byron has given repeatedly; apply them by default instead of waiting for him to ask again.
+description: Byron Wall's recurring UI and diagram preferences — density, borders, layout stability, links, truncation, hierarchy, detail panes and sticky headers, section links, speed, page transitions, interaction, control states and design tokens, and diagram layout. Use before designing, restyling, "punching up", or reviewing any interface or technical diagram for Byron (planning viewers, data apps, dialogs, dashboards), and compose it with `impeccable`, `high-quality-application-ui-design`, and `emil-design-eng`. These are corrections Byron has given repeatedly; apply them by default instead of waiting for him to ask again.
 ---
 
 # Byron UI Taste
@@ -130,6 +130,13 @@ Byron called the result of these rules "really nice" (Nov 2026, on a master/deta
 - A popover anchored near the right edge of the pane opens leftward, so it stays inside the pane.
 - Filter segments use short labels (`None`, `Unchecked`) with the count in a lighter span after the label.
 
+### List heads and task lists
+
+- A list pane's head (tabs with counts, then the filter and toggles on one line) sticks to the top of the list, like a data table's header. Two lines at most. Shorten a tab label before you let the tab row cut off its last tab, and measure that the last tab fits.
+- In a task list, put an item's reason under its title at full width. A narrow side column for the reason turned one-line items into five-line items.
+- List open items before done ones, but set that order once per load. Re-sorting when a box is ticked moves rows under the pointer.
+- Mark data that is out of date where it shows: a daily brief from yesterday says so in its header.
+
 ### Names and values
 
 - Show a human name, never a slug or file name, when one exists. When the linked record is missing, fall back to the item's own title, its short description, or then its file name. Never show a blank title.
@@ -168,6 +175,31 @@ Byron called the result of a controls pass with these rules much better than bef
 - The whole field is the target. A click on a search box's icon or padding focuses the input.
 - Style native checkboxes and selects into the system. Never hide a switch's input with `display: none`, because the keyboard can't reach it.
 - On touch screens (`@media (hover: none)`), show anything that hover reveals.
+
+## Speed
+
+A click must change the screen in about 100ms. Byron called a 2–3s click "terrible" (Nov 2026). Treat a slow click as an S1 bug, and measure it; do not guess.
+
+- Time click to paint with a script: click, then poll with `setTimeout` until the new content is in the DOM. Do not poll with `requestAnimationFrame`: a background or throttled tab runs it at about 1 frame per second and every click looks like 1s.
+- Read long tasks with a `PerformanceObserver` (`longtask`). A slow click with no long task is waiting: on a fetch, a lazy module, or a transition.
+- Ignore the first visit to each route in a dev server. It compiles the module (up to several seconds). Measure the second visit.
+- Reactive stores are slow to scan. In SolidJS, each read through a store proxy cost about 40x a plain read, so a page that filtered 1,900 items once per row took 900ms. Build lookups (by path, by kind, by parent) in one memo per data change, and read those. The same rule holds for any proxied or observable store.
+- Keep a memo from rerunning on unrelated URL changes. Wrap each search param in its own memo, so a new `?sel=` does not regroup the whole list.
+- A detail request reads only the files it needs. A server route that loaded every file to rank related items took 475ms per click; reading three folders took 12ms.
+
+## Advanced: page transitions (100x pass)
+
+Byron asked for "buttery smooth" page changes: panes that change width between pages must not "flash" into their new size (Nov 2026). This is a `100x` craft item, not a `10x` one. Do it after the structure is final, because pane names depend on the layout.
+
+- Use the View Transitions API for route changes in a single-page app. Wrap the router's navigation in `document.startViewTransition`.
+- Name the stable regions with `view-transition-name`: the nav rail, the list column, and the detail column. Each name must be on one element per page; a duplicate name aborts the transition. Give the same name to the list column on every page (`list`) and to the detail column (`side`), so one grows or shrinks into the other.
+- Stop the contents from stretching while a column resizes: on `::view-transition-old/new(<name>)` set `height: 100%; object-fit: none; object-position: left top`, and set `overflow: clip` on the group.
+- Keep it short: about 240ms for the group with an ease-out curve, and about 140ms for the old snapshot's fade.
+- Animate only a change of path. A query change (selecting a row, a filter, a tab) is not a page change and must stay instant.
+- Settle the transition from the router's own location signal (an effect on the pathname). Do not wait for `requestAnimationFrame` inside the update callback: the browser holds frames until the callback ends, so it waits for your timeout on every click. Keep a timeout (about 800ms) only as a cap for a slow page.
+- Cover Back and Forward too. A router handles `popstate` itself, so add your own listener when the module loads, before the router adds its own. On a change of path, stop the event and dispatch a copy to the router inside the transition. A capturing listener added later does not run first.
+- Skip all of it under `prefers-reduced-motion`, and for clicks with a modifier key, `target="_blank"`, or another origin.
+- Prove it with numbers: patch `startViewTransition` to log `updateCallbackDone` and `finished` times, then click through every page and press Back and Forward. The update time is the page's render time; it must not equal your timeout.
 
 ## Diagrams
 
