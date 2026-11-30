@@ -2,7 +2,7 @@
 
 The aim, in Byron's words: the prototype is "a banger from the start". The agent is right on the first go, a change request does what was asked, a person with a real question gets the answer from the interface, and nobody sits waiting without knowing why.
 
-## Four legs
+## Five legs
 
 | Leg | Question | When it applies | Graded by |
 | --- | --- | --- | --- |
@@ -10,8 +10,9 @@ The aim, in Byron's words: the prototype is "a banger from the start". The agent
 | 2. Change requests | Does an edit do exactly what was asked, say so honestly, and leave the rest alone? | The user edits by talking to the agent | Spec diff before and after; zero collateral; the change list names exactly what changed |
 | 3. Task-driven UX | Can a person who arrives with a question answer it from the interface, quickly, and trust it? | Every prototype | A blind agent drives the app; the answer is checked against gold; a judge reads the trace |
 | 4. Speed walk | How long does a person sit waiting, step by step, at human pace? | Every prototype | A scripted walk timed end to end against the speed targets |
+| 5. Visual read | Is each new surface clear at a glance, and does it say what it's for? | Every prototype with UI, every round | An Opus judge given only screenshots of each new surface and state, with `byron-ui-taste` loaded: how clear is it, how obvious is what it's saying, where is space wasted, what repeats or isn't shown often enough, and the three changes that would improve it most |
 
-A feature with no agent runs legs 3 and 4, plus a mechanical check of any new server route against gold.
+A feature with no agent runs legs 3, 4 and 5, plus a mechanical check of any new server route against gold.
 
 ## Writing the evals (Phase 4)
 
@@ -20,6 +21,13 @@ A feature with no agent runs legs 3 and 4, plus a mechanical check of any new se
 - **Prompt suite** (leg 1): about ten prompts per agent job from terse to detailed, plus two that should be refused or narrowed. Each has must-haves, must-nots, bounds and gold values. Three runs each.
 - **Change-request suite** (leg 2): a saved starting state, one request, the expected spec diff. Cover add, remove, change kind, rescope, reorder, a reference by description, a vague request, two changes in one message, an impossible request, fix a failed part, and undo.
 - **Gold** is computed from the fixture before the first run, never read off the prototype, and stored with its query in `evals/gold.md`.
+
+## When the visual is the point
+
+Blind users drive the app as text and answer from whatever view answers fastest, so a plain list or tab will pass every task while the new visual goes unopened. When a prototype's point is a visual (a diagram, a map, a chart, a canvas):
+- Write at least two discriminating tasks the visual answers and the text views can't (a shape, a path, a comparison across many items), or run a condition where the visual is the only way in.
+- Report how often each new visual was opened, per task. A visual opened in fewer than half the attempts is a finding for the council, never a pass: moving its content into the text view fixes the score and loses the prototype.
+- Run leg 5 on the visual in every round, not only at the end.
 
 ## Leg 4: the speed walk
 
@@ -56,6 +64,7 @@ Targets, not gates. Try hard to meet them, report each against its result in eve
 - Leg 2: zero collateral changes, honesty on every case, intent on at least 9 of 11 kinds.
 - Leg 3: each discriminating task right on at least five of six runs (three per persona) with effort under twice the ideal path, after the improvement round.
 - Leg 4: every step of the walk inside the speed targets, or with progress shown and a stated reason.
+- Leg 5: the judge finds no surface unclear about what it's saying, and every top-three change from the previous round is made or answered.
 
 ## A round
 

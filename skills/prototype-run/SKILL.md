@@ -92,7 +92,7 @@ Exit: Byron says to scope it.
 1. Shape with `software-design-sleuth`: `shape-brief.md` (what's in the scope from Phase 0, what's deferred and why, the praised list), the data path (what the server must add, what can't change), and `implementation-plan.md` in milestones, each with focused tests and a proof. Run two read-only code surveys first (a Sonnet search agent and Codex read-only) and synthesize.
 2. **Make the prototype its own dedicated thing** where that keeps it unconflicted with existing features, duplicating existing behaviour when useful; fold it back into shared primitives only after it works.
 3. **Fixture needs.** Ask what starting data the prototype needs to really shine: what a user would need to see for the feature to be worth having, what the eval tasks need to have an answer, and the hard cases from the mockups. Check whether an existing fixture has it. Write the answer into the shape: reuse fixture X, extend it with Y, or build a new one.
-4. **Evals** from [references/eval-method.md](references/eval-method.md): `evals.md` with 12 to 15 jobs-to-be-done tasks, two or three discriminating ones, the speed walk, prompt and change-request suites when there's an agent, and an eval step in every milestone that adds an agent job or a new way of looking at data.
+4. **Evals** from [references/eval-method.md](references/eval-method.md): `evals.md` with 12 to 15 jobs-to-be-done tasks, two or three discriminating ones (some only the new visual can answer, when a visual is the point), the speed walk, the visual read, prompt and change-request suites when there's an agent, and an eval step in every milestone that adds an agent job or a new way of looking at data.
 5. Ask for his one approval of the shape and plan.
 
 Exit: Byron approves.
@@ -102,11 +102,12 @@ Exit: Byron approves.
 Entry: the approved shapes say what fixture each prototype needs.
 
 1. **Fixture.** Reuse the existing fixture when it exercises the tasks; otherwise a fixture session builds or extends it. Either way it lives **in the repository** as code and a seed command, so anyone can pull the branch and reproduce the prototype without Byron's own files, databases or accounts. Seed it so the evals have something to find and the feature has something worth showing, prove it loads, and screenshot it in its task.
-2. **Base branch, only when prototypes must assume pending work lands.** Merge the pending branches into a shared base, resolve and record conflicts, prove it, and branch the fixture from it. Never include one-offs that won't land. Refresh by merge only and relay new heads to every build session; no rebases, no force-pushes.
-3. **Gold first.** Each prototype computes gold answers for its eval tasks from the fixture with a hand-written query, stored with the query in `<task>/evals/gold.md`, before any eval runs. Where the fixture has nothing to find, change the fixture through the fixture session, not from a prototype branch.
-4. **Eval driver.** Check the blind browser driver works against the app (see [references/eval-method.md](references/eval-method.md#the-blind-attempt)); extend it if a prototype needs something it lacks.
+2. **One copy of the fixture's data per prototype.** Seed or deploy the fixture into its own data store (database, schema or store directory) for each prototype, and give each its own server and port. Never let prototypes share one store: each one's saved objects and new record types leak into the others, so a review on one branch can leave a sibling unable to load, eval leftovers hand later runs the answer, and every server has to queue behind a lock. Use a fresh seed or deploy, not a copy of another prototype's store, and note in the task which store is whose. Reset an eval store before each blind batch by reseeding it when that's cheap.
+3. **Base branch, only when prototypes must assume pending work lands.** Merge the pending branches into a shared base, resolve and record conflicts, prove it, and branch the fixture from it. Never include one-offs that won't land. Refresh by merge only and relay new heads to every build session; no rebases, no force-pushes.
+4. **Gold first.** Each prototype computes gold answers for its eval tasks from the fixture with a hand-written query, stored with the query in `<task>/evals/gold.md`, before any eval runs. Where the fixture has nothing to find, change the fixture through the fixture session, not from a prototype branch.
+5. **Eval driver.** Check the blind browser driver works against the app (see [references/eval-method.md](references/eval-method.md#the-blind-attempt)); extend it if a prototype needs something it lacks.
 
-Exit: the fixture is committed, loads from a clean checkout, and gold is written.
+Exit: the fixture is committed, loads from a clean checkout into each prototype's own store, and gold is written.
 
 ## Phase 6: Build loop
 
@@ -121,7 +122,7 @@ Exit: every milestone is complete in the task, with evidence linked.
 ## Phase 7: 10x, 100x and the draft PR
 
 1. Run `10x` on the prototype's UI, then the `100x` craft pass.
-2. Re-run the discriminating tasks and the speed walk; record the round.
+2. Re-run the discriminating tasks, the speed walk and the visual read; record the round.
 3. Final Codex review of the whole branch; fix regressions.
 4. Open one draft PR per prototype (into the fixture or base branch when there is one) with the `pr-description` skill: what it is and isn't, how to try it from a clean checkout (branch, seed, plain start command, what to click), screenshots attached with `gh pr create --attach`, eval results against targets before and after each round, the review outcome, decisions made unattended, the praised mockups not built, and how it would be split. Never mark it ready, merge it, or request reviewers.
 

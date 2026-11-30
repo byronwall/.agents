@@ -43,7 +43,7 @@ After the last milestone: `10x`, then `100x`, re-run the discriminating tasks an
 
 Start it with `[start command]` on your port, with no feature env vars.
 
-When two servers must not share the fixture's data (a shared database, a shared store), take turns with a lock directory:
+Each prototype has its own copy of the fixture's data (Phase 5), so no server waits on another. Only when that truly can't be done, and two servers must share one store, take turns with a lock directory:
 
 - Take it: `mkdir [lock path]` (fails if held), and write your task and the time to `owner.txt` inside. If a server nobody's lock covers is running on that data, stop it.
 - Hold it for one proof or eval batch, at most 60 minutes, then stop the server and remove the lock. A lock older than 90 minutes is stale: remove it and say so in your task.
