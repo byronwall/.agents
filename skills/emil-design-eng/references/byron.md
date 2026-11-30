@@ -56,6 +56,27 @@ GPU cost, timing, polish and access. Name each animation's purpose or remove it.
 - Use the library's transform-origin variable on popovers. Check its docs for
   the name and for whether exit waits on transitions or only on animations.
 
+## Dialogs, drawers and toasts
+From Emil's fixes and replies on Sonner and Vaul. Sources: planning TASK-0104.
+
+- Keep a select or menu popup inside its modal drawer or dialog. A popup
+  portaled to `body` is blocked by the modal.
+- Report success only after you check the response status. `fetch()` resolves
+  on a 404 or 500.
+- Show a page-level toast after the modal closes, not over it.
+- In a draggable surface, skip the swipe while text is selected.
+- After an overlay closes, restore the scroll position only if the page did not
+  change.
+- When an overlay changes a host style, restore the earlier value, not a fixed
+  one.
+- Share one form body between the desktop dialog and the mobile sheet. Switch
+  only the container.
+- Test dismiss then immediate reuse of one toast id, and a fast flick in a
+  direction that must not dismiss.
+- A loading state ends when the operation ends. Do not add a generic timeout in
+  the toast.
+- Keep app-specific behavior in a wrapper, not in the shared primitive.
+
 ## Mobile web
 - `100dvh` for app shells; not `100vh`.
 - Inputs at 16 px or more under `(pointer: coarse)`. Never disable zoom.
