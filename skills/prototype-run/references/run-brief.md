@@ -62,7 +62,7 @@ Draft PR titled `[Wave N] prototype: [name]`, described with the `pr-description
 
 ### Second pass
 
-Only when the completeness asks for it. Each round: break-it, a fresh-eyes Opus critique of new screenshots with `byron-ui-taste`, a from-scratch Codex review at high effort; the full eval sweep on a clean fixture with two new personas; a council on the top three problems; fixes; re-runs; a PR description update with new screenshots. Stop when a round finds nothing worth fixing, after three, or when the budget is spent.
+Only when the completeness asks for it, and only for real gaps against the shape, mockups or experience. Each round: break-it, a fresh-eyes Opus critique of new screenshots with `byron-ui-taste`, a from-scratch Codex review at high effort; the full eval sweep on a clean fixture with two new personas; a council on the top three problems; fixes; re-runs; a PR description update with new screenshots. Stop when a round finds nothing worth fixing, after three, or when the budget is spent.
 
 ### Usage limits
 

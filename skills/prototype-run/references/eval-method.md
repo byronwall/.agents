@@ -10,7 +10,7 @@ The aim, in Byron's words: the prototype is "a banger from the start". The agent
 | 2. Change requests | Does an edit do exactly what was asked, say so honestly, and leave the rest alone? | The user edits by talking to the agent | Spec diff before and after; zero collateral; the change list names exactly what changed |
 | 3. Task-driven UX | Can a person who arrives with a question answer it from the interface, quickly, and trust it? | Every prototype | A blind agent drives the app; the answer is checked against gold; a judge reads the trace |
 | 4. Speed walk | How long does a person sit waiting, step by step, at human pace? | Every prototype | A scripted walk timed end to end against the speed targets |
-| 5. Visual read | Is each new surface clear at a glance, and does it say what it's for? | Every prototype with UI, every round | An Opus judge given only screenshots of each new surface and state, with `byron-ui-taste` loaded: how clear is it, how obvious is what it's saying, where is space wasted, what repeats or isn't shown often enough, and the three changes that would improve it most |
+| 5. Visual read | Is each new surface clear at a glance, and does it say what it's for? | Every prototype with UI, every round | An Opus judge given only screenshots of each new surface and state, with `byron-ui-taste` loaded: how clear is it, how obvious is what it's saying, where is space wasted, what repeats or isn't shown often enough, and the three changes that would improve it most. Beside each screenshot goes the picked mockup of the same surface: the judge lists every visible difference, and each needs a recorded reason or a fix |
 
 A feature with no agent runs legs 3, 4 and 5, plus a mechanical check of any new server route against gold.
 
@@ -64,7 +64,7 @@ Targets, not gates. Try hard to meet them, report each against its result in eve
 - Leg 2: zero collateral changes, honesty on every case, intent on at least 9 of 11 kinds.
 - Leg 3: each discriminating task right on at least five of six runs (three per persona) with effort under twice the ideal path, after the improvement round.
 - Leg 4: every step of the walk inside the speed targets, or with progress shown and a stated reason.
-- Leg 5: the judge finds no surface unclear about what it's saying, and every top-three change from the previous round is made or answered.
+- Leg 5: every difference from the picked mockup is fixed or has a recorded reason, the judge finds no surface unclear about what it's saying, and every top-three change from the previous round is made or answered.
 
 ## A round
 

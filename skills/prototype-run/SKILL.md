@@ -51,7 +51,7 @@ Blind eval attempts run on Sonnet; Codex reviews, councils and writes server cod
 
 Entry: Byron names one or more features, usually from a pitch or seed document.
 
-1. **Scope and completeness.** Record in the coordinating task, from Byron's words, (a) the scope: the whole feature by default, or the thin vertical slice he names, and (b) how complete he wants it: build only, build plus second pass, or a usage budget if he gives one. Don't ask if he didn't say; default to the whole feature, unattended, with the second pass only when he asked for "as good as possible" or gave a budget. After this the run doesn't stop for him until Phase 4's approval, then not until Phase 9.
+1. **Scope and completeness.** Record in the coordinating task, from Byron's words, (a) the scope: the whole feature by default, or the thin vertical slice he names, and (b) how complete he wants it: build only, build plus second pass, or a usage budget if he gives one. Don't ask if he didn't say; default to the whole feature, unattended, with the second pass only when he asked for "as good as possible" or gave a budget. After this the run doesn't stop for him until Phase 4's approval, then not until Phase 9. A usage budget is a ceiling, never a target: a prototype is done when it matches its shape, plan and mockups with a good experience and polish, however much budget is left. Never spend leftover time or tokens for their own sake.
 2. **Tasks.** Create a coordinating task and one task per prototype with the workspace's task script, or a `docs/prototypes/<name>/` folder per prototype where there's no task system.
 3. **The app's facts.** From the overlay, or written into the coordinating task now: the repository and its agent instructions, how to start a server and on which port, whether two servers can share its data, the design rules and tokens, the test command, the PR-description skill. Follow the repository's rule on branches; if it says not to create one unasked, ask once, here, whether the prototype gets its own branch.
 4. **Start one design session per prototype** with the brief in [references/session-briefs.md](references/session-briefs.md), and a shared notes folder for the group.
@@ -89,13 +89,14 @@ Exit: Byron says to scope it.
 
 ## Phase 4: Shape and plan
 
-1. Shape with `software-design-sleuth`: `shape-brief.md` (what's in the scope from Phase 0, what's deferred and why, the praised list), the data path (what the server must add, what can't change), and `implementation-plan.md` in milestones, each with focused tests and a proof. Run two read-only code surveys first (a Sonnet search agent and Codex read-only) and synthesize.
+1. Shape with `software-design-sleuth`: `shape-brief.md` (what's in the scope from Phase 0, what's deferred and why, the praised list), the data path (what the server must add, what can't change), and `implementation-plan.md` in milestones, each with focused tests and a proof. Every prototype gets a written milestone plan, however small it looks. Run two read-only code surveys first (a Sonnet search agent and Codex read-only) and synthesize.
 2. **Make the prototype its own dedicated thing** where that keeps it unconflicted with existing features, duplicating existing behaviour when useful; fold it back into shared primitives only after it works.
 3. **Fixture needs.** Ask what starting data the prototype needs to really shine: what a user would need to see for the feature to be worth having, what the eval tasks need to have an answer, and the hard cases from the mockups. Check whether an existing fixture has it. Write the answer into the shape: reuse fixture X, extend it with Y, or build a new one.
 4. **Evals** from [references/eval-method.md](references/eval-method.md): `evals.md` with 12 to 15 jobs-to-be-done tasks, two or three discriminating ones (some only the new visual can answer, when a visual is the point), the speed walk, the visual read, prompt and change-request suites when there's an agent, and an eval step in every milestone that adds an agent job or a new way of looking at data.
-5. Ask for his one approval of the shape and plan.
+5. **Mockup coverage.** List every UI piece the shape calls for (each surface, panel, state and way in, such as a chat beside a new object) and the mockup that shows it. A piece with no clear mockup is a gap: mock it now by the Phase 2 method, or name it in the approval.
+6. **Approval, on its own.** Ask for his approval of the shape and plan as its own step, never folded into a go-ahead for the run. Lead with **where the build stops**: what will be built; every statement from his intent answers that the shape narrows, defers or reverses, quoted beside the new reading; every praised mockup that won't be built; and every shaped UI piece with no mockup. The shape may not reverse something he stated without this. Expect him to send it back for more mockups; that's the point.
 
-Exit: Byron approves.
+Exit: Byron approves the shape, with where the build stops in front of him.
 
 ## Phase 5: Fixture and base
 
@@ -115,6 +116,8 @@ Entry: an approved plan, the fixture, gold. The run orchestrator writes the run 
 
 Each milestone: read, council when the design is open (an Opus subagent and Codex on the same brief), build (Claude writes all UI; Codex writes server code and tests, never UI), focused tests, evals, Codex review sorted into regression / pre-existing / theoretical / wrong, browser proof on the fixture, record. The full loop, the server rules and the usage-limit rules are in the run brief. Run unattended: decide open choices with a council and record them under Decisions made unattended.
 
+**Build to the mockups.** The picked mockup is the most important design artifact: the built screen should look very close to it, pixel for pixel, or the task records a real reason for each difference. The mockup's HTML is a useful reference for components, but the built markup needn't match it. A council chooses among mocked designs; it never invents a new visual. UI the mockups don't cover gets mocked first by the Phase 2 method, then built as drawn, and is listed as not from an approved mockup at the top of the summary.
+
 **On by default.** The feature is on with no flag, env var or URL parameter: the branch, started with the plain command at the normal URL, shows it. A setting the code needs later defaults to on.
 
 Exit: every milestone is complete in the task, with evidence linked.
@@ -130,7 +133,7 @@ Exit: the draft PR is open and CI is green (fix a red check's cause; never skip 
 
 ## Phase 8: Second pass
 
-Runs when Phase 0's completeness asks for it. Each round: three independent reads (`break-it` with live probes, an Opus subagent critiquing fresh screenshots with `byron-ui-taste` and no code, Codex reviewing the whole diff from scratch at high effort), the full eval sweep with two new personas, a council on the top three problems, fixes, re-runs, and a PR description update. Stop when a round finds nothing worth fixing, after three rounds, or when the budget is spent.
+Runs when Phase 0's completeness asks for it, and only for real gaps against the shape, the mockups or the experience; never to use up budget. Each round: three independent reads (`break-it` with live probes, an Opus subagent critiquing fresh screenshots with `byron-ui-taste` and no code, Codex reviewing the whole diff from scratch at high effort), the full eval sweep with two new personas, a council on the top three problems, fixes, re-runs, and a PR description update. Stop when a round finds nothing worth fixing, after three rounds, or when the budget runs out.
 
 ## Phase 9: Explainer and review handoff
 
@@ -138,7 +141,7 @@ Entry: every prototype's Run state is done.
 
 1. **Explainer.** One Opus subagent per prototype builds a page with `byron-artifact` by [references/explainer.md](references/explainer.md): For the user first, mockup versus built marked on every image, planned versus built, and what's deliberately missing. Read each published URL back after every publish.
 2. **A settled server.** Before Byron reviews, leave the app reproducible and quiet: warm the server, run any automatic agent work ahead of time or turn it off so nothing changes under him while he reads, and say in the handoff which background behaviours are on.
-3. **Summary.** The orchestrator writes one table row per prototype (draft PR, head, what to look at first, explainer link), what the evals found and changed against their targets, every praised mockup deferred, and known limits. Then a short retro of the page process.
+3. **Summary.** The orchestrator writes one table row per prototype (draft PR, head, what to look at first, explainer link), what the evals found and changed against their targets, every praised mockup deferred, every screen built without an approved mockup, and known limits. Then a short retro of the page process.
 
 Exit: Byron has the summary and the links.
 
