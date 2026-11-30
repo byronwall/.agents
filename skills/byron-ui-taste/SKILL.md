@@ -147,7 +147,16 @@ Byron called the result of these rules "really nice" (Nov 2026, on a master/deta
 ## Interaction
 
 - Never use `window.alert`, `window.confirm`, or `window.prompt`. Ask for input (a reason, a note, a name) in a popover anchored to the control that started the action, with an auto-sized text area, Enter to submit, and Esc or Cancel to back out. Confirm a destructive action in that popover or with an undo. Show an error as an inline message or a toast. ("Very gross … just terrible", Nov 2026, about a `prompt` dialog.)
-- Every interactive element has a visible hover and pressed state (see "Controls and states"). Use `emil-design-eng` motion: short color fades of 120–160ms, no `transition: all`, respect reduced motion.
+- Interactive states are a must-have, not polish. A UI that lacks them is not complete; do not report it as done. ("Table stakes", Nov 2026.) Every interactive element (button, link, clickable row, tile, toggle, chip, tab, menu item, icon button) has all four:
+  - A visible hover under `@media (hover: hover)`. A one-shade text color shift on small text does not count. Fill the row or the control, or change the color clearly. (Nov 2026: Srcly file links went blue-600 to blue-700 on hover, and Byron saw no hover.)
+  - A pressed state (`:active`).
+  - A `:focus-visible` ring.
+  - The pointer cursor, or a cursor that names the action (`zoom-in`, `grab`, `move`).
+- Tailwind 4 gives `button` `cursor: default`. Every button then looks inert. In a Tailwind 4 app, add `button:not(:disabled) { cursor: pointer; }` to the base layer.
+- When a link sits in a row, the whole row is the hover target and gets the fill.
+- The current tab or radio does nothing on click, so it needs no hover, pressed state, or pointer.
+- Prove the states with `audit-states.mjs` (see "Working method"), not by eye.
+- Use `emil-design-eng` motion: short color fades of 120–160ms, no `transition: all`, respect reduced motion.
 - A dialog containing typed text does not close on a backdrop click; require Cancel. An empty dialog may close on any outside click.
 - A dialog or menu with a text filter focuses it on open, and only Esc (or ×) closes it. No letter key closes or toggles it while the filter has focus, including the key that opened it; every letter must be searchable.
 - An investigatory click never navigates. Clicking a row, step, or reference to find out what it is opens a modal, popover, or peek over the current page, with the selection in the URL; leaving the page takes an explicit "Open" action. ("An investigatory click is jumping you around, which is not what we want", Nov 2026.)
@@ -263,6 +272,7 @@ Add these details (adapted from `make-interfaces-feel-better` by Jakub Krehel, M
 - For open-ended "make it better" requests, use `consider-contrast`: sketch 5–10 directions, then combine the best into one.
 - Get the change working end to end in the UI first, then simplify. Prefer the least new code.
 - Verify in the browser at Byron's wide-monitor size before reporting.
+- Gate interactive states with a script. Run `node ~/.agents/skills/byron-ui-taste/scripts/audit-states.mjs <url> [<url> ...]` on every screen you changed. Add `--within <css>` to check one region. It hovers each interactive element with the real mouse and compares computed styles. It lists each component with no visible hover, a weak text-only hover, no pointer cursor, no `:active` rule, no focus ring, or no keyboard access. Each line has a selector and a hovered screenshot in `tmp/audit-states/`. Exit 0 is the gate. It blocks non-GET requests and prints them; if the page loads data with POST, add `--allow <url regex>`.
 - Audit controls with scripts, not by eye. Use the `state-sheet` skill for a contact sheet of every control at rest, on hover, with focus, and pressed. Then run `node ~/.agents/skills/byron-ui-taste/scripts/audit-controls.mjs --base <url> --pages /,/list`. It lists targets under 24px, missing pointer cursors and focus styles, mixed heights in a toolbar row, and selections that change font weight. Run it before and after.
 - Before adding a rule for a selector, search the stylesheet for it. Earlier passes may define the same selector again further down, and the later rule wins. Fix the existing rules in place instead of adding a third.
 - Prove a popover with numbers: the next element's `top` is the same before and after open, and `elementFromPoint` inside the popover hits the popover. A screenshot taken too early can miss it.

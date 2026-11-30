@@ -33,6 +33,8 @@ These are follow-ups Byron sent *after* an agent finished a 10x, punch-up, or im
 
 ## Stability and interaction
 
+- [ ] Every interactive element shows a visible hover, a pressed state, a focus ring, and the pointer cursor. `audit-states.mjs` exits 0 on each changed screen. (Nov 2026, Srcly Capabilities rail: file links and toggles had no visible hover, and Tailwind 4 gave every button the arrow cursor. "Table stakes … a MUST HAVE.")
+
 - [ ] Switching views away and back (Charts → Rows → Charts) leaves the layout intact.
 - [ ] Opening an overlay, mode, or toggle (for example "show all x-ray moves") doesn't shift the layout.
 - [ ] Filtering, brushing, and cross-highlighting still work after the redesign. Test them; don't assume.

@@ -28,7 +28,7 @@ Inspect each zoomed region against this list. Each item describes something you 
 
 ## States
 
-- Every interactive element has hover and pressed states plus a visible `:focus-visible` style, and the cursor matches what it does.
+- **Gate:** every interactive element (button, link, clickable row, tile, toggle, chip, tab, menu item, icon button) has a visible hover, a pressed state, a `:focus-visible` ring, and the pointer cursor or an action cursor. Run `node ~/.agents/skills/byron-ui-taste/scripts/audit-states.mjs <url>`; it must exit 0. Each miss is an S1, because the UI is not complete without these states.
 - Empty states say what goes here and offer the one action that fills it.
 - Loading reserves the final layout with skeletons or fixed heights, so nothing jumps when data arrives.
 - Error states say what happened and what to do, sit next to the cause, and clear once it's fixed.

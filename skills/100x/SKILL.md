@@ -82,7 +82,7 @@ Mark each ledger row as fixed, deferred with a reason, or rejected with a reason
 ### 4. Prove it
 
 - Re-capture the same state matrix. Then build `./tmp/100x/<slug>/compare.html`, a contact sheet with before and after side by side for each region and state.
-- Run the project's checks, and the interaction checks from `10x` step 5.
+- Run the project's checks, and the interaction checks from `10x` step 5. That includes the interactive-states gate: `audit-states.mjs` exits 0 on every screen you changed.
 - Do one final full-screen look at 1440 px, as if you were seeing the screen for the first time. If anything there still reads as sloppy, it's an S2. Fix it, then stop.
 
 ### 5. Deliver
