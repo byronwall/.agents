@@ -153,8 +153,13 @@ Byron called the result of these rules "really nice" (Nov 2026, on a master/deta
   - A `:focus-visible` ring.
   - The pointer cursor, or a cursor that names the action (`zoom-in`, `grab`, `move`).
 - Tailwind 4 gives `button` `cursor: default`. Every button then looks inert. In a Tailwind 4 app, add `button:not(:disabled) { cursor: pointer; }` to the base layer.
-- When a link sits in a row, the whole row is the hover target and gets the fill.
+- When a link sits in a row, the whole row is the hover target and gets the fill. A small standalone text link gets an underline instead.
 - The current tab or radio does nothing on click, so it needs no hover, pressed state, or pointer.
+- A control that appears on row hover also shows on `:focus-within` and under `@media (hover: none)`. Otherwise keyboard and touch users never see it.
+- Write the states once, on the shared component, in the app's own system:
+  - Raw CSS: in the "Controls" section. Start from [references/controls-layer.css](references/controls-layer.css).
+  - Tailwind 4: `cursor-pointer hover:bg-(--hover) active:bg-(--press) active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2` on the component, not on each use. Tailwind 4 `hover:` already applies only under `@media (hover: hover)`.
+  - Panda: `_hover`, `_active`, `_focusVisible`, and `cursor: "pointer"` in the recipe base, and in each variant whose fill differs. A variant with `_hover` but no `_active` is the usual miss.
 - Prove the states with `audit-states.mjs` (see "Working method"), not by eye.
 - Use `emil-design-eng` motion: short color fades of 120–160ms, no `transition: all`, respect reduced motion.
 - A dialog containing typed text does not close on a backdrop click; require Cancel. An empty dialog may close on any outside click.
@@ -272,8 +277,12 @@ Add these details (adapted from `make-interfaces-feel-better` by Jakub Krehel, M
 - For open-ended "make it better" requests, use `consider-contrast`: sketch 5–10 directions, then combine the best into one.
 - Get the change working end to end in the UI first, then simplify. Prefer the least new code.
 - Verify in the browser at Byron's wide-monitor size before reporting.
-- Gate interactive states with a script. Run `node ~/.agents/skills/byron-ui-taste/scripts/audit-states.mjs <url> [<url> ...]` on every screen you changed. Add `--within <css>` to check one region. It hovers each interactive element with the real mouse and compares computed styles. It lists each component with no visible hover, a weak text-only hover, no pointer cursor, no `:active` rule, no focus ring, or no keyboard access. Each line has a selector and a hovered screenshot in `tmp/audit-states/`. Exit 0 is the gate. It blocks non-GET requests and prints them; if the page loads data with POST, add `--allow <url regex>`.
-- Audit controls with scripts, not by eye. Use the `state-sheet` skill for a contact sheet of every control at rest, on hover, with focus, and pressed. Then run `node ~/.agents/skills/byron-ui-taste/scripts/audit-controls.mjs --base <url> --pages /,/list`. It lists targets under 24px, missing pointer cursors and focus styles, mixed heights in a toolbar row, and selections that change font weight. Run it before and after.
+- Gate interactive states with a script. Run `node ~/.agents/skills/byron-ui-taste/scripts/audit-states.mjs <url> [<url> ...]` on every screen you changed. It hovers each control with the real mouse and compares computed styles. Per component, it reports: no visible hover (or a weak text-only one), no pointer cursor, no `:active` rule, no focus ring or a clipped one, no keyboard access, a hover or focus that moves layout, and a row-hover control that stays hidden on focus or touch. Each miss has a selector and a hovered screenshot in `tmp/audit-states/`. Exit 0 is the gate. It works on raw CSS, Tailwind, and Panda.
+  - Read "NOT CHECKED" first. It lists controls in closed menus, dialogs, and tabs. Open each with `--open '<css>'` (or `--open 'text=Label'`) and run again. A pass does not cover what it did not check.
+  - Apply "root cause" lines first. One base rule can fix many misses.
+  - "suggested fix" uses the app's own tokens and syntax: CSS rules, Tailwind classes, or a Panda recipe change. Move it into the shared component or the Controls section, look at it, then run again.
+  - `--within <css>` checks one region. The page loads normally; after load, the script blocks non-GET requests and prints them.
+- Audit control geometry with `node ~/.agents/skills/byron-ui-taste/scripts/audit-controls.mjs --base <url> --pages /,/list`. It lists targets under 24px, mixed heights in a toolbar row, and selections that change font weight. For a visual check, use the `state-sheet` skill: a contact sheet of every control at rest, on hover, with focus, and pressed.
 - Before adding a rule for a selector, search the stylesheet for it. Earlier passes may define the same selector again further down, and the later rule wins. Fix the existing rules in place instead of adding a third.
 - Prove a popover with numbers: the next element's `top` is the same before and after open, and `elementFromPoint` inside the popover hits the popover. A screenshot taken too early can miss it.
 - Audit scripts must not change data. Block every non-GET request. Release a held mouse button away from the control, so no click fires. A press in an early screenshot run changed real records. After each run, check `git status` for data the app writes.

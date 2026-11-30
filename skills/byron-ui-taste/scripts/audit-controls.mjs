@@ -1,7 +1,8 @@
 // Measure control craft on each page and print only the misses.
 // usage: node audit-controls.mjs --base http://localhost:3000 --pages /,/settings [--width 1440]
-// Checks: hit targets < 24px, pointer cursor, keyboard focus style, mixed heights in one toolbar row,
-// and selected states that change font weight (the label gets wider and shifts its neighbors).
+// Checks geometry: hit targets < 24px, mixed heights in one toolbar row, and selected states that change
+// font weight (the label gets wider and shifts its neighbors). States (hover, pressed, focus, cursor) are
+// audit-states.mjs's job.
 // Read-only: non-GET requests are aborted. Transitions are disabled so styles are read at their end state.
 import { args, launch, loadPlaywright, readOnlyContext, STATE_CLASSES } from "./lib.mjs";
 
@@ -17,31 +18,19 @@ let misses = 0;
 for (const p of o.pages) {
   await page.goto(o.base + p, { waitUntil: "networkidle" });
   await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important}" });
-  await page.keyboard.press("Shift");
   const r = await page.evaluate((stateRe) => {
     const re = new RegExp(stateRe);
     const name = (e) => (e.tagName.toLowerCase() + [...e.classList].map((c) => "." + c).join("")).slice(0, 70);
-    const out = { "hit < 24px": {}, "no pointer cursor": {}, "no focus style": {}, "toolbar heights differ": [], "selection changes weight": [] };
+    const out = { "hit < 24px": {}, "toolbar heights differ": [], "selection changes weight": [] };
     const ctl = [...document.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea, [role=tab]")].filter((e) => e.getBoundingClientRect().width);
     for (const e of ctl) {
       const b = e.getBoundingClientRect();
-      const cs = getComputedStyle(e);
       const box = e.matches("input") && (b.width < 4 || b.height < 4 || e.matches("[type=checkbox],[type=radio]")) ? e.closest("label") ?? e : e;
       const bb = box.getBoundingClientRect();
       // A ::before with negative inset counts as a larger hit area.
       const pre = getComputedStyle(e, "::before");
       const grow = pre.content !== "none" && pre.position === "absolute" ? -2 * parseFloat(pre.top || 0) : 0;
       if ((e.matches("button, select, input[type=checkbox], [role=tab]") || box !== e) && Math.round(Math.min(bb.width, bb.height) + grow) < 24) out["hit < 24px"][name(box)] = `${Math.round(bb.width)}×${Math.round(bb.height)}`;
-      if (e.matches("button, a[href], select, [role=tab]") && !e.disabled && cs.cursor !== "pointer") out["no pointer cursor"][name(e)] = cs.cursor;
-      e.focus();
-      if (document.activeElement === e) {
-        const f = getComputedStyle(e);
-        const own = (f.outlineStyle !== "none" && parseFloat(f.outlineWidth) > 0) || f.boxShadow !== "none";
-        const wrap = e.parentElement && getComputedStyle(e.parentElement).boxShadow !== "none";
-        const sib = e.nextElementSibling && getComputedStyle(e.nextElementSibling).outlineStyle !== "none";
-        if (!own && !wrap && !sib) out["no focus style"][name(e)] = "none";
-      }
-      e.blur();
     }
     // Toolbar rows: bordered controls sharing a parent should share a height.
     const rows = new Map();
