@@ -242,6 +242,7 @@ When Byron mentions another thread or session (an `@[...]` mention, a link, or a
 
 ## GitHub pull requests and screenshots
 
+- Do not ask about Auto-fix. Leave it off unless Byron asks for it.
 - Load the `pr-description` skill before you write or change any PR body. This applies to all PRs, including stack layers and worker PRs.
 - Use `gh` for GitHub PR creation, edits, and screenshot uploads. Do not use browser automation for these actions.
 - Use `--body-file` for multiline PR descriptions.
