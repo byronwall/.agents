@@ -23,8 +23,15 @@ This file is the one source for Claude and Codex. `~/.claude/CLAUDE.md` and `~/.
 - Assume one server, one client, and one deployed version unless the project shows otherwise.
 - Do not add mixed client/server fallbacks, backward compatibility, or version coexistence support by default.
 - If omitting that support seems unsafe, ask Byron before adding it.
+- In Byron's own repositories, you own and maintain the code. Its design is up to you.
+- When your change touches duplicated or awkward code, merge or reshape it. Report unrelated problems instead.
+- Keep existing behavior unless the task changes it. Report each behavior change.
 - Write few tests. Keep only tests that protect important behavior or likely failure points.
 - Do not write tests that only repeat the current implementation or internal structure.
+- Ownership of the code does not call for more tests. Extend an existing test before you add one.
+- A test you wrote does not prove that you read the request correctly.
+- Take expected results from the request or another source of truth, not from your code's output.
+- When your test conflicts with the request, correct the test. Say what you changed and why.
 - Use concise variable names that keep their meaning clear.
 - Prefer direct control flow and short call stacks.
 - Avoid DTOs, normalization layers, and extra parsing unless they solve a concrete boundary problem.
