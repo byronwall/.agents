@@ -117,6 +117,19 @@ Byron called the result of these rules "really nice" (Nov 2026, on a master/deta
 - Keep the source's own headings. Do not put one added heading ("Full text") over a body that holds several sections; it mislabels the others. Style the source's headings to match the pane's section labels.
 - Counts in a section label take the label's size, at a lighter weight.
 
+### Structure and density
+
+- Use section links, not tabs, for a long detail pane. Tabs hide content; links keep everything readable in one scroll and still give one-click access.
+- Each fact appears once. A summary row that repeats a section below it scrolls to that section instead of opening its own copy. One action has one home: remove a header copy of a button that its section already has.
+- Merge small related blocks into one line. Red flags joined the "why this fit" line, in red, instead of taking a block of their own.
+- Secondary facts and link-out lines (website, profiles, founding data, funding) go in one profile popover opened from the header. Do not add a facts panel to the body.
+- An empty section shows `–` in its section link and takes at most one line in the body. Do not give it a full box.
+- Group a list inside a pane by state: in progress first, then open, then closed. Dim the closed group with one opacity on the group, not on each row as well; nested opacity compounds.
+- On a wide pane, put short sibling sections side by side in bands. Collapse to one column under about 600px of pane width.
+- As the pane narrows, drop facts in order of value, lowest first (a badge, a website link), with container queries. Never let the important facts wrap into a second header line.
+- A popover anchored near the right edge of the pane opens leftward, so it stays inside the pane.
+- Filter segments use short labels (`None`, `Unchecked`) with the count in a lighter span after the label.
+
 ### Names and values
 
 - Show a human name, never a slug or file name, when one exists. When the linked record is missing, fall back to the item's own title, its short description, or then its file name. Never show a blank title.
