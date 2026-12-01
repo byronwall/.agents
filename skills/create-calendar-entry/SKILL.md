@@ -1,6 +1,6 @@
 ---
 name: create-calendar-entry
-description: Create and verify macOS Calendar events for Byron Wall. Use when the user asks to add, schedule, put, or create an event, appointment, meeting, activity, or reminder-like item on Byron's personal calendar or the [removed] joint calendar, including when event details come from a selected email, screenshot, webpage, or pasted text.
+description: Create and verify macOS Calendar events for Byron Wall. Use when the user asks to add, schedule, put, or create an event, appointment, meeting, activity, or reminder-like item on a personal or shared calendar, including when event details come from a selected email, screenshot, webpage, or pasted text.
 ---
 
 # Create Calendar Entry
@@ -9,15 +9,14 @@ Create an accurate event with minimal back-and-forth while respecting the comput
 
 ## Calendar mapping
 
-- Map `personal`, `my calendar`, `mine`, or `Byron` to `byron@byroni.us`.
-- Map `joint`, `our calendar`, `family`, `shared`, or `[removed]` to `[removed]`.
+- Read `~/.agents/private/calendars.md` first. It maps words such as `personal` or `joint` to a calendar account, and gives the default timezone. If it is missing, ask the user.
 - Treat the mapped account calendar itself as the destination, not another calendar nested under that account.
 - Ask which calendar only when the user's wording does not resolve the destination. Never silently guess between the two.
 
 ## Build the event
 
 1. Extract the title, date, start time, end time, location, recurrence, and target calendar from the user's words and visible source material.
-2. Resolve relative dates using the current local date and `[removed]` unless the source explicitly gives another timezone.
+2. Resolve relative dates using the current local date and the default timezone from that file unless the source explicitly gives another timezone.
 3. Check that a stated weekday agrees with the date. Surface conflicts before creating anything.
 4. If a timed event lacks an end time, use a one-hour duration and disclose it in the confirmation summary. Do not invent recurrence, alerts, attendees, or notes.
 5. Keep the title concise. Put a venue or address in Calendar's location field rather than appending it to the title.

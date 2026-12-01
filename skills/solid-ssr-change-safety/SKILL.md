@@ -57,7 +57,7 @@ Only mutate attributes/text/content after mount.
 - Hash/query navigation state conflicts that change rendered tree at load.
 - Page works when one async section is removed, but fails when two async sections render in the same boundary.
 
-## Recent Incident Notes [removed]
+## Recent Incident Notes
 
 - `template2` failures were triggered by pre-hydration tree-shape changes from derived "effective" selectors that changed major `Show` branches before hydration completed.
   - Rule: avoid introducing fallback memos that can switch whole route subtrees during initial hydration.

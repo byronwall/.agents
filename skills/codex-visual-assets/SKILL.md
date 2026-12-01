@@ -12,7 +12,7 @@ Roles:
 - **Claude, art director:** works out what assets are needed, writes the shared style block and prompts, runs Codex, looks at every output, picks the best, and wires the final files into the project.
 - **Codex, illustrator:** generates images (and edits from reference images), then copies the results to the paths Claude names.
 
-This came from the [removed] rebrand. A shared style block plus grid "contact sheet" prompts gave matching editor-tool icons, account icons, spot art, and an app icon in one pass. The chosen raster icon was then turned into a clean SVG logo with favicons.
+This came from a site rebrand. A shared style block plus grid "contact sheet" prompts gave matching editor-tool icons, account icons, spot art, and an app icon in one pass. The chosen raster icon was then turned into a clean SVG logo with favicons.
 
 ## Invocation
 

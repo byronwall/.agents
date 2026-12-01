@@ -2,3 +2,5 @@
 .vscode
 synced
 __pycache__/
+# Personal and employer details that skills read locally. Never commit.
+private/

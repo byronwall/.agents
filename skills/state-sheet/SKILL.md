@@ -9,7 +9,7 @@ Byron wants to see every control in every state, side by side, on the real app, 
 
 ## Safety first (read before you run anything)
 
-Pressing a control for a screenshot can fire a real click. In the first use of this method, a press [removed]. The script protects against this in three ways. Keep all three:
+Pressing a control for a screenshot can fire a real click. In the first use of this method, a press changed real records. The script protects against this in three ways. Keep all three:
 
 - It aborts every non-GET request (`--allow-writes` turns this off; never use it on real data).
 - It holds the mouse down for the capture, then moves away before it releases, so no `click` reaches the control.

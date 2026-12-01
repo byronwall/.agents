@@ -45,7 +45,7 @@ Coolify rewrites `docker-compose.yml` in the build folder on every deploy. If th
 
 ## Coolify settings
 
-Check these through the Coolify API (`/api/v1`, token in `[removed]`) or the UI. Get Byron's approval before you change one.
+Check these through the Coolify API (`/api/v1`, with your API token) or the UI. Get Byron's approval before you change one.
 
 - **Docker Cleanup:** use the disk-threshold trigger (visual-notes uses 85%) with Force off. A forced hourly cleanup runs `docker builder prune -af`, which deletes the build cache, so no deploy reuses a layer. The API rejects these fields (422); change them in the UI.
 - **Env vars:** turn Buildtime off for every var the build does not read. Coolify adds each Buildtime var as an `ARG` after every `FROM`, so a changed value misses the cache for every later `RUN`. The API update needs each var's value, so use the UI unless the token can read values. Coolify-managed vars (`SERVICE_URL_*`, `SERVICE_FQDN_*`, database vars made from the compose file) cannot be changed; that is fine.

@@ -12,7 +12,7 @@ Two rules shape everything:
 - **Pro lives in its own sandbox.** It clones, builds, runs, and drives the app with its own browser. Never Chrome integration, a browser connector, or anything on Byron's machine; the GitHub connector is allowed only to fetch a private repo's source. Pro solves its own setup problems.
 - **Pro is a context machine.** After an hour of hands-on work it can write more dense, accurate context than any other agent. The decision is the headline; the **context dossier** is the main product.
 
-The evidence for these rules is in [references/srcly-retro.md](references/srcly-retro.md) (Srcly, three runs) and the [removed] retro (`[removed]`, the first run of this skill).
+The evidence for these rules is in [references/srcly-retro.md](references/srcly-retro.md) (Srcly, three runs).
 
 ## The loop
 
@@ -46,7 +46,7 @@ Save everything for one run in one folder: `tasks/<TASK>/pro-<study|probe>-<date
 ## 2. Make the source reachable and the start cold
 
 - **Public repo:** push the SHA. In a scratch folder, clone over HTTPS, check out the SHA, and run the Run line exactly. Fix the commands until a cold start reaches the entry URL with no hand edits.
-- **Private repo:** push the SHA. Pro's plain `git clone` fails (no credentials), but its GitHub connector works: in the [removed] run Pro fetched the tree, the commit, and all 293 blobs, rebuilt the checkout, and verified the commit hash. Tell Pro to do exactly that. It gets one commit, not history; name every SHA a case needs. Don't upload a bundle of a private repo (blocked as a data-leak risk).
+- **Private repo:** push the SHA. Pro's plain `git clone` fails (no credentials), but its GitHub connector works: in one run Pro fetched the tree, the commit, and all 293 blobs, rebuilt the checkout, and verified the commit hash. Tell Pro to do exactly that. It gets one commit, not history; name every SHA a case needs. Don't upload a bundle of a private repo (blocked as a data-leak risk).
 - **Local-only repo:** push it to a private GitHub repo first.
 - Reuse a run sheet you verified on an earlier run when the setup, dependencies, and entry route have not changed.
 - A setup defect you find is a finding for the prompt (with its workaround), not a detour.
@@ -71,7 +71,7 @@ Check before sending: decision first; minutes sum to 60–75; the source line wo
 
 Use `prepare-chatgpt-pro-repo-prompt`'s [Chrome workflow](../prepare-chatgpt-pro-repo-prompt/references/chrome-workflow.md) only for the mechanics: open ChatGPT (or the saved chat for a Probe), check **Pro** in the model selector, attach files, send, verify, and download. Make sure no connector or tool is turned on in the composer. This is Claude's delivery channel; Pro's run stays in its sandbox.
 
-**Collect the moment it finishes.** A file link works only for a short time after the message that created it. In the [removed] run every link returned `404 File not available` about 6 minutes after Pro's final message, although the files were still in Pro's sandbox. So check every 5 minutes from about minute 55 (session `CronCreate` `*/5`, deleted once collected), and on the first finished check download the ZIP before reading anything. A run that is still working is not a failed run.
+**Collect the moment it finishes.** A file link works only for a short time after the message that created it. In one run every link returned `404 File not available` about 6 minutes after Pro's final message, although the files were still in Pro's sandbox. So check every 5 minutes from about minute 55 (session `CronCreate` `*/5`, deleted once collected), and on the first finished check download the ZIP before reading anything. A run that is still working is not a failed run.
 
 If the links already return 404, the files are usually still there. Send one short message in the same chat: "Your download links expired. Re-link the ZIP and every deliverable in a new message; don't redo any work." The new message's links work; download them at once. That recovered the full ZIP 26 minutes after the run ended.
 

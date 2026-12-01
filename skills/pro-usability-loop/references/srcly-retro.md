@@ -1,6 +1,6 @@
 # Retro: the Srcly UX Evaluation chat
 
-Chat: [removed] (2026-11-22 to 2026-11-23). Results: `~/Projects/planning/tasks/TASK-0065/pro-retest-2026-11-23/`.
+One chat, 2026-11-22 to 2026-11-23.
 
 ## The three runs
 

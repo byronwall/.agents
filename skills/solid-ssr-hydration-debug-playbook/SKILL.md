@@ -58,7 +58,7 @@ Use coarse-to-fine comment/backout isolation.
 - Works until one feature re-enabled: culprit localized.
 - `ReferenceError: document is not defined` with `@zag-js/splitter` frames (`removeGlobalCursor` / `clearGlobalCursor`): Splitter machine cleanup is running in server context.
 
-## Recent Incident Pattern [removed]
+## Recent Incident Pattern
 
 Use this order for similar failures:
 

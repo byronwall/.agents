@@ -2,7 +2,7 @@
 
 Use this reference for Pro submission, follow-up, and collection on Byron's Mac.
 Use Google Chrome's existing signed-in profile unless Byron requests another browser.
-The profile observed on 2026-10-12 was **[removed]**. Verify the current profile; do not hard-code a profile directory.
+Verify the current profile; do not hard-code a profile directory.
 
 The steps are the same for both agents. Only the tools differ:
 
