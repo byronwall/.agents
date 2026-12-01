@@ -208,9 +208,9 @@ only in chat.
      checks to run;
    - the session link under `## Chats` and a dated `## Updates` bullet.
    No task fits? Create one. Then run `npm run lint` and `npm run links`.
-5. **Archive the captured thread** when it is idle and the task now holds its
-   state. Keep a thread open only when a question there waits on Byron's
-   answer (`❓` in its title), and name that question in the task too. Work
+5. **Leave open threads visible.** Do not archive a thread that is not done,
+   even when its task now holds its state. Byron archives those by hand. Name
+   a question that waits on Byron (`❓` in its title) in the task too. Work
    continues from the task's Next action in a fresh session, not from the old
    chat.
 6. **Archive one session per message.** Several `archive_session` calls in one
