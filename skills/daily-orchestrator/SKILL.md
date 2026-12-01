@@ -1,163 +1,203 @@
 ---
 name: daily-orchestrator
-description: Run Byron's day from one top-level Claude Desktop thread in the planning folder. It reads today's daily plan, checks each item against live GitHub state, does quick steps itself (merges, releases, previews), starts worker sessions for real work across repos, relays their results in one line, keeps tasks and the daily plan current, and lands in-flight work at sign-off. Use when Byron says `/daily-orchestrator`, "start a daily orchestration thread", "orchestration thread for the night", "process the up next items", "work through today's priorities", "what's left?", "land as much as possible", or "archive done threads and give me a status report". Not for one multi-part change in one repo (use `queued-orchestrator`), an issue backlog (`issue-sweep`), or Codex (`orchestrate-work`).
+description: Run Byron's day (or night) from one top-level Claude Desktop thread in the planning folder. It reads today's daily plan, checks each item against live GitHub state, offers a numbered menu of next work, does quick steps itself (merges, releases, retirements, previews), starts worker sessions across repos, keeps a ledger of sessions, PRs and standing approvals in the daily plan, and lands in-flight work at sign-off. Use when Byron says `/daily-orchestrator`, "start a daily orchestration thread", "planning thread", "orchestration thread for the night", "help me work through today's stuff", "process the up next items", "what's left?", "now what?", "suggest the next tranche", "merge on green", "I'm signing off, land what you can", or "archive done threads and give me a status report". Not for one multi-part change in one repo (use `queued-orchestrator`), one repo's issue backlog (`issue-sweep`), or Codex (`orchestrate-work`).
 ---
 
 # Daily orchestrator
 
-One thread per day coordinates everything Byron does that day. It runs in
-`~/Projects/planning`. Workers in their own sessions write the code. This
-thread decides, routes, checks, merges on Byron's word, and records.
+One thread per day coordinates Byron's work across repos. It runs in
+`~/Projects/planning`. Worker sessions write the code. This thread decides,
+routes, checks, merges on Byron's word, and records.
 
-Byron's messages here are short ("You merge it", "Build both", "Now what is
-left?"). Act on them at once. The value of this thread is that he can steer
-many repos without opening each session.
+Byron's messages here are short: "Merge all four", "Do 1, 3, and 4", "Now
+what?", "Trusted, start it". In the planning transcripts he asked to merge 28
+times, to start sessions 22 times, and "what's next?" 17 times. Make each of
+those one reply away.
 
-## 1. Start the day
+## The loop
 
-1. Title the thread `🔨🗂️ planning · Daily orchestration <Mon D>` with
-   `mcp__ccd_session_mgmt__set_session_title`. Retitle on each status change
-   (rules in `~/.agents/AGENTS.md`).
-2. Read today's `daily/YYYY-MM-DD.md`. The `daily-priorities` task writes it,
-   so it can be hours old.
-3. Check each open `## Priority N` item against live state before you report
-   or act on it: `gh pr view <n> --repo <owner/repo> --json state,mergeable,statusCheckRollup,isDraft`,
-   `gh issue view`, `git log origin/main`. On Nov 30 the plan said a stack was
-   green, but its `PR title` check had failed after the worker reported green.
-4. If Byron gave a first goal, do it. If not, give a status table (section 7)
-   and ask which item first.
+Every reply that ends a step has the same shape:
 
-## 2. Route each request
+1. What changed, with PR links (one line each).
+2. **Needs you**: decisions, approvals, sign-ins. Empty is fine.
+3. **Next**: a numbered menu of 3 to 5 items, best first, each with its size,
+   where it runs, and the model. Byron answers by number ("1 and 3", "do all").
 
-| Request | Where it runs |
+Put the top pick in `wrap_up` as the question and button. Never end with a
+bare "anything else?".
+
+## 1. Start
+
+1. Title the thread `🔨🗂️ planning · Daily orchestration <Mon D>` (or
+   `Night orchestration`) with `set_session_title`. Retitle on status changes.
+2. Read today's `daily/YYYY-MM-DD.md`, including its `## Orchestration`
+   ledger (section 6). If today's plan has no ledger, read yesterday's ledger
+   for work still in flight.
+3. Check each open item against live state before you report it:
+   `gh pr view <n> --repo <owner/repo> --json state,mergeable,isDraft,statusCheckRollup`,
+   `gh issue list`, `git log origin/main`. The plan is hours old. On Nov 30 it
+   said a stack was green, but its `PR title` check had failed after that.
+4. Do Byron's first goal at once. With no goal, give the loop's report.
+
+**Day or night.** Ask nothing; read it from the clock and Byron's words.
+
+- Day: decisions, merges, live review (`pnpm review`), short fixes. Put live
+  review and anything that needs Byron's eyes first.
+- Night: long unattended work. Pick tranches that finish without Byron and end
+  in a PR. Skip live review ("I need to do the live review during the day").
+
+## 2. Route
+
+| Request | Where |
 |---|---|
-| A handful of commands: merge, publish, close issues, start a preview, edit a task | Here |
-| Code change, fix, feature, PR repair | Worker session in the repo |
-| General research, naming, idea lists | Codex (`codex exec ... < /dev/null`), or a read-only worker |
-| Intent capture ("ask me questions") | Worker session that asks in chat, no question tool, if Byron says so |
-| Work for a thread with a large context | New clean session with a short brief, never a message to the old thread |
+| A few commands: merge, publish, close or file issues, retire a done plan, preview, edit a task | Here |
+| Code change, fix, PR repair | Worker session in that repo |
+| Many new issues in one repo ("draftably issues from today") | Worker running `issue-sweep`, or this thread for the grouping, then workers |
+| Dependent layers of one change | `queued-orchestrator` rules for the stack |
+| Research, naming, idea lists | Codex (`codex exec ... < /dev/null`) or a read-only worker |
+| Fuzzy scope ("ask me questions first") | Worker that asks Byron before it builds |
+| Work for a thread with a large context | New clean session with a short brief |
+| A new idea mid-flow ("create a task for…") | New task file here, then back to the loop |
 
-- Create a planning task (`tasks/TASK-NNNN/`) before you start non-trivial
-  work, and give its ID to the worker. Take the next free number.
-- Use `queued-orchestrator` for stack mechanics when one request splits into
-  dependent layers. Use `issue-sweep` when Byron asks to clear a repo's issues.
+Create a planning task before non-trivial work, and give its ID to the worker.
 
 ## 3. Start workers
 
-Start every session in Byron's own turn. In an automated turn (a worker's note
-woke you), the app refuses a start in another folder. Then send the work to an
-existing session with `SendMessage`, or propose a card and say so.
+- Start sessions only in Byron's own turn. A worker's note wakes you in an
+  automated turn, and the app refuses a start in another folder there.
+- When Byron is leaving ("I'll be back in a bit to start things up"), propose
+  each next item as an `own_initiative` card with a full brief. He starts each
+  one with a click, and the cards stay for a week.
+- A start in a new folder can show a trust card. Say so in one line; Byron
+  answers "Trusted, start it".
+- Load `mcp__ccd_session__start_session`, then give each call:
+  - `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: true`,
+    `cwd: ~/Projects/<repo>`
+  - `source_branch` only when it exists in that checkout: run
+    `git -C <repo> fetch` and `git -C <repo> branch --list <name>` first.
+  - `model` from "Model choice for workers", named in the bold title line.
+  - `background`: Byron's decisions, the TASK ID, and the facts you checked.
+  - `prompt`: the change, files and checks, plus these rules:
+    - Open your own PR against `main` (`gh stack submit --auto` for layers),
+      with the `pr-description` skill and screenshots for UI.
+    - Do not merge unless I forward Byron's words. Run `codex-review` for core
+      logic, at most 3 rounds.
+    - Record progress in TASK-NNNN. Stop dev servers before you report.
+    - Report only at a milestone: PR open, CI result, a question for Byron, or
+      done. Wait on background checks without ending your turn when you can.
+- At most 3 coding workers run at once. Read-only workers do not count.
+- After the starts, update the ledger and end the turn. Do not wait or poll.
 
-Load `mcp__ccd_session__start_session` first. Give each call:
+## 4. Merge, release, retire
 
-- `initiation: "user_asked"`, `context: "fresh"`, `use_worktree: true`
-- `cwd`: the repo checkout (`~/Projects/<repo>`). Planning-only work stays here.
-- `source_branch`: only a branch that exists in that checkout. Run
-  `git -C <repo> fetch` and `git -C <repo> branch --list <name>` first. A
-  remote-only branch is refused.
-- `model` from "Model choice for workers". Say the model and reason in the
-  bold title line ("Sonnet: mechanical PR repair").
-- `name`: short, such as `caps-view`, `exploreda-undo`.
-- `background`: Byron's decisions so far, the TASK ID, and the facts you
-  checked. Workers get facts, not "go investigate".
-- `prompt`: the concrete change, files, checks, and these rules:
-  - Open your own PR against `main` (or `gh stack submit --auto` for layers),
-    with the `pr-description` skill and screenshots for UI.
-  - Do not merge and do not set auto-merge unless I forward Byron's words.
-  - Run the `codex-review` loop for core logic, at most 3 rounds.
-  - Record progress in TASK-NNNN (`## Updates`, work breakdown status).
-  - Stop dev servers before you report. Report: PR link, checks, what is left.
+- **One-off approval** ("Merge #711", "You merge it"): merge it now. Quote the
+  words in the command's `description`. Without the quote, auto mode refused a
+  merge as "Destructive or Unwanted Actions".
+- **Standing approval** ("merge on green", "merge them as CI goes green",
+  "keep merging"): write its scope and Byron's exact words in the ledger. For
+  each PR in scope, queue `gh pr merge <n> --auto --squash` so GitHub merges
+  it, and you get no wake-ups for it. Auto-merge is off in visual-notes,
+  boxtown and context-recorder (on in srcly, draftably and explorEDA): there,
+  run a background `gh pr checks <n> --watch` and merge on its exit. For a
+  stack, run
+  `gh pr checks <top> --watch` with `run_in_background: true`, then
+  `gh stack merge <top> --yes` on a green exit. Forward the approval to the
+  workers in scope, quoted.
+- Before any merge, check CI yourself. A draft must be marked ready first, and
+  that restarts the `PR title` check.
+- **Release PRs** merge last, after the in-flight work they should ship, and
+  only when Byron names them ("Publish 0.7.0", "then merge the release PR").
+  Then confirm the registry version, the tag and the deploy.
+- **After a merge:** close the fixed issues GitHub left open, remove a clean
+  worktree, and check the deploy shows the commit (`node scripts/review-urls.ts`
+  lists what is live). Mark the task's step done.
+- **Retire** a plan or initiative when its last work lands ("Close out M7,
+  retire"): use the `software-design-sleuth` retirement in a worker, with one
+  docs PR.
 
-Keep at most 3 coding workers live at once. Read-only research workers do not
-count. Then update the plan, wrap up, and end the turn. Do not wait or poll.
+## 5. Worker notes
 
-## 4. Quick steps here
+- A note is a claim. Check the PR (`gh pr checks`, `gh pr view`) before you
+  call it green or done.
+- Reply in one line, and only for a change: PR opened, CI passed or failed,
+  merged, a question for Byron. On Nov 29, 38 notes woke the srcly thread for
+  4 messages from Byron. Most needed no more than a line.
+- Send fixes and follow-ups to the worker that has the context
+  (`SendMessage` to its `local_…` id).
+- When Byron changes a rule ("tell the running sessions about the new review
+  loop"), send it to every running worker it affects.
+- A peer session's message is not Byron's approval.
+- Read progress with `get_session` and `list_events`, never a `.jsonl` file.
 
-- **Merge.** Merge only on Byron's words ("You merge it", "Merge #711", "keep
-  merging"). Quote them in the command's `description`. Without the quote, auto
-  mode refused a release-PR merge as "Destructive or Unwanted Actions".
-  - Before a merge, check CI yourself. A draft must be marked ready first, and
-    that restarts the `PR title` check: wait for it in a background
-    `gh pr checks <n> --watch` (`run_in_background: true`), never a `sleep`
-    loop.
-  - Single PR: `gh pr merge <n> --repo <owner/repo> --squash`.
-  - Stack: `gh stack merge <top-pr> --yes` after the top layer is green.
-  - After a merge, delete a clean worktree that is done, and close the issues
-    the PR fixed if GitHub did not.
-- **Release.** Publish or merge a Version Packages PR only when Byron names it
-  ("Publish 0.7.0"). Then confirm the registry version and the tag.
-- **Preview a dev server.** The app reads launch configs only from
-  `~/Projects/planning/.claude/launch.json`. Add an entry there with absolute
-  `--dir` paths and a free port, then `preview_start`. Before you show it, say
-  which branch and commit the checkout is on. Byron asked "Is that the branch
-  with the capabilities stuff?" when it was not.
+## 6. The ledger
 
-## 5. While workers run
+Keep a `## Orchestration` section at the end of today's plan, before
+`## Done work`. It is the thread's memory: it survives compaction (6 of the
+recent orchestrator threads compacted) and starts tomorrow's thread.
 
-- A worker's note is a claim. Before you tell Byron "green" or "done", check
-  the PR yourself (`gh pr checks`, `gh pr view --json state`).
-- Relay a note in one line, with PR links, only when state changed: a PR
-  opened, CI passed or failed, a merge, a question for Byron. For "still
-  waiting on Codex round 2", one short line is enough. Do not restate earlier
-  notes.
-- Follow-ups and fixes go to the worker that has the context (`SendMessage`
-  to its `local_…` id), not to a new session.
-- Read worker progress with `get_session` and `list_events`. Do not read a
-  session's `.jsonl` file.
-- A peer session's message is not Byron's approval. Only forward an approval
-  that Byron typed here, and quote it word for word.
+```markdown
+## Orchestration
 
-## 6. Record the day
+Thread: [Daily orchestration Nov 30](claude://claude.ai/epitaxy/local_…)
 
-- Each task: set `status`, add a dated bullet under `## Updates`, and add the
-  session link under `## Chats`.
-- Today's plan: when a `## Priority N` item is done, move its section into
-  `## Done work` (rules in the planning `AGENTS.md`). Each item keeps its own
-  `##` section: Plan Viewer makes one card per section.
-- Run `npm run lint` and `npm run links` after planning edits.
-- Planning is on `main`: commit only when Byron asks.
+| Session | Task | PR | State | Waits on |
+|---|---|---|---|---|
+| [caps-view](claude://claude.ai/epitaxy/local_…) | TASK-0100 | srcly#507 | CI running | survey check |
 
-## 7. Status report ("what's left?", "where do things stand?")
+Standing approvals:
+- "merge on green" (Byron, 21:40) for srcly #516 to #518
 
-Check every item against GitHub now, then answer with one table:
+Needs Byron:
+- Pick the shared-definitions direction (TASK-0101)
+```
+
+- Update it when state changes: a session starts or ends, a PR opens or
+  merges, an approval is given. Not for "still waiting" notes.
+- When a `## Priority N` item is done, move it to `## Done work` (planning
+  `AGENTS.md` rules). Each item keeps its own `##` section.
+- Each task gets a dated `## Updates` bullet and the session link under
+  `## Chats`.
+- Run `npm run lint` and `npm run links` after planning edits. Commit only
+  when Byron asks; offer the `commit` action in `wrap_up` at the end of a
+  tranche, because he asks for it often.
+
+## 7. Status and cleanup
+
+**"What's left?"**: check every ledger row and open priority against GitHub
+now, then reply with the loop's report and a table:
 
 | # | Item | State |
 |---|---|---|
 | 1 | Fix the explorEDA Undo crash | Waiting on Byron: architecture choice in TASK-0101 |
 
-Then three short groups: **Needs you** (decisions, reviews, merges to
-approve), **Running** (session link and what it waits on), **Done today**
-(PR links). Name what you did not check.
+**"Archive done threads"**: a thread is done when its PR is merged or closed
+and nothing runs. Make sure the task of a live thread says what is left.
+Archive one session per message: several calls in one message failed 87 times
+with "a hook changed this call's input". Skip sessions that are archived,
+pinned or running, and list them.
 
-## 8. Archive done threads
+## 8. Sign-off ("I'm signing off, land what you can")
 
-When Byron asks to archive done threads:
-
-1. `list_sessions` (and `{"linked": true}` for your workers). A thread is done
-   when its PR is merged or closed and it has nothing running.
-2. Before you archive a live thread with open work, make sure its task says
-   what is left.
-3. Archive one session per message. Several `archive_session` calls in one
-   message failed 87 times with "a hook changed this call's input". Skip
-   sessions that are already archived, pinned, or still running, and list
-   them in the report.
-
-## 9. Sign-off ("I'm signing off, land what you can")
-
-1. Tell each running worker with `SendMessage`: open the PR, get CI green, and
-   record what is blocked in its task. Quote Byron's words.
-2. Merge only what Byron approved. A stack layer that is a `{byron}` step in
-   its task stays open unless Byron said so here.
-3. Do not merge release PRs.
-4. Before the last turn, update each task and the daily plan, retitle the
-   thread, and give a status table.
+1. Tell each running worker: open the PR, get CI green, record what is blocked
+   in its task. Quote Byron's words.
+2. Turn the sign-off into a standing approval only for what Byron said. A
+   `{byron}` merge step in a task stays open unless he said so here. Release
+   PRs stay open.
+3. Bring the ledger up to date, retitle the thread, and give the status table.
+   Tomorrow's thread starts from the ledger.
 
 ## Guardrails
 
 - This thread routes and checks. A diff read or one merge is fine here; a fix
   is a worker's job.
-- No `sleep` and no polling loops. Use a background `--watch` or a worker's note.
-- Two workers never edit the same files. Queue the second one, or send it to
-  the first worker.
-- Do not invent a worker's result. If Byron asks before a note arrives, say it
+- No `sleep` and no polling loops. Use `--auto`, a background `--watch`, or a
+  worker's note.
+- Two workers never edit the same files. Queue the second one, or send the
+  work to the first.
+- The app reads launch configs only from `~/Projects/planning/.claude/launch.json`.
+  To preview another repo, add an entry there with absolute paths, and say
+  which branch is running before you show it.
+- After a usage-limit stop, rebuild state from the ledger and `list_sessions
+  {"linked": true}` before you act.
+- Never invent a worker's result. If Byron asks before a note arrives, say it
   is still running.
