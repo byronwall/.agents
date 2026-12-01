@@ -37,7 +37,9 @@ bare "anything else?".
    `gh pr view <n> --repo <owner/repo> --json state,mergeable,isDraft,statusCheckRollup`,
    `gh issue list`, `git log origin/main`. The plan is hours old. On Nov 30 it
    said a stack was green, but its `PR title` check had failed after that.
-4. Do Byron's first goal at once. With no goal, give the loop's report.
+4. Run the thread sweep (section 8) in the background of the first turn: a
+   Sonnet subagent can sort the threads while you check the plan.
+5. Do Byron's first goal at once. With no goal, give the loop's report.
 
 **Day or night.** Ask nothing; read it from the clock and Byron's words.
 
@@ -82,7 +84,10 @@ Create a planning task before non-trivial work, and give its ID to the worker.
       with the `pr-description` skill and screenshots for UI.
     - Do not merge unless I forward Byron's words. Run `codex-review` for core
       logic, at most 3 rounds.
-    - Record progress in TASK-NNNN. Stop dev servers before you report.
+    - Record progress in TASK-NNNN. Before any turn that leaves work open,
+      make its work item say what is left, and keep a `## Next actions`
+      prompt that a new session can run without this chat. Stop dev servers
+      before you report.
     - Report only at a milestone: PR open, CI result, a question for Byron, or
       done. Wait on background checks without ending your turn when you can.
 - At most 3 coding workers run at once. Read-only workers do not count.
@@ -161,7 +166,7 @@ Needs Byron:
   when Byron asks; offer the `commit` action in `wrap_up` at the end of a
   tranche, because he asks for it often.
 
-## 7. Status and cleanup
+## 7. Status report
 
 **"What's left?"**: check every ledger row and open priority against GitHub
 now, then reply with the loop's report and a table:
@@ -170,21 +175,64 @@ now, then reply with the loop's report and a table:
 |---|---|---|
 | 1 | Fix the explorEDA Undo crash | Waiting on Byron: architecture choice in TASK-0101 |
 
-**"Archive done threads"**: a thread is done when its PR is merged or closed
-and nothing runs. Make sure the task of a live thread says what is left.
-Archive one session per message: several calls in one message failed 87 times
-with "a hook changed this call's input". Skip sessions that are archived,
-pinned or running, and list them.
+## 8. Thread sweep: archive done threads, move open state into tasks
 
-## 8. Sign-off ("I'm signing off, land what you can")
+Chat history is not where state lives. A task's work item is. Run this sweep
+when the day starts, at sign-off, and when Byron asks ("archive done threads",
+"what's outstanding in the other threads"). On Nov 30, 9 of 11 open threads
+were linked only from a daily plan and from no task, so their state existed
+only in chat.
+
+1. **List.** `list_sessions` with `limit: 60`. Leave running sessions alone.
+2. **Sort by metadata first.** Read the title's status emoji, `prState` and
+   `isRunning`:
+   - Scheduled-task runs (Daily priorities, X bookmarks sync, Findings sweep)
+     that finished: archive.
+   - `✅` title, idle, no `❓`: done unless its PR is still open.
+   - Others: read the last 15 events with `list_events`. For more than 8 such
+     threads, use one Sonnet subagent per 8 threads (Sonnet: reading and
+     sorting), and have it return one row per thread: session, repo, PRs and
+     their state, what is left, the question waiting on Byron, the task ID it
+     found.
+   - Check each PR with `gh pr view`. `prNumber` can point to another repo's PR.
+3. **Done** means: every PR is merged or closed, no question waits on Byron,
+   and its task step is done or there is no step. Archive it.
+4. **Not done: capture the state in a task.** Find the task with
+   `grep -rl <session id prefix> tasks`, the TASK ID in the title, or the repo
+   and topic. Make sure that task has:
+   - a work item for what is left, with its kind: `{pr, S}` to merge,
+     `{decision, S}` for Byron's question, `{agent, M}` to continue the work,
+     `{check-in, S}` to wait on CI or a deploy;
+   - a `## Next actions` prompt that a new session can run without the chat:
+     repo, worktree path, branch, PR links, what is done, what is left, and the
+     checks to run;
+   - the session link under `## Chats` and a dated `## Updates` bullet.
+   No task fits? Create one. Then run `npm run lint` and `npm run links`.
+5. **Archive the captured thread** when it is idle and the task now holds its
+   state. Keep a thread open only when a question there waits on Byron's
+   answer (`❓` in its title), and name that question in the task too. Work
+   continues from the task's Next action in a fresh session, not from the old
+   chat.
+6. **Archive one session per message.** Several `archive_session` calls in one
+   message failed 87 times with "a hook changed this call's input". Skip and
+   list sessions that are pinned or still running.
+7. **Report** one table, grouped by task: archived threads (count only), and
+   each open item with its task step and what it waits on. The ledger links
+   these task steps instead of copying their state.
+
+Workers keep this cheap: their brief says to update their task's work item
+before any turn that leaves work open (section 3).
+
+## 9. Sign-off ("I'm signing off, land what you can")
 
 1. Tell each running worker: open the PR, get CI green, record what is blocked
    in its task. Quote Byron's words.
 2. Turn the sign-off into a standing approval only for what Byron said. A
    `{byron}` merge step in a task stays open unless he said so here. Release
    PRs stay open.
-3. Bring the ledger up to date, retitle the thread, and give the status table.
-   Tomorrow's thread starts from the ledger.
+3. Run the thread sweep (section 8), bring the ledger up to date, retitle the
+   thread, and give the status table. Tomorrow's thread starts from the
+   ledger and the tasks.
 
 ## Guardrails
 
