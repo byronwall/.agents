@@ -7,6 +7,8 @@ description: Byron Wall's recurring UI and diagram preferences — density, bord
 
 Byron reviews UI on a large monitor and works through it quickly. He wants calm, dense, stable screens where the most useful thing is obvious. Each rule below is a correction he has made more than once. Treat a violation as a bug.
 
+When the repository has its own design guide or frontend standards written by its designer, read those first and follow them where they conflict; this skill fills in only where they are silent.
+
 ## Density
 
 - Default to dense. "Over-padded", "airy", "floaty", "too cardy" and "over drop-shadowed" are his most frequent complaints. Tighten padding before adding anything.

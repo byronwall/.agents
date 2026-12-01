@@ -92,6 +92,7 @@ When a shape or a plan exists for the feature, check that the mockups cover it b
 - Mockups are real HTML in the running app, with its tokens, components and data.
 - Directions differ in structure, not in theme.
 - Labels are unique across rounds.
+- Every decision includes a "leave it as is" choice, and each mockup says where in the UI it appears (layout, panel, how to get there).
 - Every width the feature can live at has a screenshot.
 - The hard cases are in round 2, not discovered in the build.
 - A flow has a diagram of how its views connect.
