@@ -94,13 +94,14 @@ Drive the browser pane in this order, or the calls fail (ten failed calls across
 2. Then `resize_window`, then `screenshot`.
 3. Take refs from a fresh `read_page` or `find` after every navigation or reload, and click by ref. Coordinates from an older screenshot point at the wrong thing once the page has changed, and a ref outside the viewport needs `scroll_to` first.
 4. Put only real tool names in `browser_batch`. A placeholder such as `javascript_exec_placeholder` stops the batch; call `javascript_tool` on its own.
+5. Fetch a local server only from a tab already on that server's origin, or with `curl` in Bash. A `javascript_tool` fetch to `http://localhost:<port>/` from a page on another origin fails (16 failed calls in one dashboards review on November 30).
 
 - Desktop width and 375px in dark mode: no sideways scroll, no overlapping columns, the nav stays one scrollable row on a phone.
 - Open a spine row, a hover card and the viewer: a mockup shows its tag and dashed outline, fitted on open, drag pans without selecting text, arrows step through every diagram, Esc closes.
 - Scroll to the last part and confirm the nav highlights it.
 - The console shows no errors.
 
-Publish with a one-sentence `description`. Then read the published page back with the Artifact tool's `read` action (its URL from the publish result), and do it again after every republish: confirm the title, every part heading and every image path you meant to ship are there, and that no supporting file is missing. The published link is what Byron shares, and on November 27 three pages were called verified from local copies while nobody had opened the published ones. Say in the reply what you checked, local and published, and what you didn't. Republish to the same path for each later round.
+Publish with a one-sentence `description`. Then read the published page back with the Artifact tool's `read` action (its URL from the publish result), and do it again after every republish: confirm the title, every part heading and every image path you meant to ship are there, and that no supporting file is missing. The published link is what Byron shares, and on November 27 three pages were called verified from local copies while nobody had opened the published ones. Say in the reply what you checked, local and published, and what you didn't. Republish to the same path for each later round. Before the first publish to an artifact URL this session didn't create, `read` it first. If a publish is refused because you hadn't viewed the live version, merge your changes into the version the refusal hands back and publish that; never resend the same file (six refusals across three page builders on November 30).
 
 ## After a round of feedback
 

@@ -46,7 +46,7 @@ For sessions over ~15 minutes, split the ledger's blocks among subagents. Give e
 ## Output shapes
 
 - **Exhaustive feedback list** (usability run): numbered items grouped as broken, polish, unfinished, stop doing, start doing, found in telemetry, telemetry gaps, and what worked (keep these working). Each item: a bold one-line problem, one or two sentences of detail and cause, the offsets, image links, the source credit, and any existing PR or issue that already covers it.
-- **Fix now + future ideas** (feedback on work in progress): implement the actionable items in the target repo, and collect the forward-looking ones in one future-ideas doc. Cite marks as `R<MMDD>-NNN @m:ss`.
+- **Fix now + future ideas** (feedback on work in progress): implement the actionable items in the target repo, and collect the forward-looking ones in one future-ideas doc. Cite marks as `R<MMDD>-NNN @m:ss`. Before building, show the decisions and clarifications the recording raises in one list and wait for answers; when Byron says not to ask, take the recommended option for each and say which you took. Keep the existing UI elements: fix in place and don't replace or redesign controls the feedback didn't mention. When the recording reviews a prototype (a "Wave" or `prototype-run` build), run that skill's Phase 10 feedback round, which adds the explainer republish and round changelog, rather than this shape alone.
 - **Intent documents:** pass the filled ledger to `software-design-sleuth-full` as a raw source.
 - **One issue** (the tracker skill named in `notes.md`, if any): a standalone body with no local paths or task IDs, and only the most useful images, each annotated:
 
