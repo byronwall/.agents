@@ -242,7 +242,7 @@ Byron asked for "buttery smooth" page changes: panes that change width between p
 - Do not bake tables or checklists into diagram images.
 - Choose a palette for the context instead of fixed hard-coded colors.
 - Color accents; it doesn't organize. Use it on the one line, edge or value the reader must notice, and leave groups and sections neutral. Never fill a whole section with color ("we should not color whole sections", November 24).
-- When a diagram uses notation you invented (a condensed IR, a shorthand for a query), the title or subtitle says so, so nobody hunts for it in the library ("this is not a thing in the library", November 24).
+- When a diagram uses notation you invented (a condensed form, a shorthand), the title or subtitle says so, so nobody hunts for it in the library ("this is not a thing in the library", November 24).
 - Group labels must not collide with group borders.
 - Titles, subtitles, labels and notes in a diagram meant for others are Byron's prose: run them through `write-byron-voice` before rendering.
 
@@ -258,7 +258,7 @@ Byron rewrites generated diagram copy on sight ("that subtitle is just slop"; "n
 
 Real rewrites:
 
-- Subtitle "The happy path first, then the three edge cases that break it" became "[removed]".
+- Subtitle "The happy path first, then the three edge cases that break it" became "Uploads from before the change have no owner, and cleanup skips them".
 - Title "Every handoff is a gate a human or agent can pass" with subtitle "One process, run by people today and agents more over time" became "Who moves a bug along" with "A person or an agent can do each step, and any handoff can stop for a person".
 
 Where a repo has a diagram copy lint (`npm run lint -- <file.draft>` in some planning repos), it rejects the worst of these (layout narration, the drawing talking about itself, brief leftovers, filler, hedges) in titles, subtitles, group titles and legends. Passing lint is the floor, not the voice pass.

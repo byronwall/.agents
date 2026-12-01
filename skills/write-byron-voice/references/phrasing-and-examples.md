@@ -112,11 +112,11 @@ Keep the boundary between honest confidence and invention. Do not add modest qua
 
 Transcript pattern:
 
-> [removed]
+> Think about it from their point of view. They just got 40 pull requests.
 
 Edited pattern:
 
-> [removed]
+> The reviewer has 40 open pull requests. Your description cannot require them to infer why the change matters.
 
 Make the other person's constraint concrete. Do not write the empty instruction `consider the reader`.
 
