@@ -58,7 +58,7 @@ codex exec -m gpt-5.6-sol --skip-git-repo-check -s workspace-write \
 The raster image is the visual reference. The SVG is the deliverable.
 
 1. Generate a contact sheet of directions, then refine the chosen one to a flat, high-contrast, single-subject image with no texture.
-2. Write the SVG against that reference, with a clean `viewBox`, few paths, flat fills from the palette, and no embedded raster. Claude can write it, or a second `codex exec` with the reference attached (`-i`). Codex did this well for the [removed] logo.
+2. Write the SVG against that reference, with a clean `viewBox`, few paths, flat fills from the palette, and no embedded raster. Claude can write it, or a second `codex exec` with the reference attached (`-i`). Codex has done this well for a logo.
 3. Render the SVG to PNG (`rsvg-convert`, `resvg`, or sharp) and **compare it side by side with the reference**. Fix the shapes and repeat until they match.
 4. Check it at small sizes (16, 32, 48 px). Simplify details that turn to mush. Favicons often need a separate simplified SVG.
 5. Derive the remaining files from the SVG: `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` (180), manifest icons (192, 512, plus maskable with safe-zone padding), and update `theme-color` if needed.
