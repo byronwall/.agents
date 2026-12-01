@@ -26,6 +26,7 @@ A feature with no agent runs legs 3, 4 and 5, plus a mechanical check of any new
 
 Blind users drive the app as text and answer from whatever view answers fastest, so a plain list or tab will pass every task while the new visual goes unopened. When a prototype's point is a visual (a diagram, a map, a chart, a canvas):
 - Write at least two discriminating tasks the visual answers and the text views can't (a shape, a path, a comparison across many items), or run a condition where the visual is the only way in.
+- When blind attempts pass without opening a visual view, record that as "not needed for text answers", never as evidence against the view. Keep the view as prominent as the mockup Byron picked until he has used it himself.
 - Report how often each new visual was opened, per task. A visual opened in fewer than half the attempts is a finding for the council, never a pass: moving its content into the text view fixes the score and loses the prototype.
 - Run leg 5 on the visual in every round, not only at the end.
 

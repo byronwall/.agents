@@ -87,6 +87,10 @@ When a shape or a plan exists for the feature, check that the mockups cover it b
 3. Use the mockup's HTML as a reference for components and structure. Do not copy the mock code wholesale; the build follows the app's real data flow, state and component rules.
 4. A choice between designs is a choice among mockups. A council or a build session never invents a new visual. UI that no mockup covers is mocked first by this method, then built as drawn, and listed as "not from an approved mockup" in the build's summary.
 
+## A quick mockup for one new surface
+
+When work already under way needs one surface that no mockup shows (a feedback round settles on a new view, mode or panel), skip the breadth round. Make **one best-guess mockup** by steps 1 to 3 and 5: in the real page, with the app's tokens and data, at the width it lives at. Base the guess on the closest praised mockup or existing view and on the intent, not on a literal reading of a passing phrase. Show the screenshot with a line on what it assumes, take the reviewer's read, and only then build it. Label it in the round's sequence (`R3-A`). A guess that's wildly off costs minutes as a mockup and a rebuild once it's built.
+
 ## Things the reviewer should never have to say
 
 - Mockups are real HTML in the running app, with its tokens, components and data.
@@ -99,6 +103,7 @@ When a shape or a plan exists for the feature, check that the mockups cover it b
 - Every mockup he praised is built or named as deferred.
 - Every shaped UI piece has a mockup, or the approval says it doesn't.
 - The build looks like the picked mockup, or says why not.
+- A new surface mid-build gets one quick mockup before it is built.
 - Mock code is never committed, pushed or put in a PR.
 
 ## Where everything lands

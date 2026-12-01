@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1 — Open-ended questions go in chat
+
+- Standing rule 7 and `references/question-rounds.md`: open-ended questions (intent, purpose, anything answered by voice-over) go in chat as a numbered list with suggested answers as hints. The structured question tool is for clear choices only, because its fixed options pull answers toward what the agent predefined.
+
 ## 0.8.0 — Retire when the work lands
 
 - Shipping an initiative's last milestone now authorizes its retirement. The agent that lands it retires the plan in a final stack layer.

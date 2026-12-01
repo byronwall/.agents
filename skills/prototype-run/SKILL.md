@@ -26,7 +26,8 @@ A run is several sessions, never one. The thread that receives Byron's request i
 | Run orchestrator, one per run | Opus | 5 to 11 | The coordinating task: run brief, run log, heartbeat, summary |
 | Build session, one per milestone per prototype | Opus | 6 to 8 | Its milestone on the prototype's branch; Run state and decisions in the task |
 | Page builder, one subagent per explainer page | Opus | 9 | One artifact page |
-| Feedback session, one per recording | Opus | 10 | Recorder breakdown, fix list, process lessons |
+| Feedback hub, one per prototype per review day | Opus | 10 | Each recording's breakdown, Byron's answers, process lessons, the handoff to re-record |
+| Fix session, one per feedback round | Opus | 10 | That round's fixes on the prototype's branch, after-shots, the PR body |
 
 Blind eval attempts run on Sonnet; Codex reviews, councils and writes server code and tests, never UI. Briefs for each thread are in [references/session-briefs.md](references/session-briefs.md). Pass the model explicitly on every spawn; for anything not in this table, follow the workspace's model-routing policy if it has one. A single prototype still gets separate design and build sessions; the orchestrator can be the thread Byron started.
 
@@ -144,16 +145,18 @@ Exit: Byron has the summary and the links.
 
 Entry: Byron records a walk-through (with Context Recorder), usually following the explainer's For the user steps.
 
+One feedback hub session takes every recording of the day for a prototype: the breakdown, Byron's answers and the handoff. Each fix round runs in a fresh fix session whose brief names that round's feedback document as the source of truth and repeats his decisions (see [references/session-briefs.md](references/session-briefs.md)). The hub stays small enough to take the next recording; the fix session starts clean.
+
 1. Run `context-recorder-breakdown` on the recording: an exhaustive categorized feedback list at `<task>/feedback/<date>-recording.md`, with its check proving every comment and mark was covered.
 2. Sort every item:
-   - **Prototype fix:** back through Phase 6's loop on the same branch and PR, then a PR description update and an explainer republish. When an agent-driven feature fails in several different-looking ways (a validation error, a wrong but valid result, a silent "nothing changed"), look for one shared cause in what the agent can express before patching each symptom.
-   - **Decision for Byron:** a decision step in the prototype's task with the options.
+   - **Prototype fix:** back through Phase 6's loop on the same branch and PR, then a PR description update. When an agent-driven feature fails in several different-looking ways (a validation error, a wrong but valid result, a silent "nothing changed"), look for one shared cause in what the agent can express before patching each symptom.
+   - **Decision for Byron:** a decision step in the prototype's task with the options. When the decision is whether to keep a surface, the options are keep it, change it or drop it; hiding it behind a flag is never one of them.
    - **General UI feedback** about the host app, not the prototype: one shared task for the app, not the prototype's steps.
    - **Process lesson:** anything that says the process produced the wrong thing or made him repeat himself. Append it to the overlay's feedback log (or the coordinating task's, with no overlay). When the lesson holds for any app, fold it into this skill too and mark it folded.
-3. **Fix round.** Before any fix, show Byron the decision items in one list with a recommended option each and wait; when he says not to ask, take the recommendations, say which, and go. Fix in place: keep the existing UI elements and don't replace or redesign controls the feedback didn't mention. When several agents fix in parallel, give each its own server and its own copy of the fixture's data (Phase 5), or batch server edits and restart once, and do browser checks only after the server-side agents finish: a hot-reloading save restarts the server under everyone. Save one screenshot per fixed item into the feedback folder as it's verified (state, round, commit).
+3. **Fix round.** Before any fix, show Byron the decision items in one list with a recommended option each and wait; when he says not to ask, take the recommendations, say which, and go. Fix in place: keep the existing UI elements and don't replace or redesign controls the feedback didn't mention. **A new surface gets a quick mockup first.** When a settled decision needs a surface no mockup shows (a new view, mode or panel), make one best-guess mockup of it by the `ui-mockups` skill's quick mockup, show it to Byron, and build it only after his read; carry on with the other items meanwhile. A recommendation written from a passing phrase can be wildly off, and one mockup shows that in minutes. When several agents fix in parallel, give each its own server and its own copy of the fixture's data (Phase 5), or batch server edits and restart once, and do browser checks only after the server-side agents finish: a hot-reloading save restarts the server under everyone. Save one screenshot per fixed item into the feedback folder as it's verified (state, round, commit).
 4. **Siblings.** When prototypes are reviewed one after another, turn each review's complaints into a checklist and fix the matches in the prototypes not yet reviewed, before their reviews.
-5. **Close the round** with a short second recording of the same steps on the fix commit, in the same session when possible; it confirms the fixes and surfaces the next gaps. Then republish the explainer (see [references/explainer.md](references/explainer.md#after-a-feedback-round)).
-6. Record a dated update in each prototype task and the coordinating task.
+5. **Prove the round with a walk before handing it back.** Once the fix session is reasonably confident it has fixed most of what Byron raised, it walks the app in a browser on the pushed head: his recorded path when it still applies, or a similar walk that exercises what changed and shows each of his problems resolved, because a round often changes the user journey enough that his old path no longer fits. Report what the walk showed, then offer a short second recording; it confirms the fixes and surfaces the next gaps. Republish the explainer only when Byron asks.
+6. Record a dated update in each prototype task and the coordinating task. When Byron's answers say what a surface is for, or change what he wants it to be (not just how it looks), add that to the task's Intent section as a dated line in his words, so the next round's recommendations start from it.
 
 Exit: every item is fixed, decided, routed or logged, and the short re-recording is done or offered.
 
@@ -182,6 +185,8 @@ Exit: the split plan, the stack's first PRs and the issue drafts are ready for h
 - Expect five-hour usage limits: keep Run state current and resume with a heartbeat.
 - The feature is on by default: no flag, env var or URL parameter.
 - Mockups he praised are built or explicitly deferred at the top of the summary.
+- A surface no mockup shows gets one quick mockup before it is built, in a feedback round too.
+- An ask in a review ("I want…", "what's missing is…") becomes a fix or a decision, never a quiet future idea.
 - Targets are tried hard and reported; a missed target never throws the prototype out.
 - Explainer pages mark mockup versus built, show planned versus built and what's missing, include the user's side, and are checked at their published URL.
 

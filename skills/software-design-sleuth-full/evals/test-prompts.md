@@ -131,7 +131,7 @@ Expected behavior:
 
 - reads the shape and map before asking, and skips anything they already answer;
 - asks at most five product questions per round, each with an answer that would change a choice;
-- uses a structured question tool when one exists, in batches of four or fewer;
+- writes open-ended product questions as a numbered chat list with suggested answers as hints, and uses a structured question tool (batches of four or fewer) only for clear choices;
 - records each round in `question_rounds` and as a source before asking the next;
 - opens rounds 2 and 3 with implications, hedged answers, conflicts, and at least one "I'm reading X as Y" check;
 - stops early, with a one-line reason, when the shape is well defined;

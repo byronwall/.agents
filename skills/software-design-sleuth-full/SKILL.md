@@ -2,7 +2,7 @@
 name: software-design-sleuth
 description: Recover software intent, compare approaches, shape solutions, run rounds of product questions, and create proof-first plans. Track initiative lifecycle and retire explicitly approved initiatives by reconciling code with intent, updating durable repository docs, and removing temporary planning artifacts. Use for transcripts, notes, repositories, planning updates, rounds of questions ("ask me N questions", "questions 5x3", "5 more"), initiative status, and retirement.
 metadata:
-  version: "0.8.0"
+  version: "0.8.1"
   compatibility: Designed for Claude Code and portable Agent Skills runtimes with filesystem or repository access. Search, web, issue-tracker, and subagent tools improve results but are optional.
   category: product-design-planning
   artifacts: intent-brief, brainstorm, shape-brief, implementation-plan, initiative-map
@@ -98,7 +98,7 @@ Retirement approval does not authorize code deletion, deployment, ticket deletio
 4. **The method stays backstage.** Human artifacts should not expose evidence ledgers, design-space matrices, generated IDs, scoring dashboards, or source inventories.
 5. **Repository reality is not product intent.** Code tells you what exists, what is reusable, and what is expensive. It does not decide what the user wants.
 6. **Research cannot silently overwrite intent.** It may challenge a hypothesis or reveal a better implementation path. During shaping and planning, verify current provider, emulator, and platform behavior from primary documentation when it could change the proof strategy.
-7. **Ask humans only for human judgments.** Research facts, test observable behavior, and default reversible details. Ask about purpose, priority, audience, policy, appetite, or irreversible direction. Whenever you ask the user questions, in any mode, use the structured question tool (`AskUserQuestion` in Claude Code), up to four questions per call; write them in chat only when no such tool exists. See `references/question-rounds.md#asking`.
+7. **Ask humans only for human judgments.** Research facts, test observable behavior, and default reversible details. Ask about purpose, priority, audience, policy, appetite, or irreversible direction. Match the format to the answer you need. When an answer is likely to be open-ended (intent, purpose, what a surface is for, anything the user may answer by voice-over), write a numbered list in chat and put suggested answers under each question as hints, not options: a question tool's fixed choices pull answers toward what you predefined. When the answer really is a choice among clear options, use the structured question tool (`AskUserQuestion` in Claude Code), up to four questions per call. See `references/question-rounds.md#asking`.
 8. **Prefer valid intermediate systems.** Every substantial milestone should leave the system runnable, testable, and understandable.
 9. **Prefer a fast local loop.** Live infrastructure should not be the primary development or failure-testing loop when a faithful local seam is practical.
 10. **Separate risks instead of bundling them.** Product behavior, application logic, provider protocol, credentials, deployment wiring, and operational resilience are different proofs.
@@ -287,7 +287,7 @@ Load `references/question-rounds.md` and `references/feedback-and-invalidation.m
 
 Use when the user asks for questions in any form: `questions 5x3`, "ask me 10 questions", "5 more", "grill me", or sets or rounds of questions. Default to three rounds of five. A requested count is a ceiling; ask fewer when fewer would change a decision, and stop early once the current phase is well defined.
 
-Each round after the first builds on the previous answers: implications of an answer, vague or hedged answers, conflicts, and checks of the agent's interpretation come before new topics. Use a structured question tool when one is available. Record every round in the initiative map before asking the next, and rewrite the human artifacts after the final round.
+Each round after the first builds on the previous answers: implications of an answer, vague or hedged answers, conflicts, and checks of the agent's interpretation come before new topics. Open-ended rounds go in chat with suggested answers as hints; use a structured question tool only for clear choices. Record every round in the initiative map before asking the next, and rewrite the human artifacts after the final round.
 
 ## Updates and downstream invalidation
 

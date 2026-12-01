@@ -58,7 +58,9 @@ Ask fewer than the requested count when fewer questions would change a decision,
 
 Present the whole round at once and wait for the answers.
 
-**When a structured question tool is available**, such as `AskUserQuestion` in Claude Code, use it:
+**Open-ended questions go in chat.** Most intent and product questions are open-ended, and the user often answers them in one long voice-over. Write the round as a numbered list in chat, with two or three suggested answers under each question as lettered hints, and accept any answer format. Suggestions help; a question tool's fixed options pull the answer toward what you predefined, so don't use one for these.
+
+**When the answers really are a choice among clear options** and a structured question tool is available, such as `AskUserQuestion` in Claude Code, use it:
 
 - Give each question 2–4 distinct options. Put a recommended option first and add "(Recommended)" only when you actually have a recommendation.
 - Rely on the tool's free-text "Other" answer. Do not add an "Other" option yourself.
@@ -66,7 +68,7 @@ Present the whole round at once and wait for the answers.
 - The tool takes up to four questions per call. Split a larger round into consecutive calls without commentary between them.
 - Open-ended questions that cannot be fairly reduced to options go in chat after the tool calls.
 
-**Without such a tool**, write a numbered list in chat. Number questions continuously across rounds (round 2 starts at 6 after a round of 5), so the user can answer "7: b" without ambiguity. Put options on lettered sub-lines when they help. Accept any answer format: numbered replies, inline annotations on the questions, or free dictation.
+**For a chat list**, open-ended or without a tool, number questions continuously across rounds (round 2 starts at 6 after a round of 5), so the user can answer "7: b" without ambiguity. Put options on lettered sub-lines when they help. Accept any answer format: numbered replies, inline annotations on the questions, or free dictation.
 
 Title each round with one short line, such as **Round 2 of 3: behavior and limits**.
 

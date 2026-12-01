@@ -27,6 +27,14 @@ Only when the shapes say the existing fixture isn't enough, or the prototypes mu
 
 > Build the explainer page for the [feature] prototype ([task], draft [PR link]) with the `byron-artifact` skill, following the `prototype-run` skill's `references/explainer.md`: For the user first, image kinds on every image, Planned vs built checked against the branch, the plain try-it command and what's deliberately missing. Sources: the task and its `evals/`, `screenshots/`, `mockups/` and `diagrams/` folders, and the PR description. Publish, then read the published URL back and report what it shows. Report the URL, what you checked, and what you didn't.
 
-## Feedback session (Phase 10), Opus
+## Feedback hub (Phase 10), Opus
 
-> Run the `prototype-run` skill's Phase 10 on Byron's recording at [path]: `context-recorder-breakdown` into an exhaustive feedback list in the prototype's task, then sort each item into a prototype fix (back through the build loop on the same branch and PR), a decision step for Byron, general UI feedback for the host app's shared task, or a process lesson (append to [the overlay's feedback log], and fold into the skill when it holds for any app).
+One per prototype per review day; it takes each recording of the day as Byron pastes it.
+
+> Run the `prototype-run` skill's Phase 10 on Byron's recordings of [prototype] today; the first is at [path]. For each: `context-recorder-breakdown` into an exhaustive feedback list in the prototype's task, read the task's Intent section first, then sort each item into a prototype fix, a decision for Byron (with a recommended option that quotes the intent it rests on), general UI feedback for the host app's shared task, or a process lesson (append to [the overlay's feedback log]). Show him the decisions and wait. Record his answers, and any change to what a surface is for in the Intent section. Then start a fresh fix session for the round and relay its report. Don't change prototype code here.
+
+## Fix session (Phase 10), Opus
+
+One per feedback round, started by the hub.
+
+> Run feedback round [N] on [PR] in [worktree] on [branch], head [sha]; don't create another branch or worktree. The source of truth is [feedback document]: do every Fix now item and Byron's decisions as he settled them: [the decisions, one line each]. Read the repository's agent instructions, the `prototype-run` skill's Phase 10 fix round, [the overlay], and `byron-ui-taste` before any UI change. Fix in place; never offer or use a flag. A decision that needs a surface no mockup shows gets one quick mockup (`ui-mockups`) shown to Byron before you build it. Save one screenshot per item into [task]/feedback/round-[N]/, run a Codex review and fix its regressions, push, update the PR body, then walk the app on the pushed head (Phase 10 step 5) and report what the walk showed.
