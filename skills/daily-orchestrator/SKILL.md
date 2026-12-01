@@ -30,16 +30,25 @@ bare "anything else?".
 
 1. Title the thread `🔨🗂️ planning · Daily orchestration <Mon D>` (or
    `Night orchestration`) with `set_session_title`. Retitle on status changes.
-2. Read today's `daily/YYYY-MM-DD.md`, including its `## Orchestration`
+2. Free memory before any worker starts: run
+   `~/.claude/skills/memory-free/scripts/free.py --kill-safe` (the
+   `memory-free` skill, about 8 seconds). It kills only the SAFE tier: idle
+   sessions' TypeScript and dev servers, orphaned node processes and test
+   runs. Do not ask about its ASK rows here: list them, with sizes, under
+   **Needs you** in the first report. Name the GUI apps from its `APPS` line.
+   If it names a running session that lost a process, tell that session as
+   the skill says; never message an idle one. Run it again before a night
+   tranche of workers.
+3. Read today's `daily/YYYY-MM-DD.md`, including its `## Orchestration`
    ledger (section 6). If today's plan has no ledger, read yesterday's ledger
    for work still in flight.
-3. Check each open item against live state before you report it:
+4. Check each open item against live state before you report it:
    `gh pr view <n> --repo <owner/repo> --json state,mergeable,isDraft,statusCheckRollup`,
    `gh issue list`, `git log origin/main`. The plan is hours old. On Nov 30 it
    said a stack was green, but its `PR title` check had failed after that.
-4. Run the thread sweep (section 8) in the background of the first turn: a
+5. Run the thread sweep (section 8) in the background of the first turn: a
    Sonnet subagent can sort the threads while you check the plan.
-5. Do Byron's first goal at once. With no goal, give the loop's report.
+6. Do Byron's first goal at once. With no goal, give the loop's report.
 
 **Day or night.** Ask nothing; read it from the clock and Byron's words.
 
