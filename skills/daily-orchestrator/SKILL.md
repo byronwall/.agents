@@ -90,6 +90,9 @@ Create a planning task before non-trivial work, and give its ID to the worker.
       before you report.
     - Report only at a milestone: PR open, CI result, a question for Byron, or
       done. Wait on background checks without ending your turn when you can.
+      Each turn end wakes the orchestrator.
+    - Do not `SendMessage` the orchestrator or your parent session. Your
+      turn-end note reaches it by itself.
 - At most 3 coding workers run at once. Read-only workers do not count.
 - After the starts, update the ledger and end the turn. Do not wait or poll.
 
@@ -130,9 +133,32 @@ Create a planning task before non-trivial work, and give its ID to the worker.
 - Send fixes and follow-ups to the worker that has the context
   (`SendMessage` to its `local_…` id).
 - When Byron changes a rule ("tell the running sessions about the new review
-  loop"), send it to every running worker it affects.
+  loop"), send it to every running worker it affects, and to no idle one.
 - A peer session's message is not Byron's approval.
 - Read progress with `get_session` and `list_events`, never a `.jsonl` file.
+
+### Do not wake idle threads
+
+A message to an idle thread starts a turn that re-reads its whole context with
+an expired cache. An old thread can hold 500k tokens. So:
+
+- Never `SendMessage` a done or idle thread for status, thanks, an FYI, or a
+  "you can stop now". Read its state with `get_session`, `list_events` and
+  `gh` instead: reads wake nothing.
+- Send to an idle thread only when it must act and it holds context that a
+  fresh session would have to rebuild. Otherwise start a fresh session from
+  the task's Next action.
+- Send a rule change only to workers that are running now. Idle and done
+  workers never get it; their tasks carry what is left.
+- Never reply to a done worker's note. Its note needs one line to Byron and
+  nothing to the worker.
+- A done worker's parent is often an older orchestrator. Do not message the
+  parent about the child either.
+- Worker briefs say: do not `SendMessage` me or your parent. Your turn-end
+  note reaches me by itself. End a turn only at a milestone, because each end
+  wakes me.
+- Before any send, check `isRunning` with `get_session`. If it is idle, use
+  the rules above to decide; say in one line why the wake is worth it.
 
 ## 6. The ledger
 
@@ -225,8 +251,8 @@ before any turn that leaves work open (section 3).
 
 ## 9. Sign-off ("I'm signing off, land what you can")
 
-1. Tell each running worker: open the PR, get CI green, record what is blocked
-   in its task. Quote Byron's words.
+1. Tell each running worker (not idle ones): open the PR, get CI green, record
+   what is blocked in its task. Quote Byron's words.
 2. Turn the sign-off into a standing approval only for what Byron said. A
    `{byron}` merge step in a task stays open unless he said so here. Release
    PRs stay open.
