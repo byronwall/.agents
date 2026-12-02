@@ -1,6 +1,6 @@
 # Repeat corrections after "make it amazing" passes
 
-These are follow-ups Byron sent *after* an agent finished a 10x, punch-up, or impeccable pass, gathered from Claude and Codex threads between July and October 2026. Each one cost an extra round trip. Check every after-screenshot against this list before reporting. `byron-ui-taste` holds the general rules; this list is what still slipped through.
+These are follow-ups Byron sent *after* an agent finished a 10x, punch-up, or impeccable pass, gathered from Claude and Codex threads between July and October 2026. Each one cost an extra round trip. Check every after-screenshot against this list before reporting. `byron-ui-taste` holds the general rules, led by its hard rules; check those first. This list is what still slipped through.
 
 ## Vertical space and chrome
 
@@ -37,6 +37,9 @@ These are follow-ups Byron sent *after* an agent finished a 10x, punch-up, or im
 
 - [ ] Switching views away and back (Charts → Rows → Charts) leaves the layout intact.
 - [ ] Opening an overlay, mode, or toggle (for example "show all x-ray moves") doesn't shift the layout.
+- [ ] Toggling a filter doesn't move the toolbar or the table. Counts keep room for their widest value, a picker whose label changes has a fixed width, and columns take their width from the unfiltered data. (Dec 2026: a filter toggle shrank "All 134" to "All 6" and slid every control after it. "There should be no layout shift when I toggle a checkbox.")
+- [ ] Counts match the rows shown under the filters already set. (Dec 2026: "it says 6, but there's only 3.")
+- [ ] A long related-items list is ranked and capped at about 8 with "Show N more", and its per-row detail lives in a hover card. (Dec 2026: "it just goes on and on.")
 - [ ] Filtering, brushing, and cross-highlighting still work after the redesign. Test them; don't assume.
 - [ ] Clicking to pan or zoom never selects text inside an SVG or canvas.
 - [ ] Search highlights the part that matched.

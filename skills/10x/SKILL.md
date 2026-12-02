@@ -36,7 +36,7 @@ If the goal is missing, infer it from the code, README, docs, and example data, 
 
 ## Compose with
 
-- **Always:** read `byron-ui-taste` before designing. Its rules are defaults, not suggestions.
+- **Always:** load `byron-ui-taste` in full before designing, not only its description or the sections you think apply. Its **Hard rules** are the bar the result is judged against: any miss is a defect you fix before delivery, unless the repository's own design guide states a different rule and gives a written reason. Name each such exception in the reply.
 - **Also always:** read [references/repeat-corrections.md](references/repeat-corrections.md). It lists the follow-up complaints Byron gave after earlier "make it amazing" passes, so you can avoid them up front.
 - When the project has `impeccable` context (PRODUCT.md or DESIGN.md), run its context step and respect the existing design world. Use `impeccable`'s `craft-floor.md` before editing.
 - Use `emil-design-eng` for motion. Use `consider-contrast` for the direction decision in step 3.
@@ -62,7 +62,7 @@ Score the current UI from 0 to 10 on each lens. Give one line of evidence per sc
 | Density | Real content fills the viewport; there's no idle chrome, oversized padding, or stacked cards |
 | Disclosure | Detail is one hover or click away (hover card, popover, or inspector), never dumped inline or hidden behind three clicks |
 | Interaction | Selection, filtering, sorting, search, keyboard, and linked views all work and feel fast |
-| Stability | Nothing shifts when you click, filter, load, toggle views, or open a menu |
+| Stability | Nothing moves or resizes when you click, filter, search, hover, load, toggle views, or open a menu (hard rule 1) |
 | Fit and finish | Alignment, type, color, and states look deliberate and consistent with the rest of the app |
 
 The two or three lowest lenses are where the 10x comes from.
@@ -92,7 +92,9 @@ Run `consider-contrast` inline. Compare two or three coherent bundles on dimensi
 Do one full round, one round of fixes, and one confirmation round, then stop.
 
 - Take screenshots at about 1440 px, at about 800 px, at the narrow target, and in dark mode if the app has it. Save them as `after-*.png` next to the before images.
-- Run the interaction checks: the main job end to end; filter, brush, and select; toggle each view away and back; open each popover and dialog; and use the keyboard. Look for layout shifts, lost state, and console errors.
+- Run the interaction checks: the main job end to end; filter, brush, and select; toggle each view away and back; open each popover and dialog; and use the keyboard. Look for lost state and console errors.
+- **Gate: no layout shift.** Before and after each interaction above, record `getBoundingClientRect()` of every toolbar control, column header and first-row cell, using real data. Any move or resize over 0.5px fails, except a whole view replaced by another (an empty state). Fix it by reserving space (hard rule 1 in `byron-ui-taste`), then measure again.
+- **Gate: hard rules.** Go through every hard rule in `byron-ui-taste` against the after state and write one line per rule in HANDOFF.md: pass, fixed, or an exception with the repository's written reason. A rule you could not check is "not checked", never "pass".
 - **Gate: interactive states.** Run `node ~/.agents/skills/byron-ui-taste/scripts/audit-states.mjs <url>` on every screen you changed. It must exit 0: every button, link, clickable row, tile, toggle, chip, tab, menu item, and icon button has a visible hover, a pressed state, a focus ring, and the pointer cursor. This is a must-pass gate, not polish. Open each control group it lists under "NOT CHECKED" with `--open`. Apply its "suggested fix" in the shared component. Fix each miss before delivery, or name it in the reply as not done. Do not call the work complete while the gate fails.
 - Run the project's checks (typecheck, lint, and tests), and run [references/repeat-corrections.md](references/repeat-corrections.md) as a checklist against the after screenshots.
 - **If you can't view images, fail fast.** When opening a screenshot fails or times out twice in a row (for example "hook did not respond"), stop trying. Each attempt can block for about 10 minutes. Keep capturing screenshots for the PR, but check layout with a script that measures overflow, overlap, clipping, contrast, and console errors. Try one more image read just before delivery. If that fails too, the visuals are unverified: never describe them as checked.
@@ -104,6 +106,7 @@ Do one full round, one round of fixes, and one confirmation round, then stop.
 - Write `./tmp/10x/<slug>/HANDOFF.md` with:
   - the target, the inferred goal, and how to run the app and reach the screen
   - the scores before and after
+  - the hard-rules check, one line per rule
   - what changed, grouped by the user-visible effect
   - the ideas you didn't pick, and why
   - known rough edges and a prioritized list of what `100x` should look at

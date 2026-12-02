@@ -29,7 +29,7 @@ If the target has no UI (a skill, a script, a CLI, an API, a doc, a workflow), k
 
 ## Compose with
 
-Read `byron-ui-taste`, then `../10x/references/repeat-corrections.md` (the `10x` skill's reference file, as a sibling directory path). Also read [references/craft-checklist.md](references/craft-checklist.md). Use `emil-design-eng` for motion and interaction feel. If the project has `impeccable` context, run its `polish` and `audit` playbooks as inputs to the ledger, not as a replacement for it.
+Load `byron-ui-taste` in full, then `../10x/references/repeat-corrections.md` (the `10x` skill's reference file, as a sibling directory path). The taste skill's **Hard rules** are not optional: a miss on any of them is at least an S2, unless the repository's own design guide states a different rule and gives a written reason. Also read [references/craft-checklist.md](references/craft-checklist.md). Use `emil-design-eng` for motion and interaction feel. If the project has `impeccable` context, run its `polish` and `audit` playbooks as inputs to the ledger, not as a replacement for it.
 
 ## Scope rules
 
@@ -65,6 +65,8 @@ Severity levels:
 - **S2:** visibly off (misaligned, inconsistent, clipped, or shifting)
 - **S3:** a refinement a careful reviewer would notice
 
+Start the ledger with the hard rules from `byron-ui-taste`: one row per rule per region, marked pass or a defect. Layout shift (hard rule 1) gets its own measured rows: for each interaction in the state matrix (each filter, toggle, hover, expand, selection, load, and count change), record `getBoundingClientRect()` of the toolbar controls, column headers and first-row cells before and after. Any move or resize over 0.5px is an S1 row, except a whole view replaced by another.
+
 Aim for 30 or more entries on a real screen. If you have fewer than 15, you aren't looking closely enough: zoom in further, try more states, and use worse data.
 
 ### 3. Fix in batches
@@ -82,7 +84,7 @@ Mark each ledger row as fixed, deferred with a reason, or rejected with a reason
 ### 4. Prove it
 
 - Re-capture the same state matrix. Then build `./tmp/100x/<slug>/compare.html`, a contact sheet with before and after side by side for each region and state.
-- Run the project's checks, and the interaction checks from `10x` step 5. That includes the interactive-states gate: `audit-states.mjs` exits 0 on every screen you changed.
+- Run the project's checks, and the interaction checks and gates from `10x` step 5: `audit-states.mjs` exits 0 on every screen you changed, the layout-shift measurement shows no move, and every hard rule reads pass, fixed, or a written exception.
 - Do one final full-screen look at 1440 px, as if you were seeing the screen for the first time. If anything there still reads as sloppy, it's an S2. Fix it, then stop.
 
 ### 5. Deliver
@@ -91,6 +93,7 @@ Mark each ledger row as fixed, deferred with a reason, or rejected with a reason
 - If you didn't view the after screenshots yourself, say the visuals are unverified, the same way as `10x` step 6: in the opening line of the PR body and the first line of your reply.
 - Reply with:
   - ledger counts by severity and how many were fixed
+  - the hard-rules check, one line per rule
   - the five fixes Byron will notice most
   - any system-level changes, such as shared components or tokens that now improve other screens
   - **Decisions for you**

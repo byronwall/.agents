@@ -1,19 +1,34 @@
 ---
 name: byron-ui-taste
-description: Byron Wall's recurring UI and diagram preferences — density, borders, layout stability, links, truncation, hierarchy, detail panes and sticky headers, section links, speed, page transitions, interaction, control states and design tokens, and diagram layout. Use before designing, restyling, "punching up", or reviewing any interface or technical diagram for Byron (planning viewers, data apps, dialogs, dashboards), and compose it with `impeccable`, `high-quality-application-ui-design`, and `emil-design-eng`. These are corrections Byron has given repeatedly; apply them by default instead of waiting for him to ask again.
+description: Byron Wall's UI and diagram preferences, led by ten hard rules (no layout shift from any interaction, dense by default, summary first with detail one hover away, true counts, state and order readable at a glance, one look per entity, keep my place, control states, 100ms clicks, clean type), then detail on borders, links, truncation, hierarchy, detail panes and sticky headers, section links, speed, page transitions, interaction, control states and design tokens, and diagram layout. Use before designing, restyling, "punching up", or reviewing any interface or technical diagram for Byron (planning viewers, data apps, dialogs, dashboards), and compose it with `impeccable`, `high-quality-application-ui-design`, and `emil-design-eng`. `10x` and `100x` audit against its hard rules. These are corrections Byron has given repeatedly; apply them by default instead of waiting for him to ask again.
 ---
 
 # Byron UI Taste
 
-Byron reviews UI on a large monitor and works through it quickly. He wants calm, dense, stable screens where the most useful thing is obvious. Each rule below is a correction he has made more than once. Treat a violation as a bug.
+Byron reviews UI on a large monitor and works through it quickly. He wants calm, dense, stable screens where the most useful thing is obvious. Each rule below is a correction he has made more than once.
 
-When the repository has its own design guide or frontend standards written by its designer, read those first and follow them where they conflict; this skill fills in only where they are silent.
+**How to use this skill.** Load it in full before you design, build or review. The hard rules come first: check every screen you change against each one, and treat a miss as a defect, not a preference. The sections after them hold the detail and the patterns he has approved. When the repository has its own design guide (`DESIGN.md`, frontend standards), read it first. It overrides a rule here only where it says so and gives a reason in writing; where it is silent, these rules apply.
 
-## Density
+## Hard rules
 
-- Default to dense. "Over-padded", "airy", "floaty", "too cardy" and "over drop-shadowed" are his most frequent complaints. Tighten padding before adding anything.
-- Group with sections and whitespace, not with stacked cards. Never nest cards or borders; find an inline treatment instead.
-- Keep buttons sized to their job. Large generic buttons (search, open draft) read as wasted space.
+1. **Nothing moves when I interact.** No click, toggle, filter, search, hover, expand, select, data load, count change, badge, icon, toast or scrollbar may move or resize anything else on the screen. Why: he works fast, and a target that jumps makes him misclick ("very gross", Dec 2026, when toggling a filter made counts change width and the toolbar slide).
+   - Reserve space for the largest value: counts keep room for the most digits they can show, with `tabular-nums`. Controls whose label changes (a picker showing "Authors", then "you" plus an avatar) get a fixed width and an ellipsis. Table columns take their width from the unfiltered data, not from the rows a filter left.
+   - Show detail in an overlay (popover, hover card, peek) or in space reserved before it is needed, never by pushing content down. Loading reserves the final height. Use `scrollbar-gutter: stable` where a scrollbar can appear. A state never changes a control's size (see "Controls and states").
+   - The only allowed change is a whole view replaced by another, such as an empty state in place of a table.
+   - Check: in the browser, record `getBoundingClientRect()` of every toolbar control, column header and first-row cell, do each interaction, and compare. Any move over 0.5px is a defect. Do this with real data, not by eye.
+2. **Dense by default.** "Over-padded", "airy", "floaty", "too cardy" and "over drop-shadowed" are his most frequent complaints. Why: on a large monitor, idle space hides the content he came for. Tighten padding before adding anything. Group with sections and whitespace, not stacked cards; never nest cards or borders. Size buttons to their job. Check: real content fills the first viewport, and no card sits inside a card.
+3. **Summary first, detail one step away.** Show the few items that matter, ranked, and put the rest behind one hover or click. Why: a long list "just goes on and on", and detail shown inline for every row buries the summary (Dec 2026).
+   - Rank a long list by relevance first (the canonical item, such as the task whose title names this PR), then by most recent edit. Show about 8 rows, then **Show N more**, which stays open for that item.
+   - Per-row detail (where a document mentions the item, evidence, sub-sections) goes in a hover card or popover on the row, not under it. Each entry in that card links straight to its place.
+   - Never more than one step: no detail behind three clicks, and no hover card that only repeats what the row shows.
+   - Check: no list on the screen shows more than about 8 rows before a "Show more", and no row expands inline to show its detail.
+4. **Every number is true for what is on screen.** A count reflects every filter, search and scope currently applied. Why: "it says 6, but there's only 3" (Dec 2026); one wrong count makes him distrust the rest. Compute each count from the same list the view renders, under the filters already set. Check: try each filter alone and together, and compare each count to the rows shown.
+5. **I can read state and order at a glance.** Show the facts he scans for on every row: who (an avatar), how big (`+120 −40`), and the state he acts on (draft or ready, failing, approved), with the same icon everywhere the item appears. When a list has a direction, show its anchor, such as the base branch at the top of a commit list, so nobody has to guess which end is newest. Why: "I can't tell which direction these go"; "something can be reviewed but still a draft" (Dec 2026). Check: a newcomer can answer "which is newest?" and "is this ready?" without hovering.
+6. **One thing, one look.** The same entity (a commit, a PR, a task) renders through one shared component everywhere it appears, with the same icons, facts and actions. Why: he asked for commits to be "consistent across everywhere that we display commits" (Dec 2026). Check: search the code for every place the entity renders, and confirm they share the component.
+7. **Keep my place.** Opening something from a peek, hover card or link lands on the exact section, not the top of the page, and a refresh keeps the selection (put it in the URL). An investigatory click opens a peek over the page instead of navigating. Why: "I lose the section reference, and so I have to go scroll again" (Dec 2026). Check: open a deep item from each entry point (click, Enter, the Open button) and confirm it lands on the section.
+8. **Every control shows its states.** Hover, pressed, focus ring and pointer cursor on every interactive element. Why: "table stakes" (Nov 2026). Check: `audit-states.mjs` exits 0 (see "Interaction" and "Working method").
+9. **A click answers in about 100ms.** Why: a 2–3s click is "terrible" (Nov 2026). Check: measure click to paint (see "Speed").
+10. **Clean structure and type.** Each region has one clear hierarchy: one row per entity, a title, then one muted meta line. No grab-bag of mixed sizes, weights and pills. Why: a list he called "messy… poorly structured and the typography is kind of gross" (Dec 2026). Check: at most 3–4 type sizes and 2 weights in a view, and each row in a list has the same shape.
 
 ## Borders, pills, and color
 
@@ -24,14 +39,6 @@ When the repository has its own design guide or frontend standards written by it
 - Code blocks are light, not black, and wrap by default.
 - Never dump raw text into an unstyled monospace `<pre>` box. Prose such as an agent prompt, a message or a note renders as Markdown on its own surface (a pale tint or a raised panel), so it reads as something special. Real code (SQL, a rule, a command) gets a highlighted code block. ("Just dumping raw text monospaced… that's pretty much never good", Nov 2026.)
 - Fills are soft and low-chroma: panel, row, node and group backgrounds use pale tints, never saturated color. Save saturated color for data marks (a metric's value, an edge, a status dot). Text on a tint must read easily; blue text on a blue fill is a common miss. ("Background colors are too strong and saturated"; "too saturated… almost look like nodes".)
-
-## Layout stability
-
-- Zero layout shift. Results arriving, an icon appearing, a confirmation showing, or a toast firing must not move other content. Reserve space and use fixed heights.
-- Toasts go in a corner, not as a banner.
-- Use popovers instead of disclosures that expand content at the bottom of the page.
-- Progressive columns get a fixed width each; widths must not change as content changes.
-- A copy action confirms with a subtle animation on the clicked element, not with inserted text.
 
 ## Links
 
@@ -186,6 +193,9 @@ Byron called the result of these rules "really nice" (Nov 2026, on a master/deta
 - A dialog or menu with a text filter focuses it on open, and only Esc (or ×) closes it. No letter key closes or toggles it while the filter has focus, including the key that opened it; every letter must be searchable.
 - An investigatory click never navigates. Clicking a row, step, or reference to find out what it is opens a modal, popover, or peek over the current page, with the selection in the URL; leaving the page takes an explicit "Open" action. ("An investigatory click is jumping you around, which is not what we want", Nov 2026.)
 - Text areas auto-size so the full contents are visible.
+- Toasts go in a corner, not as a banner.
+- A copy action confirms with a subtle animation on the clicked element, not with inserted text.
+- Columns revealed progressively (a rail that discloses child lists) get a fixed width each.
 - Graphs get an expand control that opens a full-viewport view with drag-to-pan and wheel zoom. Zoom keeps the focal point under the cursor stable, and the view opens fitted to the whole image.
 - Save actions clear the previous status or error immediately so stale messages never imply progress.
 - Status text uses real names users recognize, not internal IDs.
@@ -267,7 +277,7 @@ Where a repo has a diagram copy lint (`npm run lint -- <file.draft>` in some pla
 
 ## Polish pass (AI-look tells)
 
-Run this last on any screen an agent built or restyled. A blind eval in 2026-11 (planning TASK-0037) restyled five AI-generated screens with five skills. This skill alone beat `unslop`, `impeccable`, `clean-copy` and no skill. Only `make-interfaces-feel-better` edged it, through small detail polish. The other skills lost in the same ways, so check those first.
+Run this last on any screen an agent built or restyled. A blind eval in 2026-11 restyled five AI-generated screens with five skills. This skill alone beat `unslop`, `impeccable`, `clean-copy` and no skill. Only `make-interfaces-feel-better` edged it, through small detail polish. The other skills lost in the same ways, so check those first.
 
 Never do these while polishing:
 
