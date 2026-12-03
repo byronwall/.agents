@@ -25,6 +25,25 @@ Start from [../template/proposal.html](../template/proposal.html), not `page.htm
 - **Before and after are framed strictly.** Every Before diagram has a red frame and a red Before tag. Every After diagram has a blue frame and a blue After tag. A drawing of both gets a neutral "Before and after" tag. Pairs keep their tags visible as well as the pair header.
 - **Ground references sparingly.** A PR number or ticket key appears only where a reader acts on it (a gap to close, a PR to land first), and it carries its few words.
 
+## Building from a task one-pager instead of the sleuth documents
+
+Sometimes the proposal starts from one planning one-pager (inventory, slices, risks, open questions, a voiceover section) rather than separate research, intent and plan documents. The structure stays the same; map the source onto it:
+
+- The inventory becomes proposal rows named by piece ("Admin page without metrics"), never by file. File lists stay in the source.
+- The problem section becomes Today. A slice whose only job is a proof folds into the first milestone's first "What changes" line. An ops step with no code becomes its own milestone with `size:"no PR"`.
+- Risks become Unproven bets. Open questions become Gap rows in What it leaves behind, or the open-choice part below. The voiceover and dated revision notes stay out.
+- The muted line under the facts names what is shared separately, the one-pager itself when that's all there is.
+- Planning-workspace IDs (`TASK-NNNN`, `W1.2` steps) never appear; say what the thing is in words ("until the fleet view reads health from traces").
+- Write the draftably sources into the task's `diagrams/` folder so they are durable and linted, then render them into `site/d/`.
+
+## One open choice
+
+When the work has a real fork the team must pick (keep or remove a feature), give it its own part between Proposed shape and Phases, named for the subject ("Session replay"). It holds three or four evidence bullets and one static table of Option / What we keep / What it costs, plus one column for a constraint that differs per option (another cloud, a customer). List the options in a neutral order with no recommendation. The milestone diagram shows the choice as an amber gate node before the milestones that wait on it, and the header facts say how many milestones don't wait. This is not an asks section: it is the one decision without which the plan can't be drawn.
+
+## Removal proposals
+
+When the work deletes a system, the Replaces column names what goes, every Done when target is a count that falls (often to 0), and a drawing that shows today with dashed "after the move" edges is tagged neutral "Before and after", not Before.
+
 ## When to offer options first
 
 When Byron hasn't said how to present the proposal, the default is this structure. Write a short options note first only when the audience or the premise is unclear (a decision memo for an approver, a user-facing pitch). His first pick for an engineering refactor was this hybrid: proposal table, today in developer terms, before/after pairs, phases with stop-after, done-when metrics.

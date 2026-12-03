@@ -412,7 +412,7 @@ const PROBLEMS=[
  ["Another problem",2],
  ["A problem only the riskier stage fixes",3],
 ];
-// Milestones in order. conf: "safe" (a win on its own) or "bet" (unproven). prs: rough size.
+// Milestones in order. conf: "safe" (a win on its own) or "bet" (unproven). prs: rough size; size: optional label in place of "~N PRs", such as "no PR" for an ops step.
 const MS=[
  {n:"M1",title:"Outcome of the first milestone",conf:"safe",prs:1,
   does:["What changes, one line each."],end:"What is true when it lands.",unproven:[]},
@@ -445,13 +445,13 @@ const spine=document.getElementById("spine"),pop=document.getElementById("pop");
 const chev='<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
 let openRef=null;
 MS.forEach(m=>{const b=document.createElement("button");b.type="button";b.className="srow";b.id="row-"+m.n;b.setAttribute("aria-expanded","false");
- b.innerHTML=`<span class="n">${m.n}</span><span class="t"><b>${esc(m.title)}</b><small>${esc(m.end)}</small></span><span class="conf ${m.conf}">${m.conf==="safe"?"Safe win":"Unproven"}</span><span class="sz">~${m.prs} PR${m.prs>1?"s":""}</span>${chev}`;
+ b.innerHTML=`<span class="n">${m.n}</span><span class="t"><b>${esc(m.title)}</b><small>${esc(m.end)}</small></span><span class="conf ${m.conf}">${m.conf==="safe"?"Safe win":"Unproven"}</span><span class="sz">${m.size||`~${m.prs} PR${m.prs>1?"s":""}`}</span>${chev}`;
  b.addEventListener("click",()=>togglePop(m.n));spine.appendChild(b)});
 function togglePop(ref,quiet){
  if(openRef===ref){closePop();return}
  const m=MS.find(x=>x.n===ref),row=document.getElementById("row-"+ref);if(!m)return;
  document.querySelectorAll(".srow").forEach(r=>r.setAttribute("aria-expanded","false"));row.setAttribute("aria-expanded","true");
- pop.innerHTML=`<div class="pop-head"><h3>${esc(m.n)} · ${esc(m.title)}</h3><span class="meta">${m.conf==="safe"?"Safe win":"Unproven"} · ~${m.prs} PR${m.prs>1?"s":""}</span></div><div class="pop-grid"><div><h4>What changes</h4>${list(m.does)}</div><div style="display:grid;gap:14px;align-content:start"><div><h4>End state</h4><p style="font-size:.92rem">${esc(m.end)}</p></div>${m.unproven.length?`<div class="flag"><b>Not proven yet:</b> ${m.unproven.map(esc).join(" ")}</div>`:""}</div></div>`;
+ pop.innerHTML=`<div class="pop-head"><h3>${esc(m.n)} · ${esc(m.title)}</h3><span class="meta">${m.conf==="safe"?"Safe win":"Unproven"} · ${m.size||`~${m.prs} PR${m.prs>1?"s":""}`}</span></div><div class="pop-grid"><div><h4>What changes</h4>${list(m.does)}</div><div style="display:grid;gap:14px;align-content:start"><div><h4>End state</h4><p style="font-size:.92rem">${esc(m.end)}</p></div>${m.unproven.length?`<div class="flag"><b>Not proven yet:</b> ${m.unproven.map(esc).join(" ")}</div>`:""}</div></div>`;
  pop.hidden=false;const r=row.getBoundingClientRect(),bx=spine.getBoundingClientRect();
  pop.style.top=(scrollY+r.bottom+4)+"px";pop.style.left=(bx.left+scrollX)+"px";pop.style.width=bx.width+"px";
  openRef=ref;try{history.replaceState(null,"","#ms-"+ref)}catch(e){}
