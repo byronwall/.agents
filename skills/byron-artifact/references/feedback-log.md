@@ -84,3 +84,13 @@ A teammate-facing proposal for a server lifecycle and configuration epic. Byron 
 - Wording: "What the function does in order. I don't think we need to say in order." "It's not actually easy for somebody to scan it. It's just too many words. It's overdone still." Run the voice skill over it.
 - Scope: the research can be shared separately, "so the one pager doesn't need to hold all of that." The diagrams were "pretty good."
 - Afterwards: these one-pagers "need to convey the big picture rather than digging into the micro," backed by finer detail so it's clear the work is feasible, with their own guidance to invoke when it fits.
+
+## Removal proposal from a task one-pager (December 3, 2026)
+
+A proposal to remove an observability system, built from a single planning one-pager without separate research and plan documents. Byron's read of the first version:
+
+- The premise was off in a way the code didn't show: every instance was already configured to send to the other backend, so the system being removed received almost nothing. Check what is actually sent, not only what the code can send.
+- "I'd be careful saying [no one] watches them. I don't think that can be easily confirmed." Don't assert an absence you can't check.
+- A small usage count he hadn't known was interesting, but "we don't necessarily need to put it in the proposal here."
+- Done when: "lines of code on this is just not that helpful. If the skill is prompting that to be included, we should go revise the skill. These static analysis driven metrics are only useful in certain scenarios." Measures became behaviour on a running system.
+- The separate part for the one open choice worked: "I like that we're specifically calling out [that choice]."

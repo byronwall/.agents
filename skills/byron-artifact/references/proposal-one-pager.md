@@ -11,13 +11,15 @@ Start from [../template/proposal.html](../template/proposal.html), not `page.htm
 3. **Today.** For a refactor, frame it for developers: the code is hard to change because nothing is separated. Lead with the owner's own words when there's a quote. Then three to five bullets of concrete consequences, and one or two Before diagrams.
 4. **Proposed shape.** Before/after diagram pairs and their captions, nothing else. No table, no walkthrough.
 5. **Phases, safe wins and unproven bets.** The stop-after control, the milestone spine (Confidence is Safe win or Unproven, plus a rough size), the milestone diagram, and an Unproven table of Bet / Where / If it doesn't hold.
-6. **Done when.** Measure / Today / Target / Moves in. A target that isn't picked yet says where it will come from ("from baseline").
+6. **Done when.** Measure / Today / Target / Moves in. Each measure is behaviour someone can check on a running system ("loading the admin page makes no request to X", "a browser's settings carry no key"), not a static count of code (lines, files, instruments). Use a code count only when shrinking the code is itself the goal, such as a performance or bundle-size budget. A target that isn't picked yet says where it will come from ("from baseline").
 7. **What it leaves behind.** What / Kind / Next move, with Gap and Future work.
 
 ## Rules
 
 - **No interactivity beyond the stop-after control, the milestone rows and the diagram viewer.** No scenario pickers, tabs or toggles. A case that matters goes in one static table, or it stays out.
 - **No asks section.** A proposal doesn't list the decisions you want the team to sign off on, and it doesn't single out specific settled calls. Those belong in the plan.
+- **Check the premise against the running system, not only the code.** A path that exists in code may carry nothing in production (an exporter no instance enables). Before calling something "live", look at what the config or the owner says is actually sent, and say which you checked.
+- **Don't claim an absence you can't check** ("nobody watches these"). Say it can't easily be confirmed, or make it an open question.
 - **Each number appears once.** The header facts describe the work, not the problem. Problem metrics live in Done when, or in the diagrams. A statistic repeated across the header, Today and a table reads as padding.
 - **Keep the body near 650 words.** Cut words that describe the page ("in order", "Pick a case to see…"), meta lines and restated captions. Captions are a bold name and at most ten words.
 - **Headings say what the part holds:** "Today", "Proposed shape", "Done when". The `h1` can be a phrase.
@@ -42,7 +44,7 @@ When the work has a real fork the team must pick (keep or remove a feature), giv
 
 ## Removal proposals
 
-When the work deletes a system, the Replaces column names what goes, every Done when target is a count that falls (often to 0), and a drawing that shows today with dashed "after the move" edges is tagged neutral "Before and after", not Before.
+When the work deletes a system, the Replaces column names what goes, every Done when row says what stops happening on a running system, and a drawing that shows today with dashed "after the move" edges is tagged neutral "Before and after", not Before.
 
 ## When to offer options first
 
