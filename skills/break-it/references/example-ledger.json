@@ -21,7 +21,8 @@
       "observe": "Count stored rows after importing the same file twice",
       "status": "untested",
       "note": "Illustrative scenario. No probe has run.",
-      "subtitle": "A retry can store the same rows twice"
+      "subtitle": "A retry can store the same rows twice",
+      "user_sees": "The table lists every row twice, so the editor's totals double"
     }
   ]
 }

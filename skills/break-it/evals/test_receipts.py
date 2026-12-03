@@ -21,7 +21,7 @@ class ReceiptTests(unittest.TestCase):
             "holes": [{"condition": "draft edited", "freq": "routine"}],
             "status": "held", "revision": "abc1234", "expected": "West",
             "observed": "West", "reproduce": "Run the draft probe on Settings Apply",
-            "evidence": ["head.log"],
+            "evidence": ["head.log"], "reached": "entry", "user_sees": "Settings still reads West",
             "control": {"outcome": "failure-observed", "observed": "draft reverted to East",
                         "evidence": ["control.log"]},
         }
@@ -61,6 +61,20 @@ class ReceiptTests(unittest.TestCase):
         (self.run_dir / "head.log").write_text(output)
         self.candidate.update(status="broke", base="differs", observed=output.strip())
         del self.candidate["control"]
+        self.check(1, "C8", "fix")
+        self.candidate["fix"] = "keep the draft across Apply; settings owner"
+        self.check(0, "evidence complete", "Fix list: 1", "settings owner")
+
+    def test_break_below_the_entry_point(self):
+        self.candidate.update(status="broke", base="differs", fix="keep the draft", reached="stack")
+        self.check(1, "C8", "broke-below")
+        self.candidate.update(status="broke-below", note="needs a running server with Settings")
+        self.check(0, "evidence complete", "Reached the real entry point: 0 of 1", "Not run against the app")
+
+    def test_rare_hole_says_why(self):
+        self.candidate["holes"] = [{"condition": "click lands on the padding", "freq": "rare"}]
+        self.check(1, "C8", "odd action")
+        self.candidate["holes"][0]["why"] = "odd action: a builder misses the menu item"
         self.check(0, "evidence complete")
 
     def test_reasoned_gap(self):

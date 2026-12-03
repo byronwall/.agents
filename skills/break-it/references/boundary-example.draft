@@ -1,11 +1,10 @@
-diagram "CSV import retries" version=1
+diagram "Boundary · CSV import retries" version=1
 subtitle "A retry sends the same file to the importer twice"
-node editor "Editor" color=sky
-node importer "CSV importer" color=amber
+node editor "Editor" color=slate
+node importer "CSV importer" color=blue
 node rows "Stored rows" color=slate
 edge e1 editor -> importer "seam: retry"
 edge e2 importer -> rows "append"
-legend sky "Caller"
-legend amber "Changed code"
-legend slate "Observable output"
+legend slate "Who calls it, and where it shows"
+legend blue "Changed in this PR"
 layout root flow gap=48 fit=slide

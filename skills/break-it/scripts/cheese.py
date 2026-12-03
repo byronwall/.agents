@@ -10,7 +10,7 @@ so two agents triaging the same ledger put each candidate in the same bucket.
     cheese.py results ledger.json           # Markdown results table for the report
     cheese.py draft ledger.json C3 > c3.draft   # Swiss-cheese diagram for one candidate
     cheese.py check ledger.json             # permissive work-in-progress check
-    cheese.py finish ledger.json            # verify final receipts and list coverage gaps
+    cheese.py finish ledger.json            # verify final receipts, entry-point reach, the fix list and coverage gaps
 
 See references/example-ledger.json for a worked example.
 """
@@ -28,7 +28,7 @@ FREQ = {
     "always": 0,      # true in every run of the feature; not a defense at all
     "routine": 1,     # most users hit it in a normal week
     "occasional": 2,  # some users, or every deploy/restart/second tab
-    "rare": 3,        # needs an unusual but legitimate setup or timing
+    "rare": 3,        # needs an unusual but legitimate setup or timing ("odd action" scores 2; see hole_score)
     "contrived": 5,   # needs hand-edited state, an attacker the threat model excludes, or several rare things at once
 }
 
@@ -47,12 +47,23 @@ TEST_WITHIN = {"cosmetic": 1, "recoverable": 2, "stuck": 3, "wrong": 5, "exposur
 # Beyond the test line, up to this much further, the candidate is noted as accepted risk.
 NOTE_MARGIN = 3
 
-STATUSES = {"untested", "held", "broke", "inconclusive", "skipped"}
+STATUSES = {"untested", "held", "broke", "broke-below", "inconclusive", "skipped"}
 BASES = {"same", "differs", "n/a", ""}
+# Where a tested candidate was exercised: the real entry point, the real code path in-process, or one function.
+REACHED = {"entry", "stack", "unit"}
+RARE_WHY = ("odd action", "unlikely timing")
+
+
+def hole_score(h: dict) -> int:
+    """A rare hole opened by an odd but real user action counts one band closer: the person who hits it can't
+    recover by understanding what happened. Rare by unlikely timing keeps its band."""
+    if h["freq"] == "rare" and str(h.get("why", "")).lower().startswith("odd action"):
+        return FREQ["occasional"]
+    return FREQ[h["freq"]]
 
 
 def distance(c: dict) -> int:
-    return sum(FREQ[h["freq"]] for h in c["holes"])
+    return sum(hole_score(h) for h in c["holes"])
 
 
 def layers(c: dict) -> int:
@@ -116,12 +127,14 @@ def validate(data: dict) -> list[str]:
             errs.append(f"{cid}: status must be one of {', '.join(sorted(STATUSES))}")
         if c.get("base", "") not in BASES:
             errs.append(f"{cid}: base must be same, differs or n/a")
+        if c.get("reached", "entry") not in REACHED:
+            errs.append(f"{cid}: reached must be one of {', '.join(sorted(REACHED))}")
         if status == "held" and not c.get("control"):
             errs.append(f"{cid}: held with no control; show the probe can fail (see SKILL.md, Test)")
-        if status in {"held", "broke"} and not c.get("evidence"):
+        if status in {"held", "broke", "broke-below"} and not c.get("evidence"):
             errs.append(f"{cid}: {status} with no evidence file")
-        if status == "broke" and not c.get("base"):
-            errs.append(f"{cid}: broke but base not checked (same | differs | n/a)")
+        if status in {"broke", "broke-below"} and not c.get("base"):
+            errs.append(f"{cid}: {status} but base not checked (same | differs | n/a)")
     return errs
 
 
@@ -164,6 +177,8 @@ def finish(data: dict, run: Path) -> int:
                       "(a run that skips them is not finished)")
     if not data.get("candidates"):
         errors.append("ledger needs at least one candidate")
+    tested = reached_entry = 0
+    fixes = []
     for index, c in enumerate(data.get("candidates", [])):
         cid = c.get("id") or f"#{index}"
         status = c.get("status")
@@ -179,7 +194,26 @@ def finish(data: dict, run: Path) -> int:
                 errors.append(f"{cid}: {status} needs a reason in note")
             else:
                 gaps.append(f"- {cid} {c.get('title', '')} ({status}): {note}")
-        elif status in {"held", "broke"}:
+        elif status in {"held", "broke", "broke-below"}:
+            tested += 1
+            reached = c.get("reached")
+            if reached not in REACHED:
+                errors.append(f"{cid}: reached must say where it was exercised: entry, stack or unit")
+            elif reached == "entry":
+                reached_entry += 1
+            if status == "broke" and reached in {"stack", "unit"}:
+                errors.append(f"{cid}: broke only at {reached}; record broke-below until the same input breaks "
+                              "at the real entry point (SKILL.md, Test)")
+            if status == "broke-below" and not str(c.get("note", "")).strip():
+                errors.append(f"{cid}: broke-below needs a note saying what it would take to reach the entry point")
+            if not str(c.get("user_sees", "")).strip():
+                errors.append(f"{cid}: missing user_sees, what the person in who sees, in their words")
+            if status == "broke" and c.get("base") in {"differs", "n/a"} and c.get("harm") != "cosmetic":
+                fix = str(c.get("fix", "")).strip()
+                if not fix:
+                    errors.append(f"{cid}: a new {c.get('harm')} break needs fix: what closes it and who owns it")
+                else:
+                    fixes.append(f"- {cid} {c.get('title', '')}: {fix}")
             if not re.fullmatch(r"[0-9a-fA-F]{7,64}", str(c.get("revision", ""))):
                 errors.append(f"{cid}: revision needs the tested commit SHA")
             for field in ("reproduce", "expected", "observed"):
@@ -196,10 +230,21 @@ def finish(data: dict, run: Path) -> int:
                 if not isinstance(control.get("observed"), str) or not control["observed"].strip():
                     errors.append(f"{cid}: missing control observation")
                 errors.extend(artifact_errors(run, control.get("evidence"), f"{cid} control evidence"))
+    for c in data.get("candidates", []):
+        for h in c.get("holes", []):
+            if h.get("freq") == "rare" and not str(h.get("why", "")).lower().startswith(RARE_WHY):
+                errors.append(f"{c.get('id')}: rare hole {h.get('condition')!r} needs why starting "
+                              "'odd action' or 'unlikely timing'")
     for error in errors:
         print(f"error: {error}")
     if not errors:
         print("evidence complete")
+    print(f"Reached the real entry point: {reached_entry} of {tested} tested")
+    if tested and not reached_entry:
+        print("Not run against the app: say so first in the verdict line")
+    print(f"Fix list: {len(fixes)}")
+    for fix in fixes:
+        print(fix)
     print(f"Coverage gaps: {len(gaps)}")
     for gap in gaps:
         print(gap)
@@ -234,6 +279,9 @@ VERDICT = {
     ("broke", "same"): "Broke, pre-existing on base",
     ("broke", "differs"): "Broke, new in this change",
     ("broke", "n/a"): "Broke, new code (nothing on base)",
+    ("broke-below", "same"): "Broke below the entry point, pre-existing on base",
+    ("broke-below", "differs"): "Broke below the entry point, new in this change",
+    ("broke-below", "n/a"): "Broke below the entry point, new code",
     ("held", ""): "Held",
     ("inconclusive", ""): "Inconclusive",
     ("untested", ""): "Not tested",
@@ -243,19 +291,19 @@ VERDICT = {
 
 def verdict(c: dict) -> str:
     s = c.get("status", "untested")
-    key = (s, c.get("base", "")) if s == "broke" else (s, "")
+    key = (s, c.get("base", "")) if s in {"broke", "broke-below"} else (s, "")
     return VERDICT.get(key, s)
 
 
 def results(data: dict) -> str:
-    rank = {"broke": 0, "inconclusive": 1, "held": 2, "untested": 3, "skipped": 4}
+    rank = {"broke": 0, "broke-below": 1, "inconclusive": 2, "held": 3, "untested": 4, "skipped": 5}
     cs = sorted(data["candidates"], key=lambda c: (rank.get(c.get("status", "untested"), 9), -HARM[c["harm"]], distance(c)))
-    out = ["| ID | What we tried | Result | Bucket | Odds (holes) | Harm | Who hits it | Evidence |",
-           "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    out = ["| ID | What we tried | Result | Reached | Bucket | Odds (holes) | Harm | Who hits it | Evidence |",
+           "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for c in cs:
         ev = ", ".join(f"[{Path(e).name}]({e})" for e in c.get("evidence", [])) or "none"
         odds = f"{layers(c)} slice(s): " + ", ".join(h["freq"] for h in c["holes"])
-        out.append(f"| {c['id']} | {md_cell(c['title'])} | {verdict(c)} | {bucket(c)[0]} | {odds} | {c['harm']} | {md_cell(c.get('who', ''))} | {ev} |")
+        out.append(f"| {c['id']} | {md_cell(c['title'])} | {verdict(c)} | {c.get('reached', '')} | {bucket(c)[0]} | {odds} | {c['harm']} | {md_cell(c.get('who', ''))} | {ev} |")
     return "\n".join(out)
 
 
@@ -272,6 +320,19 @@ def default_subtitle(c: dict, held: bool) -> str:
     return f"{layers(c)} holes line up for {c.get('who', 'a user')}"
 
 
+KIND = {"broke": "Broke", "broke-below": "Broke below the entry point", "held": "Held",
+        "inconclusive": "Inconclusive", "untested": "Untested", "skipped": "Untested"}
+
+# One palette for every break-it diagram in a run, never reused for another meaning (references/diagrams.md).
+LEGEND = [
+    'legend slate "Who starts it, and each defense"',
+    'legend amber "Hole that is often open"',
+    'legend orange "Hole that is rarely open"',
+    'legend mint "Defense that held"',
+    'legend red "What the user sees when it breaks"',
+]
+
+
 def draft(data: dict, cid: str) -> str:
     c = next((c for c in data["candidates"] if c["id"] == cid), None)
     if c is None:
@@ -280,7 +341,7 @@ def draft(data: dict, cid: str) -> str:
     held = status == "held"
     blocked_at = c.get("blocked_at")  # index of the hole that stayed shut, for a held candidate
     lines = [
-        f"diagram {q(c['id'] + ' · ' + c['title'])} version=1",
+        f"diagram {q(KIND.get(status, status.title()) + ' · ' + c['id'] + ' · ' + c['title'])} version=1",
         f"subtitle {q(c.get('subtitle') or default_subtitle(c, held))}",
         "",
     ]
@@ -292,34 +353,22 @@ def draft(data: dict, cid: str) -> str:
         shut = held and blocked_at == i
         color = "mint" if shut else ("amber" if h["freq"] in ("always", "routine", "occasional") else "orange")
         lines.append(f"group {g} {q(h.get('layer', f'Slice {i}'))} color=slate")
-        label = h["condition"] + "\n" + ("stayed shut" if shut else f"open: {h['freq']}")
+        label = h["condition"] + "\n" + ("held" if shut else f"open: {h['freq']}")
         lines.append(f"node hole{i} {q(label)} in={g} color={color}")
-        lines.append(f"edge e{i} {prev} -> hole{i}" + (" kind=async" if shut else ""))
+        lines.append(f"edge e{i} {prev} -> hole{i}")
         prev = f"hole{i}"
         if shut:
             break
-    if not held:
-        harm_label = c.get("observe", c["harm"]) + "\n" + f"harm: {c['harm']}"
-        lines.append(f"node harm {q(harm_label)} color=red")
-        lines.append(f"edge e_harm {prev} -> harm")
-    lines += [""]
-    used = set()
-    for h_i, h in enumerate(c["holes"], 1):
-        if held and blocked_at == h_i:
-            used.add("mint")
-            break
-        used.add("amber" if h["freq"] in ("always", "routine", "occasional") else "orange")
-    if "amber" in used:
-        lines.append('legend amber "Hole that is often open"')
-    if "orange" in used:
-        lines.append('legend orange "Hole that is rarely open"')
-    if "mint" in used:
-        lines.append('legend mint "Slice that held"')
-        lines.append('legend line dashed "Stopped here"')
-    if not held:
-        lines.append('legend red "What the user sees"')
-    lines.append('legend slate "Who starts it, and each defense"')
-    lines += ["", "layout root flow gap=40 fit=slide"]
+    sees = c.get("user_sees") or c.get("observe", c["harm"])
+    if held:
+        lines.append(f"node outcome {q('The user sees instead\n' + sees)} color=mint")
+    elif status in {"broke", "broke-below"}:
+        lines.append(f"node outcome {q(sees + '\n' + 'harm: ' + c['harm'])} color=red")
+    else:  # untested or inconclusive: red is only for a break that happened
+        lines.append(f"node outcome {q('If it breaks, the user would see\n' + sees + '\n' + 'harm: ' + c['harm'])} color=slate")
+    lines.append(f"edge e_out {prev} -> outcome")
+    # Always read left to right, wrapping into rows: one layout for every Swiss-cheese diagram, never varied.
+    lines += [""] + LEGEND + ["", "layout root flow gap=32 direction=right"]
     return "\n".join(lines) + "\n"
 
 

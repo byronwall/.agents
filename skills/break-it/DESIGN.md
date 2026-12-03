@@ -77,6 +77,12 @@ Dimensions: **find the break in ten seconds** (Byron reads diagrams and tables f
 
 - **Choice:** C, in `references/report-template.md`. The table comes from `scripts/cheese.py results` so it matches the ledger.
 
+## December 2026 retro: aim at what users hit
+
+A retro over 47 run ledgers (486 candidates) found the triage already picks user-reachable cases (90%, only 6 type-level), but runs tested most of them one layer below the entry point: 31% reached a running system, 44% were probed in-process, 14% "held" by reading. The one regression a person hit in live use was a plain action, missed by a run that logged seven edge cases around it, and a sweep's must-fix breaks merged unfixed. Byron's read of the diagrams: the Swiss-cheese picture works, but a reader can't tell the kind or the verdict at a glance, colors change meaning between kinds, and the last box is in the tester's terms.
+
+Changes: shared setup on head and base plus one plain-journey pass before edge cases; `reached` on every tested candidate, with `broke-below` for a failure seen only in-process; held needs a probe, never reading; a "defense with no live hole" check on claims; second actor run with two real clients; an owned `fix` per new break, printed as the fix list; `user_sees` in the user's words; `rare` holes say odd action or unlikely timing, and odd action scores one band closer; one palette, a verdict-first title and a pinned layout for every diagram.
+
 ## Receipt tests
 
 The receipt tests are documented in `evals/README.md`.

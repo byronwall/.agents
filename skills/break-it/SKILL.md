@@ -4,8 +4,9 @@ description: >-
   Try to break a change on purpose, judge which breakages matter with a Swiss-cheese read, reproduce the ones
   worth it, and write up what held and what broke. Maps the boundary (inputs, outputs, implicit assumptions about
   order, concurrency, restarts, a second user or tab), lists fault-injection points and how each failure would be
-  observed, triages candidates into test / accept the risk / skip, tests the top ones against a running system
-  or a probe with kept evidence, checks base to tell new from pre-existing, and draws Draftably diagrams. Use for
+  observed, triages candidates into test / accept the risk / skip, starts the system and uses it once normally on head
+  and base, tests the top ones at their real entry point with kept evidence, checks base to tell new from
+  pre-existing, ends with an owned fix list, and draws Draftably diagrams in one fixed style. Use for
   "break it", "try to break this", "break-it pass", step 3 of Byron's review gate, "my normal process of trying to
   break it", adversarial testing, edge-case or failure-mode hunting on a PR, branch or feature, or "what could go
   wrong with this", even when the user doesn't say "break-it".
@@ -38,7 +39,7 @@ Write the **boundary card** in the run folder (`boundary.md`), using [references
 2. **Inputs and how each can vary:** for each input, the variations from the input catalog that make sense here. Say which you'll consider and why the rest don't apply.
 3. **Outputs and where each is observed:** the destination and the exact thing you'd look at (the UI string, the query, the log event name, the span).
 4. **Implicit assumptions:** what the internals rely on without checking: ordering, single writer, idempotence, timing, a value being present, a process staying up, a cache being fresh, one process per host. Each assumption names the code that relies on it (`path:line`).
-5. **Claims:** each behavior the PR description, docs or comments promise ("the tint and tooltip always agree", "refused requests are logged"). Security concerns receive source review and remediation guidance. Use runtime probes and mutation tests for functional correctness and reliability. Each functional claim is a candidate, and a claim a probe contradicts is reported whatever its harm, because the reviewer will believe it.
+5. **Claims:** each behavior the PR description, docs or comments promise ("the tint and tooltip always agree", "refused requests are logged"). Security concerns receive source review and remediation guidance. Use runtime probes and mutation tests for functional correctness and reliability. Each functional claim is a candidate, and a claim a probe contradicts is reported whatever its harm, because the reviewer will believe it. For each defense the change adds or keeps (a lock, a lease check, a retry, a guard), name the real event that opens the hole it closes and look for that event in the last 30 days (traces, logs, bug reports). If nothing shows it happening, report "defense with no live hole" next to the breaks: a reviewer may prefer deleting the code to proving it.
 6. **Fault seams:** each place a fault can be injected (kill the process, drop the connection, delay a call, return an error, reorder two events, run two copies), how you'd inject it here, and which output would show it.
 
 Then draw the boundary diagram ([references/diagrams.md](references/diagrams.md)). If you can't draw it in about a dozen boxes, you walked too far.
@@ -58,9 +59,10 @@ python3 ~/.agents/skills/break-it/scripts/cheese.py triage <run>/ledger.json
 For each candidate:
 
 - **List the holes:** the conditions that must all be true, one per defense layer (deployment shape, client behavior, timing, a check in the code, a user action). Merge two holes that always come together; that is one slice, and counting it twice makes a candidate look safer than it is.
-- **Band each hole** on the ladder: `always`, `routine`, `occasional`, `rare`, `contrived`. Judge each *given the holes before it*. A one-line reason is required for every `rare` and `contrived`, naming the person and the setup; "rare" without a person is how niche cases sneak in and real ones sneak out.
+- **Band each hole** on the ladder: `always`, `routine`, `occasional`, `rare`, `contrived`. Judge each *given the holes before it*. A one-line reason is required for every `rare` and `contrived`, naming the person and the setup; "rare" without a person is how niche cases sneak in and real ones sneak out. A `rare` reason starts with **odd action** (a real user does it now and then and won't understand what happened) or **unlikely timing** (a race or a coincidence); the script scores an odd-action hole one band closer to harm.
 - **Name the harm** on the ladder: `cosmetic`, `recoverable`, `stuck`, `wrong` (silently wrong result or saved state), `exposure`, `loss`. Silent beats loud: a wrong number nobody notices is worse than a crash. Judge `exposure` by what is exposed and to whom: a privileged API or user data is exposure; a dev-only tool's test fixtures readable from another local page is usually `cosmetic` or `recoverable`.
 - **Name who hits it:** a real role and workflow ("an editor who imports a file twice", "a developer who fronts the server with nginx").
+- **Say what they see, in their words:** `user_sees` is what that person sees on screen or in their output when it breaks ("the page shows only 'Failed to load'", "the total reads 3 instead of 40"). Write hole conditions as situations they would recognize ("the click lands on the menu's padding") and keep code references (`file.tsx:63`) in `note`. `observe` stays the tester's check.
 
 The script sums the bands into a **distance to harm** and buckets each candidate:
 
@@ -74,7 +76,7 @@ You may override a bucket by setting `"bucket"` and `"bucket_reason"` in the led
 
 Before testing, look at the list once more for what's missing. Most real breaks come from six families, and a run that has none from one of them probably skipped it:
 
-- **Second actor:** tab, user, process, retry.
+- **Second actor:** tab, user, process, retry, and an edit made while a long operation (build, install, deploy, refresh) runs. Test it with two real clients against the running system, not two calls in one test.
 - **Lifecycle:** restart, deploy, reconnect, cancel mid-flow.
 - **State shape:** empty, missing, duplicate, stale, very large, written by an old version.
 - **Trust:** input from someone the code assumes is friendly.
@@ -83,19 +85,23 @@ Before testing, look at the list once more for what's missing. Most real breaks 
 
 ## 3. Test: reproduce the top candidates
 
-Work the **test** bucket in order, broken-likely first. For each:
+**Set up once, up front.** Start the system the way a user meets it (the app, the server and a client, the CLI in a real checkout), on head and on the base, with the data or model the change touches. That one shared setup serves most candidates, so a candidate that needs only it is never `untested` for setup cost. If nothing can be started at all, the report's verdict line begins "Not run against the app:" and every result below it is a lower-level result.
+
+**Use it once, normally, before any edge case.** On head and on the base, do the two or three most common things a user does that the change touches (open the thing, switch between two of them, save a setting, run the main command), in the same order on both, and keep each step's screenshot or output side by side. Any difference the change didn't promise is candidate C0 and goes first in the results. Edge-case hunting finds the odd break; this finds the one every user hits on the first day.
+
+Then work the **test** bucket in order, broken-likely first. For each:
 
 1. **Write the hypothesis** in the ledger: "with X and Y, Z happens, visible as W."
-2. **Pick the cheapest probe that reaches the real boundary.** A unit-level probe of the changed function is fine for exploring many inputs fast, but a candidate that breaks there must also be shown at its real entry point (a curl, a second browser tab, a killed process, a real job run), because the layers above may close the hole. When you can't reach the real boundary, say so and mark the result `inconclusive`, not `broke`.
+2. **Pick the cheapest probe that reaches the real boundary.** A unit-level probe of the changed function is fine for exploring many inputs fast, but a candidate that breaks there must also be shown at its real entry point (a click in the running app, a request to a running server, the real CLI, a killed process, a real job run), because the layers above may close the hole. Record `reached` on every tested candidate: `entry` (the real entry point), `stack` (the real code path in-process, such as a test of the public builder or a pipeline call) or `unit` (one function). A failure seen only at `stack` or `unit` is `broke-below`, not `broke`, until the same input breaks at the entry point; its `note` says what reaching the entry point would take. `cheese.py finish` refuses a `broke` that didn't reach the entry point and prints how many tested candidates did.
 3. **Run it and keep the evidence** in the run folder: the script, the command, its raw output, a screenshot, the query and its result. Name files by candidate (`c3-duplicate-import.txt`). Evidence that only exists in your context is gone when the session ends.
 4. **Prove the probe can fail.** A probe that never fails proves nothing. For every `held`, record a **control**: run the same probe against a version with the defense removed (a mutant, the base, or for wholly new code the inner function called without the defense in front of it) and show it then reports the failure. This is the step most passes skip, and the reason "it held" is often worthless.
-5. **Record the result:** `held`, `broke`, or `inconclusive`, using the receipt fields in [the ledger reference](references/ledger.md). Record the boundary actually reached. If only a source comparison or lower-level probe was possible, describe that observation in an inconclusive result for the user-facing claim.
+5. **Record the result:** `held`, `broke`, `broke-below` or `inconclusive`, using the receipt fields in [the ledger reference](references/ledger.md). A candidate checked only by reading the code is `untested`, with what you read in `note`: reading can decide a bucket, never produce `held`. Record the boundary actually reached in `reached`; a lower-level failure is `broke-below` (item 2), and a source comparison alone is `untested`.
 
-Keep it bounded. If a candidate needs more than about twenty minutes of setup (a browser harness for client code, a second machine, a cloud deploy), write down what it needs and mark it `untested`, even in the test bucket; the report's "Coverage gaps" section lists it with that need, and the reader can decide it's worth the setup. Clean up anything you started (servers, temp databases, edited config) and say in the report that you did.
+Keep it bounded. If a candidate needs more than about twenty minutes of setup beyond the shared setup above (a second machine, a cloud deploy, a crash of a managed service), write down what it needs and mark it `untested`, even in the test bucket; the report's "Coverage gaps" section lists it with that need, and the reader can decide it's worth the setup. Clean up anything you started (servers, temp databases, edited config) and say in the report that you did.
 
 ## 4. Verify: new, pre-existing, or fixed
 
-For each `broke`:
+For each `broke` and `broke-below`:
 
 - **Run the same probe on the base.** Same failure there means `base: same` (pre-existing: name it, don't block the change on it); a pass there means `base: differs` (this change introduced it). This is the line between "fix it in this PR" and "future work".
 - **If a fix is proposed or made,** rerun the probe on the fix and show it now holds, with the control still able to fail.
@@ -122,19 +128,22 @@ Draw, following the `draftably` skill and [references/diagrams.md](references/di
    python3 ~/.agents/skills/break-it/scripts/cheese.py draft <run>/ledger.json C3 > <run>/diagrams/2-c3-duplicate-import.draft
    ```
 
-Run `draftably check <file> --metrics --fit slide` on each, and when it warns, apply `draftably vary <file> --fit slide`'s recommendation once rather than hand-tuning; give each diagram at most two rounds. The subtitle says what you found in about ten words, never what the picture shows.
+Every diagram in a run uses one palette and one layout per kind, so a reader can tell at a glance which kind it is and whether anything broke ([references/diagrams.md](references/diagrams.md)). Titles start with the kind and verdict: `Boundary · …`, `Broke · C2 · …`, `Held · C1 · …`. A held diagram ends in a mint box saying what the user sees instead, never a red one. Don't `vary` or hand-set the Swiss-cheese layout the script writes; for the boundary, run `draftably check <file> --metrics --fit slide` and apply `draftably vary`'s recommendation once if it warns. The subtitle says what you found in about ten words, in the user's terms, never what the picture shows.
 
 ## 6. Summarize
 
 Before presenting the final report, run `python3 ~/.agents/skills/break-it/scripts/cheese.py finish <run>/ledger.json` against the retained files. Resolve each error or record the candidate as `inconclusive` or `untested` with the reason in `note`. Include the coverage gaps printed by the command. “Evidence complete” means the receipt fields and files are present. The agent is responsible for interpreting the observations and controls.
 
-Write `report.md` in the run folder from [references/report-template.md](references/report-template.md): a verdict line, the results table (`cheese.py results`), a short card for each serious break, the PR claims that didn't hold, the accepted risks, test gaps, and what wasn't tried and why. Lead with what broke; a reader should know in ten seconds whether anything matters. Don't pad the held list; it's evidence of coverage, not a finding.
+Write `report.md` in the run folder from [references/report-template.md](references/report-template.md): a verdict line, the fix list, the results table (`cheese.py results`), a short card for each serious break, the PR claims that didn't hold, the accepted risks, test gaps, and what wasn't tried and why.
+
+**End with a fix list.** Every `broke` that is new in this change (`base: differs` or `n/a`) and worse than cosmetic carries `fix` in the ledger: what closes it and who owns it. `cheese.py finish` prints the list and refuses a new break without one. Pre-existing breaks go in a separate list, each with a suggested issue, not in the verdict. A finding with no owner merges unfixed. Lead with what broke; a reader should know in ten seconds whether anything matters. Don't pad the held list; it's evidence of coverage, not a finding.
 
 Report findings; don't fix the change unless asked. A break-it pass that silently patches what it found leaves the author and reviewer unaware of the hole.
 
 ## Things that waste a pass
 
 - **Chasing internals no one reaches.** If the only way to a hole is to hand-edit state or call a private function in an order no caller uses, it's `contrived`. Write it down once and move on.
+- **Edge cases before the plain path.** Seven odd breaks around a feature, and nobody used it once normally on head and base to see that it's blank.
 - **Testing only at the unit level.** The guard can hold in a unit probe and the route can still bypass it; or the unit can "break" while a layer above blocks it.
 - **"Held" with no control.** See step 3.
 - **Mistaking pre-existing for new.** Always run a `broke` on the base.
@@ -150,6 +159,7 @@ This is step 3 of the review gate in `the owning workspace’s review-gate instr
 - **Reads the obligations ledger:** when `gate-<pr>/obligations.md` exists (gate step 0), its claim, contract and envelope rows are candidates in step 1, and each probe you run fills its row's Evidence and Status. A limit row is probed one past the limit at its worst-case input.
 - **Feeds step 5:** the boundary card's outputs list is the start of step 5's surface list (every surface the diff reaches, proven at its destination). Hand it over rather than rebuilding it.
 - **Run folder:** `tasks/TASK-NNNN/gate-<pr>/break-it/` in the planning workspace, under the task that owns the gate run, holds the working files (ledger, probes, raw evidence). The finished report does not stay there: write it as `tasks/TASK-NNNN/break-it-<pr>.md` at the task root, with its evidence links pointing into the run folder, and link it from the task, because the viewer surfaces task-root documents on its other pages and buries subfolders. Here, and only here, the diagrams go in that task's `tasks/TASK-NNNN/diagrams/` folder instead of the run folder (numbered, embedded in the gate write-up), so the viewer shows them; follow the workspace's diagram rules (`npm run lint -- <file.draft>`).
-- **Write-up:** the gate's README gets a "Break-it pass" section: the verdict line, the results table and links to the cards and the boundary diagram.
+- **Write-up:** the gate's README gets a "Break-it pass" section: the verdict line, the fix list, the results table and links to the cards and the boundary diagram. Each fix-list row becomes a must-fix in the review draft. In a sweep over several PRs with no review per PR, each row becomes an open step in the owning task instead, so the findings can't merge silently.
+- **Shared setup:** use the workspace's local app-server script to start head and base, rather than hand-rolled process management.
 - **Models and harness:** inherit the model and harness that invoked the pass. A Codex run uses Codex subagents; a Claude run uses Claude subagents. Keep triage in the invoking session; delegate individual probes with written hypotheses to fresh subagents on that same model. Do not switch providers or launch another model CLI unless the user explicitly asks for it.
 - **Nothing leaves:** no PR comments, issues or Slack. Findings go in the write-up; outbound drafts follow the workspace's outbound rules.

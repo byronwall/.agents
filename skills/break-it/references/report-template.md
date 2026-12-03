@@ -5,13 +5,21 @@ Write `report.md` in the run folder in this shape. Lead with what broke. Keep he
 ```markdown
 # Break-it: <change, with a few words on what it is> at <short sha>
 
-**Verdict:** <one sentence: what broke at the tested boundary, or which tested behaviors held and where coverage stopped>. <n> candidates: <n> broke (<n> new, <n> pre-existing), <n> held, <n> inconclusive, <n> untested; by triage, <n> test, <n> accepted risk (<n> of them probed anyway), <n> skipped.
+**Verdict:** <"Not run against the app:" first, when nothing reached a real entry point> <one sentence: what broke at the tested boundary, or which tested behaviors held and where coverage stopped>. <n> candidates: <n> broke (<n> new, <n> pre-existing), <n> held, <n> inconclusive, <n> untested; by triage, <n> test, <n> accepted risk (<n> of them probed anyway), <n> skipped.
 
 - **Target:** `<base>...<head>`, run against <dev server / test harness / unit probe>, <date>
 - **Boundary:** [1-boundary.draft](diagrams/1-boundary.draft) — <one line: the entry points and where failures show>
 - **Ledger:** [ledger.json](ledger.json)
 
 ![Where <thing> meets the outside](diagrams/1-boundary.draft)
+
+## Fix list
+
+<paste the fix list from `cheese.py finish ledger.json`: one row per new break worse than cosmetic, what closes it and who owns it. "None" when nothing new broke.>
+
+## Plain journey
+
+The two or three common actions done on head and base, with the side-by-side screenshots or output, and any difference (C0).
 
 ## Results
 
@@ -24,7 +32,8 @@ Write `report.md` in the run folder in this shape. Lead with what broke. Keep he
 ![C<n> <short name>](diagrams/2-c<n>-<name>.draft)
 
 - **Holes that line up:** <condition (band)>, <condition (band)> … — <who hits it>
-- **What happens:** <the harm, as the user sees it, at its destination>
+- **What happens:** <`user_sees`: the harm in the user's words, at its destination>
+- **Reached:** <entry | broke-below at stack or unit, and what reaching the entry point would take>
 - **New or pre-existing:** <base: same → pre-existing on base, name it as future work | base: differs → this change introduced it>
 - **Evidence:** [<file>](<file>) — <the one line that shows it>
 - **Fix:** <the smallest change that shuts one slice, and which slice>; <verified: probe now holds, control still fails | not attempted>
@@ -32,6 +41,10 @@ Write `report.md` in the run folder in this shape. Lead with what broke. Keep he
 ## Claims that don't hold
 
 Each claim from the PR description, docs or comments that a probe contradicted, with the probe and its output. Listed whatever the harm, because the reviewer will take the claim at face value.
+
+## Pre-existing breaks
+
+One line each for `base: same` breaks, with a suggested issue title. They don't block the change and stay out of the verdict.
 
 ## Accepted risk
 

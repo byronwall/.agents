@@ -14,16 +14,19 @@ An illustrative example in the work-in-progress format is in [example-ledger.jso
 | `trigger` | no | What starts it, for the diagram's first box (defaults to `who`) |
 | `holes` | yes | Ordered list of `{layer, condition, freq, why?}`; `why` is expected for `rare` and `contrived`. A layer outside the change (a proxy, a browser rule) is named as such: `"layer": "Browser CORS (outside this change)"` |
 | `harm` | yes | One of the harm ladder below |
-| `observe` | yes in practice | Where and how the failure would be seen |
+| `observe` | yes in practice | Where and how the tester checks for the failure |
+| `user_sees` | for held, broke | What the person in `who` sees, in their words: when it breaks ("the page shows only 'Failed to load'"), or for `held`, what they see instead. Fills the last box of the diagram |
 | `hypothesis` | when tested | "With X and Y, Z happens, visible as W" |
-| `status` | no | `untested` (default), `held`, `broke`, `inconclusive`, `skipped` |
+| `status` | no | `untested` (default), `held`, `broke`, `broke-below` (failed only below the real entry point), `inconclusive`, `skipped` |
+| `reached` | for held, broke | Where it was exercised: `entry` (the real entry point: a click, a request to a running server, the real CLI), `stack` (the real code path in-process) or `unit` (one function). A `broke` must be `entry` |
 | `blocked_at` | for held | 1-based index of the hole that stayed shut, for the diagram |
-| `base` | for broke | `same` (pre-existing), `differs` (new in this change), `n/a` (the code is new, so there is nothing on base to run) |
+| `base` | for broke, broke-below | `same` (pre-existing), `differs` (new in this change), `n/a` (the code is new, so there is nothing on base to run) |
 | `evidence` | for held, broke | Paths in the run folder (or `path:line` in the repo) |
 | `control` | for held | How you showed the probe can fail |
 | `bucket`, `bucket_reason` | no | Manual override; say why |
 | `subtitle` | for diagrams | What you found, about ten words |
-| `note` | no | Anything else the reader needs |
+| `fix` | for a new break | For a `broke` with `base: differs` or `n/a` and harm worse than `cosmetic`: what closes it and who owns it. `cheese.py finish` prints these as the fix list |
+| `note` | no | Anything else the reader needs; for `broke-below`, what reaching the entry point would take; code references for the holes |
 
 ## Final receipts
 
@@ -57,7 +60,7 @@ Judge each hole *given the holes before it*. The question is "when the earlier h
 | `always` | 0 | True in every run of the feature; not a defense | each import reads the file |
 | `routine` | 1 | Most users hit it in a normal week | a file with a header row |
 | `occasional` | 2 | Some users, or every deploy, restart or second tab | an import retried after a restart |
-| `rare` | 3 | An unusual but legitimate setup or timing | two imports finishing in one clock tick |
+| `rare` | 3 | An unusual but legitimate setup or timing; `why` starts with **odd action** (scores 2) or **unlikely timing** (scores 3) | two imports finishing in one clock tick |
 | `contrived` | 5 | Hand-edited state, an attacker the threat model excludes, or several rare things at once | a checkpoint edited by hand |
 
 ## Harm ladder
@@ -73,7 +76,7 @@ Judge each hole *given the holes before it*. The question is "when the earlier h
 
 ## The rule
 
-- **Distance to harm** is the sum of the hole scores. Lower means closer to happening.
+- **Distance to harm** is the sum of the hole scores. A `rare` hole whose `why` starts "odd action" scores 2, not 3: a real user does it now and then and can't recover by understanding what happened. Lower means closer to happening.
 - **Slices** is the number of holes that aren't `always`: the real defenses.
 - A candidate with any `contrived` hole is **skip**, unless its harm is `exposure` or `loss`, then **note**.
 - Otherwise it is **test** when its distance is within the harm's line, **note** within three more, and **skip** beyond that.
