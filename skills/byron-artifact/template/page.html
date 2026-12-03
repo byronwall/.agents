@@ -170,6 +170,14 @@ button.pic[data-kind="built"]{border:1px solid #161d2b}
 .pair-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .pair .corner{display:none}
 @media (max-width:700px){.pair-grid{grid-template-columns:1fr}.pair-head{grid-template-columns:1fr}.pair-head .tag{display:none}.pair-name{text-align:left}.pair .corner{display:block}}
+/* Strict before and after: red frame and tag for before, blue for after, tags visible inside pairs too. */
+button.pic.before{border:2px solid var(--gone)}
+button.pic.after{border:2px solid var(--accent)}
+.corner.c-before{color:#fff;background:#8d3241;border-color:#8d3241}
+.corner.c-after{color:#fff;background:#34557f;border-color:#34557f}
+.pair .corner.c-before,.pair .corner.c-after{display:block}
+.pair-head .tag.t-before{color:var(--gone)}
+.pair-head .tag.t-after{color:var(--accent)}
 figure.wide{grid-column:1/-1}
 figure.wide button.pic{aspect-ratio:auto;max-height:min(620px,90vh)}
 figure.wide img{height:auto;max-height:min(600px,88vh)}

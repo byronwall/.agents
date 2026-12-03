@@ -3,11 +3,12 @@ name: byron-artifact
 description: >-
   Byron's house style and starting template for Claude artifacts (claude.ai pages published with the Artifact
   tool) that explain a large body of evidence: a PR stack, an investigation, a migration, a review, a system
-  before and after. Covers structure (spine table, parts by kind then by item, "what it leaves" closer), visual
-  hierarchy, the one table style, color rules, plain-language copy, and the full-screen pan/zoom diagram carousel
-  he asks for every time. Ships `template/page.html` to copy. Use whenever you are about to build, restyle, or
+  before and after, or a proposal one-pager that pitches an epic or refactor to teammates. Covers structure
+  (spine table, parts by kind then by item, "what it leaves" closer), visual hierarchy, the one table style,
+  color rules, plain-language copy, and the full-screen pan/zoom diagram carousel he asks for every time. Ships
+  `template/page.html` and `template/proposal.html` to copy. Use whenever you are about to build, restyle, or
   "10x" a Claude artifact or explainer page for Byron, when he says "make a Claude artifact", "put this in an
-  artifact", "explainer page", "my preferred artifact styles", or shares a claude.ai/artifact link to rework,
+  artifact", "explainer page", "one pager", "proposal for the team", "my preferred artifact styles", or shares a claude.ai/artifact link to rework,
   even when he doesn't name this skill.
 ---
 
@@ -22,7 +23,8 @@ Byron reads these pages to understand a large change or a pile of evidence fast,
 3. Read `byron-ui-taste` before changing the look, and run the anti-slop pass from `write-byron-voice` on all text before the first publish (see Copy).
 4. Earlier pages are indexed in the local file `~/.agents/private/claude-artifacts.md`, when it exists. Read the closest one with the Artifact tool's `read` (pass `path: "index.html"` to save the full page) before building a page of the same kind.
 5. A page people write to (a picker of mock-ups, a proposals board) keeps their picks in the page's shared collection, not in browser storage, and Claude reads them back from there. Load `artifact-capabilities` for it. The rest of this skill still governs the look.
-6. When the page's shape is a real choice (one big change versus many items, reviewer versus user audience), run `consider-contrast` inline for the structure, then continue.
+6. **A proposal one-pager** (an epic, refactor or initiative pitched to teammates before it starts) starts from [template/proposal.html](template/proposal.html) and follows [references/proposal-one-pager.md](references/proposal-one-pager.md): big picture, a strict section order, no interactivity beyond the stop-after control, each number once, about 650 words.
+7. When the page's shape is a real choice (one big change versus many items, reviewer versus user audience), run `consider-contrast` inline for the structure, then continue.
 
 ## Structure
 
@@ -63,7 +65,7 @@ When the diagrams already draw the code (colored ranges, annotations, before and
 
 **Every image says what kind it is.** Mockups drawn in the product's own styles look like the real thing, so a reader can't tell them apart from screenshots (Byron's main note on one set of pages). Each `button.pic` carries `data-kind`: `mockup` (drawn to show a direction, not running code), `built` (a screenshot of the running thing), `diagram` or `chart`. The template draws them differently. A mockup has an amber tag with a pencil, a dashed amber frame and a faint hatch. A built screenshot has a dark tag with a camera and a solid frame. The viewer's title starts with the kind, and a mockup keeps its tag and a dashed outline while it is zoomed. Put the two-tag key under the facts row. Start each caption with the kind (`Mockup K · side panel`, `Built · Settings tab`), and end a built caption with where and when it was taken (`sample data, Nov 26`). Screenshots taken from outside the task folder are named in the footer. A mockup beside the screen it led to is a `.pair` headed MOCKUP and BUILT.
 
-Inline, diagrams are `button.pic` thumbnails on a light `--figure-bg` panel (kept light in dark mode), in a grid of about 340px columns; one wide figure per page at most, capped near 90% of the viewport height. Each caption starts with a bold name and then says what the drawing found. **Pair every before/after drawing.** When two drawings show the same structure before and after (or today and intended, today and proposed), put them side by side in one `.pair` block: a header row with BEFORE at top left, the shared name in the middle and AFTER at top right, the two figures under it, stacking on a phone, where each thumbnail carries its own corner tag instead. A drawing that shows only the before or only the after, or both in one drawing, gets a `.corner` tag (Before, After, Before and after) in its top-right corner and says so in its title, and points to its partner when there is one. The template has the CSS. Render draftably diagrams with `draftably inspect <file.draft> --svg > site/d/<name>.svg` and publish them through the Artifact tool's `files` with `root` set to `site/`.
+Inline, diagrams are `button.pic` thumbnails on a light `--figure-bg` panel (kept light in dark mode), in a grid of about 340px columns; one wide figure per page at most, capped near 90% of the viewport height. Each caption starts with a bold name and then says what the drawing found. **Pair every before/after drawing.** When two drawings show the same structure before and after (or today and intended, today and proposed), put them side by side in one `.pair` block: a header row with BEFORE at top left, the shared name in the middle and AFTER at top right, the two figures under it, stacking on a phone, where each thumbnail carries its own corner tag instead. Frame them strictly: a before drawing is `button.pic.before` with a red frame and a `.corner.c-before` tag, an after drawing is `button.pic.after` with a blue frame and a `.corner.c-after` tag, and those tags stay visible inside pairs. A drawing that shows only the before or only the after, or both in one drawing, gets a `.corner` tag (Before, After, Before and after) in its top-right corner and says so in its title, and points to its partner when there is one. The template has the CSS. Render draftably diagrams with `draftably inspect <file.draft> --svg > site/d/<name>.svg` and publish them through the Artifact tool's `files` with `root` set to `site/`.
 
 ## Look
 

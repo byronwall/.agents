@@ -72,3 +72,15 @@ Agent-side lessons from the same session:
 ## Agent retro on the handoff pages (November 30, 2026)
 
 From the November 30 agent retro, not a direct correction. Three page-builder subagents on November 27 made the same browser mistakes ten times (resizing a blank tab, a placeholder inside `browser_batch`, clicking stale coordinates, refs outside the viewport), and the pages were called verified from local copies while the published versions were never opened. The browser order and the read-back after every publish in "Check before you publish" come from that.
+
+## Proposal one-pager (December 3, 2026)
+
+A teammate-facing proposal for a server lifecycle and configuration epic. Byron first picked from five written presentation options: a hybrid of a decision-memo header, a walkthrough of one action through the code, a milestone ladder, and before and after architecture. He framed it for developers: "we're talking about refactors here, so I think it's okay to actually be a little bit more developer focused." The first build was "pretty good" except for these, which became [proposal-one-pager.md](proposal-one-pager.md) and `template/proposal.html`:
+
+- A scenario picker with tags and a changing table: "I don't know why it's interactive. All of it's just like hideously complicated… Either show a single table if the information's good or don't, but please don't make it interactive. Having interactivity in these things is terrible." The stop-after control over the milestones stayed: "I kind of like that."
+- Before and after needed a stricter visual: "on the before ones we put like a red border on them or something, just so that it's clear that those are before."
+- The asks section: "overly focused on specifics… this is just a proposal. We don't need to talk about all this other stuff."
+- Repeated numbers: a line count in the header that showed up again below was "not super helpful… Just focus on, 'Here's the work to do.' We don't need to put numbers on it all over the place."
+- Wording: "What the function does in order. I don't think we need to say in order." "It's not actually easy for somebody to scan it. It's just too many words. It's overdone still." Run the voice skill over it.
+- Scope: the research can be shared separately, "so the one pager doesn't need to hold all of that." The diagrams were "pretty good."
+- Afterwards: these one-pagers "need to convey the big picture rather than digging into the micro," backed by finer detail so it's clear the work is feasible, with their own guidance to invoke when it fits.
