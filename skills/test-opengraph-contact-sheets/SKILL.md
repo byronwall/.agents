@@ -1,6 +1,6 @@
 ---
 name: test-opengraph-contact-sheets
-description: Render, collect, compare, and visually verify representative OpenGraph or social-card image variants as a labeled contact sheet. Use when creating or changing OG image routes, metadata-image templates, dynamic social previews, `ImageResponse` output, or branded share cards in any web repository, especially when several content types, fallback states, titles, descriptions, or source-image ratios must remain coherent.
+description: "Render, compare and visually verify OpenGraph or social-card image variants as a labeled contact sheet. Use when creating or changing OG image routes, metadata-image templates, dynamic social previews, `ImageResponse` output or branded share cards across content types and fallback states."
 ---
 
 # Test OpenGraph Contact Sheets

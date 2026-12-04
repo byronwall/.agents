@@ -1,6 +1,6 @@
 ---
 name: prepare-chatgpt-pro-repo-prompt
-description: Prepare repository-grounded ChatGPT Pro prompts, or run the full Pro process through submission, collection, integration, and a PR. Use for repository work handed to ChatGPT Pro, Deep Research, or ChatGPT agent — feature design, implementation planning, statistical or algorithmic methods, product strategy, research, or review — including requests to run that handoff autonomously. Do not use for direct Codex work that does not involve a Pro handoff.
+description: "Prepare repository-grounded ChatGPT Pro prompts, or run the full Pro process through submission, collection, integration and a PR. Use for repo work handed to ChatGPT Pro, Deep Research or ChatGPT agent: feature design, planning, methods, strategy, research, review. Not for direct Codex work."
 ---
 
 # ChatGPT Pro Repository Handoff

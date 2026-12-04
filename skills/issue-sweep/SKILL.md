@@ -1,6 +1,6 @@
 ---
 name: issue-sweep
-description: Load every open issue in a repository, group them by the code they touch, resolve the groups in batches of worker sessions, and merge each PR as it passes CI, until all issues are closed and all PRs are merged. Defaults to GitHub issues; follows another tracker (Linear, Jira, a GitHub Project, a doc or list) when Byron names one. Use when Byron says `/issue-sweep`, "check all the issues", "resolve all the issues", "group them and resolve them", "clear the issue backlog", or "merge as you go" for a whole issue list. Not for one issue (just fix it) or for planning-only work (use `ticket-fan-out`).
+description: "Load every open issue in a repo, group them by code touched, resolve groups in batches of worker sessions, and merge each PR as CI passes. Use for `/issue-sweep`, \"resolve all the issues\", \"clear the issue backlog\", \"merge as you go\". Not for one issue or planning-only (`ticket-fan-out`)."
 ---
 
 # Issue Sweep

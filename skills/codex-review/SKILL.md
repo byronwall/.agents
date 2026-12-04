@@ -1,6 +1,6 @@
 ---
 name: codex-review
-description: "Have Codex review a commit from Claude, and fix and re-review until it passes (no in-scope P0/P1), for at most 3 rounds. Use when Byron says to have Codex review, check or tighten work (\"have Codex review this\", \"the gnarly parts\", \"open the PR once the review is clean\"), and by default before opening a PR that changes core logic: analysis, algorithms, merging or projecting data, concurrency, caching, or two code paths that must agree."
+description: "Have Codex review a commit from Claude, then fix and re-review until no in-scope P0/P1 remain (max 3 rounds). Use for \"have Codex review this\", \"the gnarly parts\", \"open the PR once the review is clean\", and before any PR changing core logic (algorithms, merging data, concurrency, caching)."
 ---
 
 # Codex review loop

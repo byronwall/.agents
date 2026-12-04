@@ -1,6 +1,6 @@
 ---
 name: decompose-transcript-jobs
-description: Decompose long transcripts, dictations, voice-memo exports, brainstorming notes, and exploratory conversations into traceable jobs to be done, themes, product scope, decisions, open questions, opportunity backlogs, capability gaps, and implementation-ready planning artifacts. Use when Codex is asked to process a large transcript or memo; capture unique jobs or desired outcomes; group ideas into themes or work streams; separate committed changes from speculative ideas; map transcript goals to an existing product or repository; preserve side ideas without bloating the immediate plan; or turn loosely ordered commentary into a consistent Markdown document set.
+description: "Decompose long transcripts, dictations, voice memos and brainstorming notes into traceable jobs to be done, themes, decisions, open questions, backlogs and planning docs. Use to process a large transcript, group ideas into work streams, or separate committed changes from speculative ideas."
 ---
 
 # Decompose Transcript Jobs

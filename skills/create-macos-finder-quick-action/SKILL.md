@@ -1,6 +1,6 @@
 ---
 name: create-macos-finder-quick-action
-description: Create, install, repair, or explain macOS Finder Quick Actions and Services backed by shell scripts or command-line tools. Use when Codex needs to put an existing alias, shell function, ffmpeg command, formatter, converter, uploader, or other script into Finder's right-click Quick Actions or Services menu as an Automator `.workflow` bundle.
+description: "Create, install, repair or explain macOS Finder Quick Actions and Services backed by shell scripts or CLI tools. Use to put an alias, shell function, ffmpeg command, formatter, converter or uploader into Finder's right-click menu as an Automator `.workflow` bundle."
 ---
 
 # Create macOS Finder Quick Action

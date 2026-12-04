@@ -1,6 +1,6 @@
 ---
 name: daily-orchestrator
-description: Run Byron's day (or night) from one top-level Claude Desktop thread in the planning folder. It reads today's daily plan, checks each item against live GitHub state, offers a numbered menu of next work, does quick steps itself (merges, releases, retirements, previews), starts worker sessions across repos, keeps a ledger of sessions, PRs and standing approvals in the daily plan, and lands in-flight work at sign-off. Use when Byron says `/daily-orchestrator`, "start a daily orchestration thread", "planning thread", "orchestration thread for the night", "help me work through today's stuff", "process the up next items", "what's left?", "now what?", "suggest the next tranche", "merge on green", "I'm signing off, land what you can", or "archive done threads and give me a status report". Not for one multi-part change in one repo (use `queued-orchestrator`), one repo's issue backlog (`issue-sweep`), or Codex (`orchestrate-work`).
+description: "Run Byron's day or night from one top-level Claude Desktop planning thread: read the daily plan, check GitHub state, start workers, land work at sign-off. Use for `/daily-orchestrator`, \"planning thread\", \"what's left?\", \"now what?\", \"merge on green\", \"I'm signing off\". Not for one repo."
 ---
 
 # Daily orchestrator

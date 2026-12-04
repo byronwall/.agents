@@ -1,6 +1,6 @@
 ---
 name: ui-mockups
-description: Build UI mockups as real HTML inside the running app, with the app's own design tokens, components and data, so each mockup looks like a screenshot of the finished feature. Covers a scratch checkout on its own port, throwaway mock code that is never committed, a breadth round of 3 to 5 different directions, a depth round of blends with hard cases, labels that stay unique across rounds, screenshots at every width, a fresh lead that hands each view to parallel Sonnet builders and reviews one contact sheet, recording the reviewer's read and a praised list, a coverage pass against a shaped plan, and keeping the picked mockups as the reference a build is compared to. Use whenever Byron asks for mockups, "mock it up", design directions, "show me some options" for a screen, a panel or a flow, a mockup round, or phases 2 and 3 of `prototype-run`, and before building any UI that has no approved mockup yet, even when he doesn't name this skill.
+description: "Build UI mockups as real HTML inside the running app with its own tokens, components and data, so they look like screenshots of the finished feature. Use for mockups, \"mock it up\", design directions, \"show me some options\", mockup rounds, phases 2-3 of `prototype-run`, or UI with no approved mockup."
 ---
 
 # UI mockups

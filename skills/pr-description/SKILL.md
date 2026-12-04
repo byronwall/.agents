@@ -1,6 +1,6 @@
 ---
 name: pr-description
-description: "Write or fix a pull request description the way Byron reviews them: a plain statement of what changed and what the user sees, proof that it works, and a template for each PR type (feature, fix, dev, docs) plus stack layers. Use before every `gh pr create` and `gh pr edit` that changes a body, after `gh stack submit` writes placeholder bodies, before `gh pr ready`, and whenever Byron asks to write, update, or improve a PR description. Applies to all PRs in all repositories."
+description: "Write or fix a pull request description the way Byron reviews them: what changed, what the user sees, proof, with templates per PR type and stack layers. Use before `gh pr create`, `gh pr edit` that changes a body, `gh pr ready`, after `gh stack submit`, and to write or improve any PR description."
 ---
 
 # PR descriptions

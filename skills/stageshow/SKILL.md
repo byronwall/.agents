@@ -1,6 +1,6 @@
 ---
 name: stageshow
-description: Build faux product UI as a marketing still or an animated cursor demo (hero shots, feature cards, bento grids, product walkthrough animations). Use only when Byron names stageshow or asks for a marketing-style product shot or demo animation. Do not use for UI mockups of a real screen (those start from a screenshot of the current UI) or for redesigning a working app.
+description: "Build faux product UI as a marketing still or animated cursor demo (hero shots, feature cards, bento grids, walkthroughs). Use only when Byron names stageshow or asks for a marketing-style product shot or demo animation. Not for mockups of a real screen or redesigning a working app."
 metadata:
   version: 1.1.1
 ---

@@ -1,6 +1,5 @@
 ---
-description: |
-    Manages stacked PRs and splits multi-part work into reviewable branches with gh-stack. Use for stack creation, viewing, edits, push, submit, sync, rebase, merge, or checkout; when asked to split or isolate work for review; whenever a user mentions a stack, branch layers, dependent PRs, or gh stack; or when a stack is checked out.
+description: "Manages stacked PRs and splits multi-part work into reviewable branches with gh-stack. Use for stack creation, viewing, edits, push, submit, sync, rebase, merge or checkout; when asked to split work for review; or whenever a stack, branch layers, dependent PRs or gh stack come up."
 metadata:
     author: github
     github-path: skills/gh-stack

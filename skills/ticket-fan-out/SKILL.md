@@ -1,6 +1,6 @@
 ---
 name: ticket-fan-out
-description: Move a software initiative from messy source material through Software Design Sleuth artifacts and a repository-grounded implementation plan, create a small epic and ticket dependency graph, and optionally execute ready tickets in safe parallel waves. Use for the full intent-to-tickets workflow, plan fan-out, dependency-aware scheduling, or ticket-driven implementation. Do not use for one isolated issue.
+description: "Take a software initiative from messy source material through Software Design Sleuth artifacts and a plan to an epic and ticket dependency graph, optionally executing ready tickets in parallel waves. Use for intent-to-tickets, plan fan-out or ticket-driven implementation. Not for one issue."
 ---
 
 # Ticket Fan-Out

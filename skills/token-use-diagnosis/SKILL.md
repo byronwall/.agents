@@ -1,6 +1,6 @@
 ---
 name: token-use-diagnosis
-description: Diagnose recent local Codex or agent-thread token use by querying llmly's usage explorer, grouping results by raw tool and session, and explaining token hotspots, tool overhead, and practical process changes. Use when asked why a recent task used many tokens, to review the last hour or day of agent work, or to compare sessions without exposing full prompts or tool results.
+description: "Diagnose recent local Codex or agent-thread token use via llmly's usage explorer, grouping by tool and session to explain hotspots and process changes. Use to ask why a task used many tokens, review the last hour or day of agent work, or compare sessions."
 ---
 
 # Token Use Diagnosis

@@ -1,6 +1,6 @@
 ---
 name: solidstart-2-upgrade
-description: Upgrade a SolidStart 1 app (vinxi, app.config.ts) to SolidStart 2 on Vite 8 and Nitro v3, mainly to cut build time (visual-notes went from 292s to 49s on 2 CPUs). Use when Byron asks to upgrade, port, or migrate a repo to SolidStart 2, "drop vinxi", "move to the new SolidStart", speed up a slow `vinxi build`, or roll the upgrade across his repos. Covers config mapping, vinxi/http replacements, WebSocket routes, server-function id changes, the known build and runtime breakages, Node 24, Docker, and Coolify deploy settings.
+description: "Upgrade a SolidStart 1 app (vinxi) to SolidStart 2 on Vite 8 and Nitro v3, mainly to cut build time. Use to upgrade, port or migrate a repo to SolidStart 2, \"drop vinxi\", speed up a slow `vinxi build`, or roll the upgrade across Byron's repos."
 ---
 
 # SolidStart 2 Upgrade

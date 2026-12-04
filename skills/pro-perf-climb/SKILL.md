@@ -1,6 +1,6 @@
 ---
 name: pro-perf-climb
-description: Point ChatGPT Pro at any repo with a one-line performance goal ("make srcly's cold trace way faster") and let it hill-climb for 60–75 minutes in its own sandbox. Pro decides what to measure, builds its own benchmark and no-change check, profiles, picks the approaches, keeps only measured wins that leave output unchanged, and returns a patch series (harness first), a ledger of every trial including failures, and a long context dossier. Claude then re-measures on the Mac and opens the PRs. Works for speed, memory, bundle size, or any number. Use when Byron says `/pro-perf-climb`, "make X faster with Pro", "have Pro hill-climb <metric>", or "Pro perf run". For usability runs use `pro-usability-loop`; for design questions use `prepare-chatgpt-pro-repo-prompt`.
+description: "Point ChatGPT Pro at a repo with a one-line performance goal and let it hill-climb for 60-75 minutes, returning measured wins as patches; Claude re-measures and opens PRs. Use for `/pro-perf-climb`, \"make X faster with Pro\", \"have Pro hill-climb <metric>\", \"Pro perf run\". Not for usability runs."
 ---
 
 # Pro perf climb

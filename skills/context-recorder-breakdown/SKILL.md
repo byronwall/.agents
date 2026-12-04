@@ -1,6 +1,6 @@
 ---
 name: context-recorder-breakdown
-description: Break down a Context Recorder session (a folder under ~/Movies/ContextRecorder/ with recording.mp4, marks, transcript, browser events and saved MHTML pages) into actionable output — an exhaustive categorized feedback list, fix-now changes plus a future-ideas doc, intent documents, or one tracker issue with annotated images. One command (`recorder.py prep`) builds an evidence pack — a ledger of every sentence and mark with the on-screen dialog text, browser errors and, when telemetry is configured, the spans and errors from that moment, plus the deployed revision, code anchors for what Byron pointed at, and the mark images — and `recorder.py check` proves every comment and mark was covered. Use when Byron gives a ContextRecorder path ("Path = …/ContextRecorder/2026-…", "I recorded a session", "process my voiceover", "usability run", "walkthrough feedback") or a context-recorder-cloud link.
+description: "Break down a Context Recorder session (~/Movies/ContextRecorder/) into a categorized feedback list, fixes plus future ideas, intent docs, or one tracker issue. Use for a ContextRecorder path, \"I recorded a session\", \"process my voiceover\", \"usability run\", \"walkthrough feedback\"."
 ---
 
 # Context Recorder breakdown

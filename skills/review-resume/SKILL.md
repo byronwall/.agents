@@ -1,6 +1,6 @@
 ---
 name: review-resume
-description: Review, critique, restructure, or rewrite a resume from a PDF, DOCX, image, webpage, pasted text, or other source. Use when Codex needs to improve resume content or layout, make a resume more concise and scannable, create a one-page industry resume, assess bullets and skills, identify unsupported or weak claims, elicit missing impact evidence, compare resume variants, edit and verify a resume artifact, or produce a markup artifact that overlays the review on the resume page with highlights, popover notes, and priority tiers.
+description: "Review, critique, restructure or rewrite a resume from a PDF, DOCX, image, webpage or pasted text. Use to tighten content or layout, make a one-page industry resume, assess bullets and weak claims, compare variants, or produce a highlighted markup overlay with priority tiers."
 ---
 
 # Review Resume

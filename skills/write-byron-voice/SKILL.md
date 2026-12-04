@@ -1,6 +1,6 @@
 ---
 name: write-byron-voice
-description: Draft, revise, or review text authored as Byron Wall in his voice. Use when Byron asks for text "in my voice" or when producing prose meant to be published, posted, sent, or attributed to him, including blog posts, project updates, essays, explanations, emails, messages, bios, and captions. Also use when converting his notes or transcripts into prose, removing AI slop or AI-writing tells from a draft (deslop, unslop prose), cleaning up AI-generated text without inheriting its style, or checking a draft for fidelity to his transcript-derived language, reasoning, and technical point of view. Do not use for ordinary assistant replies, neutral documentation, code comments, or text attributed to someone else unless Byron explicitly requests his voice.
+description: "Draft, revise or review text authored as Byron Wall in his voice: blog posts, updates, essays, emails, messages, bios, captions. Use for \"in my voice\", turning his notes or transcripts into prose, deslopping AI-written text, or checking fidelity to his language. Not for ordinary assistant replies."
 ---
 
 # Write in Byron's Voice

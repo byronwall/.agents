@@ -1,6 +1,6 @@
 ---
 name: 100x
-description: The craft pass that follows `10x`. It takes a UI that is already structurally good and gives it pixel-level care, covering every state and edge case. It inspects each region at high zoom, writes a defect ledger, fixes everything it finds, and proves it with matched before/after screenshots. Use when Byron says `/100x` or `$100x`, asks for "one more order of magnitude", "one last 10x", "professional polish and completeness", or says a UI "still feels sloppy" after a redesign. For a target with no UI (a skill, script, CLI, or workflow), applies the same every-state, every-edge-case pass to the task itself.
+description: "Craft pass after `10x`: pixel-level polish of a structurally good UI, every state and edge case, with before/after proof. Use for `/100x`, `$100x`, \"one more order of magnitude\", \"one last 10x\", \"professional polish\", or a UI that \"still feels sloppy\". Also works on non-UI targets."
 argument-hint: "<target: URL, route, component path, or PR> [-- focus areas or constraints]"
 user-invocable: true
 ---

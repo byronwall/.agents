@@ -1,6 +1,6 @@
 ---
 name: analyze-codex-threads
-description: Search and synthesize Codex task/thread history to recover meaning, recurring goals, effectiveness, friction, repeated user steering, common errors, reusable commands or one-off scripts, missing tools, workflow gaps, and practical next steps. Use when the user asks to review, audit, mine, compare, or learn from recent Codex tasks in the current project, named projects, a date range, or across projects; asks what keeps going wrong or what they repeatedly request; wants opportunities for scripts, skills, tooling, documentation, or process improvements; or wants an evidence-based retrospective of agent work.
+description: "Mine Codex thread history for recurring goals, friction, repeated steering, common errors, missing tools and process improvements. Use to review, audit or learn from recent Codex tasks in a project, date range or across projects, or for an evidence-based retrospective of agent work."
 ---
 
 # Analyze Codex Threads

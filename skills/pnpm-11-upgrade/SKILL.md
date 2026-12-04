@@ -1,6 +1,6 @@
 ---
 name: pnpm-11-upgrade
-description: Upgrade JavaScript and TypeScript repositories to pnpm 11 compatibility. Use when a repo is moving to pnpm 11, pnpm reports that package.json#pnpm settings are ignored, patchedDependencies stop applying, ERR_PNPM_IGNORED_BUILDS appears, build-script approvals are needed, Corepack/Docker pins are stale, or a reusable pnpm 11 migration checklist is requested.
+description: "Upgrade JavaScript and TypeScript repos to pnpm 11. Use when moving to pnpm 11, when pnpm ignores package.json#pnpm settings, patchedDependencies stop applying, ERR_PNPM_IGNORED_BUILDS appears, build-script approvals are needed, Corepack or Docker pins are stale, or a pnpm 11 checklist is requested."
 ---
 
 # pnpm 11 Upgrade

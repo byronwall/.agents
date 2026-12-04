@@ -1,6 +1,6 @@
 ---
 name: create-calendar-entry
-description: Create and verify macOS Calendar events for Byron Wall. Use when the user asks to add, schedule, put, or create an event, appointment, meeting, activity, or reminder-like item on a personal or shared calendar, including when event details come from a selected email, screenshot, webpage, or pasted text.
+description: "Create and verify macOS Calendar events for Byron Wall. Use to add, schedule or create an event, appointment, meeting or reminder-like item on a personal or shared calendar, including when details come from an email, screenshot, webpage or pasted text."
 ---
 
 # Create Calendar Entry

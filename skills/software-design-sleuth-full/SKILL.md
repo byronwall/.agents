@@ -1,6 +1,6 @@
 ---
 name: software-design-sleuth
-description: Recover software intent, compare approaches, shape solutions, run rounds of product questions, and create proof-first plans. Track initiative lifecycle and retire explicitly approved initiatives by reconciling code with intent, updating durable repository docs, and removing temporary planning artifacts. Use for transcripts, notes, repositories, planning updates, rounds of questions ("ask me N questions", "questions 5x3", "5 more"), initiative status, and retirement.
+description: "Recover software intent, compare approaches, shape solutions, run rounds of product questions and write proof-first plans; track and retire initiatives. Use for transcripts, notes, repos, planning updates, \"ask me N questions\", \"questions 5x3\", \"5 more\", initiative status and retirement."
 metadata:
   version: "0.8.1"
   compatibility: Designed for Claude Code and portable Agent Skills runtimes with filesystem or repository access. Search, web, issue-tracker, and subagent tools improve results but are optional.

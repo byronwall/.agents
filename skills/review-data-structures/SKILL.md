@@ -1,6 +1,6 @@
 ---
 name: review-data-structures
-description: Review application data structures, fixtures, schemas, TypeScript types, persistence models, API contracts, and UI projections. Use when deciding whether current shapes are clear, durable, database-ready, easy to extend, or burdened by duplicate types and transformations. Produces direct but motivating improvements. Do not use for query-performance tuning or database operations unless data-model design is also in scope.
+description: "Review application data structures, fixtures, schemas, TypeScript types, persistence models, API contracts and UI projections for clarity, durability, extensibility and duplicate types or transformations. Not for query-performance tuning or database operations."
 ---
 
 # Review Data Structures

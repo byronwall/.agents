@@ -1,6 +1,6 @@
 ---
 name: high-quality-application-ui-design
-description: Design or implement polished, space-efficient, general-purpose application UIs for SaaS apps, admin panels, dashboards, builders, editors, settings pages, data tools, workflow tools, and internal applications. Use when the goal is strong visual hierarchy, clear composition, efficient layout, useful interaction states, and low clutter.
+description: "Design or implement polished, space-efficient application UIs: SaaS apps, admin panels, dashboards, builders, editors, settings pages, data and workflow tools. Use for strong visual hierarchy, efficient layout, useful interaction states and low clutter."
 ---
 
 # High Quality Application UI Design

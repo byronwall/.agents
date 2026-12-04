@@ -1,6 +1,6 @@
 ---
 name: propose-fixes
-description: Develop, compare, and recommend among multiple plausible fixes for a problem. Use only when the user explicitly invokes $propose-fixes or asks to use the propose-fixes skill for a bug, architecture issue, UX problem, performance concern, process failure, tooling limitation, or other general-purpose problem where several viable approaches may exist. Inspect supplied context and relevant files, but ask before running diagnostics. Present 3-5 meaningfully distinct options, score them on problem-specific dimensions, recommend one option or a deliberate hybrid, and wait for the user's decision before taking action.
+description: "Develop, compare and recommend among 3-5 distinct fixes for a problem, scored on problem-specific dimensions, then wait for the user's decision. Use only when the user invokes `$propose-fixes` or asks for the propose-fixes skill, for a bug, architecture, UX, performance or process problem."
 ---
 
 # Propose Fixes

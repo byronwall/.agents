@@ -1,6 +1,6 @@
 ---
 name: memory-free
-description: Quickly free memory on Byron's Mac when it is in a jam, such as heavy swap, a red or yellow Memory Pressure graph, beachballs, or "free up memory ASAP". A single script call measures real footprint (resident plus compressed), matches each process to its Claude session, kills what is idle, and prints before/after numbers, a ready kill line and a NEXT verdict. Use when Byron says `/memory-free`, "free up memory", "my Mac is swapping", "memory pressure is red", or pastes an Activity Monitor memory screenshot.
+description: "Quickly free memory on Byron's Mac: measure real footprint per process, match to Claude sessions, kill idle ones, print before/after. Use for `/memory-free`, \"free up memory\", \"my Mac is swapping\", \"memory pressure is red\", beachballs, or a pasted Activity Monitor memory screenshot."
 argument-hint: "[report] [aggressive] [keep-docker] [-- notes]"
 user-invocable: true
 ---

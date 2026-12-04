@@ -1,6 +1,6 @@
 ---
 name: prototype-run
-description: Byron's end-to-end playbook for UI prototypes, one feature or a "wave" of several at once, in any app. Covers intent questions, mockups built in the running app, shaping, a fixture that lets the prototype shine, an unattended build with evals (including how long the user waits), 10x and 100x passes, an optional break-it second pass, an explainer artifact and review handoff, a feedback round that improves both the prototype and this skill, and splitting the result into real PRs. Use when Byron says "prototype", "run a prototype", "prototype run", "Wave N" or "Wave N prototypes", "mock it up and build it", or hands over pitches or seeds to turn into working prototypes, even when he doesn't name this skill.
+description: "Byron's end-to-end playbook for UI prototypes, one feature or a \"wave\" of several, in any app: mockups, shaping, unattended build with evals, 10x/100x passes, review handoff, real PRs. Use for \"prototype\", \"run a prototype\", \"Wave N prototypes\", \"mock it up and build it\", even unnamed."
 ---
 
 # Prototype run

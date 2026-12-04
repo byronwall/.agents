@@ -1,6 +1,6 @@
 ---
 name: byron-ui-taste
-description: Byron Wall's UI and diagram preferences, led by ten hard rules (no layout shift from any interaction, dense by default, summary first with detail one hover away, true counts, state and order readable at a glance, one look per entity, keep my place, control states, 100ms clicks, clean type), then detail on borders, links, truncation, hierarchy, detail panes and sticky headers, section links, speed, page transitions, interaction, control states and design tokens, and diagram layout. Use before designing, restyling, "punching up", or reviewing any interface or technical diagram for Byron (planning viewers, data apps, dialogs, dashboards), and compose it with `impeccable`, `high-quality-application-ui-design`, and `emil-design-eng`. `10x` and `100x` audit against its hard rules. These are corrections Byron has given repeatedly; apply them by default instead of waiting for him to ask again.
+description: "Byron Wall's UI and diagram preferences: ten hard rules (no layout shift, dense, summary first, true counts, one look per entity, 100ms clicks, clean type) plus detail. Use before designing, restyling, \"punching up\" or reviewing any interface or diagram for Byron; `10x`/`100x` audit against it."
 ---
 
 # Byron UI Taste

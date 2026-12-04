@@ -1,6 +1,6 @@
 ---
 name: orchestrate-work
-description: Coordinate substantial work from one persistent orchestrator with narrowly scoped best-fit collaboration subagents (Luna or Terra). Use when Byron says `$orchestrate-work`, asks Codex to be an orchestrator, requests parallel implementation or investigation, asks to split coding from verification, or wants a coordinated feedback loop. Create a dedicated Codex task only for a new orchestrator, an explicit request for a separate task, or a wholly new scope that needs independent ownership and history.
+description: "Coordinate substantial work from one persistent Codex orchestrator with scoped collaboration subagents (Luna or Terra). Use for `$orchestrate-work`, \"be an orchestrator\", parallel implementation or investigation, splitting coding from verification. Create a new Codex task only when asked."
 ---
 
 # Orchestrate Work

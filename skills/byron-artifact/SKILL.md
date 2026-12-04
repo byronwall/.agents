@@ -1,15 +1,6 @@
 ---
 name: byron-artifact
-description: >-
-  Byron's house style and starting template for Claude artifacts (claude.ai pages published with the Artifact
-  tool) that explain a large body of evidence: a PR stack, an investigation, a migration, a review, a system
-  before and after, or a proposal one-pager that pitches an epic or refactor to teammates. Covers structure
-  (spine table, parts by kind then by item, "what it leaves" closer), visual hierarchy, the one table style,
-  color rules, plain-language copy, and the full-screen pan/zoom diagram carousel he asks for every time. Ships
-  `template/page.html` and `template/proposal.html` to copy. Use whenever you are about to build, restyle, or
-  "10x" a Claude artifact or explainer page for Byron, when he says "make a Claude artifact", "put this in an
-  artifact", "explainer page", "one pager", "proposal for the team", "my preferred artifact styles", or shares a claude.ai/artifact link to rework,
-  even when he doesn't name this skill.
+description: "Byron's house style and template for Claude artifacts that explain a large body of evidence (PR stack, investigation, migration, review, proposal one-pager). Use when building or restyling an artifact or explainer page, \"make a Claude artifact\", \"one pager\", or a claude.ai/artifact link to rework."
 ---
 
 # Byron's Claude artifacts

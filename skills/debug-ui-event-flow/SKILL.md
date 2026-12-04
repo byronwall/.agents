@@ -1,6 +1,6 @@
 ---
 name: debug-ui-event-flow
-description: Diagnose and repair browser interaction regressions where pointer, click, drag, focus, selection, URL state, or visual emphasis disagree. Use for click-versus-drag bugs, pointer-capture retargeting, delegated-event ordering, background clicks that swallow target clicks, selection outlines without downstream display changes, stale click suppression, or UI behavior that passes scripted checks but fails through real mouse input.
+description: "Diagnose browser interaction regressions where pointer, click, drag, focus, selection, URL state or visual emphasis disagree. Use for click-versus-drag bugs, pointer-capture retargeting, event-ordering bugs, background clicks swallowing target clicks, or UI that fails only with a real mouse."
 ---
 
 # Debug UI Event Flow

@@ -1,6 +1,6 @@
 ---
 name: webpage-review-and-redesign
-description: Use when the user provides a running URL and asks for a detailed webpage critique, UX/UI review, landing page audit, conversion review, scoring, redesign concepts, or generated mockup improvements. Captures desktop and mobile screenshots with Playwright, extracts page gist and structure, scores key design dimensions, and uses image generation for 3-4 improved mockups.
+description: "Critique a running URL: capture desktop and mobile Playwright screenshots, score design dimensions, and generate 3-4 improved mockups. Use for a detailed webpage critique, UX/UI review, landing page audit, conversion review, scoring or redesign concepts."
 ---
 
 # Webpage Review and Redesign

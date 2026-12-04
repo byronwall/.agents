@@ -1,6 +1,6 @@
 ---
 name: 10x
-description: Make a UI about 10x better in one aggressive pass. Ground in the running app, come up with structural ideas (not just restyling), pick the strongest bundle, implement it end to end, verify in a browser, and leave a handoff for the `100x` craft pass. Use when Byron says `/10x` or `$10x`, or asks to "make this UI 10x better", "punch up the visuals", "make it amazing", or "let it rip" on a screen, page, component, chart, dashboard, viewer, or app. For a target with no UI (a skill, script, CLI, or workflow), applies the same aggressive-leverage pass to the task itself.
+description: "Make a UI about 10x better in one aggressive, structural pass, verified in a browser. Use for `/10x`, `$10x`, \"make this UI 10x better\", \"punch up the visuals\", \"make it amazing\", \"let it rip\" on a screen, page, component, chart, dashboard or app. Also works on non-UI targets."
 argument-hint: "<target: URL, route, component path, PR, or screenshot> [-- goal, user, or constraints]"
 user-invocable: true
 ---

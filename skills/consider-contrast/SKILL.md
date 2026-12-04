@@ -1,6 +1,6 @@
 ---
 name: consider-contrast
-description: Compare multiple viable approaches before an agent makes a meaningful decision. Score the options from 0 to 10 only on dimensions that are specific and relevant to the task domain, then select the best option or design a stronger hybrid. Use when the user invokes `$consider-contrast`, asks to consider and contrast alternatives, wants to avoid tunnel vision, or wants a decision checkpoint inside a larger investigation, plan, design, or implementation task. Keep this as a proportional inline step unless the user asks for a full decision report.
+description: "Compare several viable approaches before a meaningful decision: score options on task-specific dimensions, then pick the best or a stronger hybrid. Use for `$consider-contrast`, \"consider and contrast alternatives\", avoiding tunnel vision, or a decision checkpoint in larger work."
 ---
 
 # Consider and Contrast

@@ -1,6 +1,6 @@
 ---
 name: codex-visual-assets
-description: Outsource raster visual assets to Codex and its built-in `imagegen` skill instead of drawing them by hand. Claude acts as art director (brief, style block, review, integration); `codex exec` does the generating. Use whenever a task needs static visuals such as hero or spot illustrations, empty-state art, textures, backgrounds, app/brand icon explorations, logo directions, icon-set grids, UI or product mockups, OG/social art, or reference comps for a redesign. Also the first step for new SVG icons and logos: generate raster mockups, pick one, then author the SVG against that reference. Not for charts, diagrams, or UI that should be built directly in HTML/CSS/SVG, and not for extending an existing SVG icon set that already has a clear style.
+description: "Outsource raster visual assets to Codex `imagegen`, Claude as art director. Use for hero or spot illustrations, empty-state art, textures, backgrounds, icon or logo explorations, mockups, OG/social art, redesign comps, and raster mockups before new SVG icons. Not for charts or diagrams."
 ---
 
 # Codex visual assets

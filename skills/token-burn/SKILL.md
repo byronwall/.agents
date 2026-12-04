@@ -1,6 +1,6 @@
 ---
 name: token-burn
-description: Find work that is worth spare usage on the strongest frontier model (today Claude Fable) before the weekly limit resets. Survey Byron's active repos and planning tasks, keep only ideas where the frontier model changes the result and an existing machine check proves it, verify the top picks against origin/main, and write a ranked list with IDs, baselines, pre-flight questions, and a run prompt to a planning task. Use when Byron says `/token-burn`, "I have spare usage", "burn tokens", "what should Fable work on", "use up the weekly limit", "big project for the best model", or asks for ambitious unattended work across his repos. Not for running a picked idea (that is `queued-orchestrator`) or for one small task.
+description: "Find work worth spare usage on the strongest frontier model before the weekly limit resets: survey repos and tasks, verify top picks, write a ranked list with a run prompt. Use for `/token-burn`, \"I have spare usage\", \"burn tokens\", \"what should Fable work on\". Not for running a pick."
 ---
 
 # Token Burn

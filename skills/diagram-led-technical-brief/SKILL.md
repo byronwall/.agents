@@ -1,6 +1,6 @@
 ---
 name: diagram-led-technical-brief
-description: Create, review, and revise concise standalone Graphviz technical diagrams and diagram-led briefs from loose notes, transcripts, architecture discussions, implementation findings, or existing visuals. Use for system boundaries, dependencies, lifecycles, architecture, before-and-after comparisons, implementer handoffs, and technical graphics that need embedded titles, subtitles, legends, clear reading paths, or polished DOT/PNG output.
+description: "Create, review and revise concise Graphviz technical diagrams and diagram-led briefs from notes, transcripts or findings. Use for system boundaries, dependencies, lifecycles, before-and-after comparisons, implementer handoffs, and polished DOT/PNG graphics with titles and legends."
 ---
 
 # Diagram-Led Technical Brief

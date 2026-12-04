@@ -1,15 +1,6 @@
 ---
 name: break-it
-description: >-
-  Try to break a change on purpose, judge which breakages matter with a Swiss-cheese read, reproduce the ones
-  worth it, and write up what held and what broke. Maps the boundary (inputs, outputs, implicit assumptions about
-  order, concurrency, restarts, a second user or tab), lists fault-injection points and how each failure would be
-  observed, triages candidates into test / accept the risk / skip, starts the system and uses it once normally on head
-  and base, tests the top ones at their real entry point with kept evidence, checks base to tell new from
-  pre-existing, ends with an owned fix list, and draws Draftably diagrams in one fixed style. Use for
-  "break it", "try to break this", "break-it pass", step 3 of Byron's review gate, "my normal process of trying to
-  break it", adversarial testing, edge-case or failure-mode hunting on a PR, branch or feature, or "what could go
-  wrong with this", even when the user doesn't say "break-it".
+description: "Try to break a change on purpose, judge which breakages matter, reproduce the worthwhile ones and write up what held and broke. Use for \"break it\", \"try to break this\", \"break-it pass\", step 3 of Byron's review gate, adversarial testing of a PR or feature, \"what could go wrong\", even unnamed."
 ---
 
 # Break it

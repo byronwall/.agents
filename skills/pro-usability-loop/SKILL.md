@@ -1,6 +1,6 @@
 ---
 name: pro-usability-loop
-description: Point ChatGPT Pro at a repository, project, or one feature for a 60–75 minute hands-on usability and evaluation run. Pro builds and runs the app in its own sandbox (no Chrome, no connectors), drives it in a browser, tries to make it give a wrong answer, checks claims against source and Git, and returns a long, dense context dossier, a verdict, a reusable case ledger, a replayable evidence ZIP, and one next PR with a falsifying acceptance test. Also runs the retest loop in the same chat after fixes land. Use when Byron says `/pro-usability-loop`, "run Pro on the UX of X", "Pro usability study", "Pro eval loop", "have Pro test feature Y", "retest with Pro", or "another Pro pass". For design, methods, strategy, or code-review handoffs with no hands-on run, use `prepare-chatgpt-pro-repo-prompt`.
+description: "Run ChatGPT Pro on a repo or feature for a 60-75 minute hands-on usability and evaluation run, returning a dossier, verdict, case ledger and next PR; also runs retests. Use for `/pro-usability-loop`, \"Pro usability study\", \"have Pro test feature Y\", \"retest with Pro\", \"another Pro pass\"."
 ---
 
 # Pro usability loop

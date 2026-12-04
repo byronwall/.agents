@@ -1,6 +1,6 @@
 ---
 name: website-experience-audit
-description: Audit a running website through realistic browser use, with special depth for information architecture, explanatory content, diagrams, interactive examples, accessibility, responsive behavior, and visual quality. Use when Codex must inspect a URL and produce an evidence-based usability report and prioritized improvement backlog. Do not use for a source-only code review or when the main request is to implement a redesign.
+description: "Audit a running website through realistic browser use: information architecture, content, diagrams, interactive examples, accessibility, responsive behavior, visual quality. Use to inspect a URL and produce a usability report and prioritized backlog. Not for source-only review or redesign."
 ---
 
 # Website Experience Audit

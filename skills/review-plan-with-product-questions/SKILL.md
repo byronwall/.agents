@@ -1,6 +1,6 @@
 ---
 name: review-plan-with-product-questions
-description: Review technical, architectural, migration, implementation, or refactoring plans by first asking product-level questions that resolve technical choices, then identifying the weakest, least-clear, and most failure-prone parts. Use when a user wants plan feedback grounded in product priorities rather than architecture preferences, asks what an implementation is most likely to get wrong, or wants product questions that guide engineering decisions.
+description: "Review technical, architectural, migration or refactoring plans by first asking product-level questions that resolve technical choices, then finding the weakest, least-clear, most failure-prone parts. Use for plan feedback grounded in product priorities, or \"what is this most likely to get wrong\"."
 ---
 
 # Review Plans Through Product Priorities

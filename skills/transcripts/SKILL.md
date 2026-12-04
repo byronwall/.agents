@@ -1,6 +1,6 @@
 ---
 name: transcripts
-description: Single entry point for Byron's voice-memo transcript archive (v2ctx, `~/.v2c-voice-memos`). Ingests new Apple Voice Memos with local speech-to-text, runs the LLM summaries, starts the voice-to-context review viewer, refreshes the hub indexes, and searches, reviews, or synthesizes what he said. Use when Byron says `/transcripts` or `$transcripts`, "refresh transcripts", "load new transcripts", "process my voice memos", "run speech to text", "run the transcript LLM processing", "open/start the voice memo viewer", "review the transcripts about...", "what did I say about...", asks whether a topic or project appears in his transcripts, or wants themes, decisions, requirements, opportunities, or changes of thinking recovered from voice memos.
+description: "Byron's voice-memo transcript archive (v2ctx): ingest new Voice Memos, run summaries, start the review viewer, search and synthesize. Use for `/transcripts`, `$transcripts`, \"refresh transcripts\", \"process my voice memos\", \"what did I say about...\", or whether a topic appears in his transcripts."
 ---
 
 # Transcripts

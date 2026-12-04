@@ -1,6 +1,6 @@
 ---
 name: project-landing-page
-description: Build a landing page for one of Byron's programming projects, in the project's own repo, deployed to GitHub Pages by a GitHub Actions workflow, with the repo's website URL set to the new Pages address. Chooses the page type, sections and content from the project itself, and holds the first build to the bar the earlier `/10x` and `/100x` passes reached (Context Recorder, Planboard, Srcly, Visual Notes), so Byron does not have to steer it. Use when Byron says `/project-landing-page`, "give X its own landing page / home page / site", "a GitHub Pages site for X", "like the Draftably / explorEDA / Srcly sites", or asks which projects still need a landing page. Public repos only.
+description: "Build a landing page for one of Byron's projects in its own repo, deployed to GitHub Pages by Actions, at the `/10x` and `/100x` bar. Use for `/project-landing-page`, \"give X its own landing page\", \"a GitHub Pages site for X\", or which projects still need one. Public repos only."
 argument-hint: "<repo path or name> [-- audience, focus, or constraints]"
 user-invocable: true
 ---

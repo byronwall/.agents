@@ -1,6 +1,6 @@
 ---
 name: draftably
-description: Create, edit, check and render draftably `.draft` diagram files — a readable text DSL for architecture, flow, pipeline, event and container diagrams with automatic layout — and embed them in web apps. Use when the user asks for a diagram, an architecture or system drawing, a flowchart, mentions a `.draft` file or draftably, or wants interactive diagrams or a diagram editor in React, Solid, Vue, Svelte or plain HTML.
+description: "Create, edit, check and render draftably `.draft` diagram files (a text DSL for architecture, flow, pipeline and event diagrams) and embed them in web apps. Use when asked for a diagram, architecture drawing or flowchart, a `.draft` file, draftably, or an interactive diagram editor."
 ---
 
 # draftably diagrams

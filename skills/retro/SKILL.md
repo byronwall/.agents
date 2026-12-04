@@ -1,6 +1,6 @@
 ---
 name: retro
-description: "Conduct a retrospective on recent coding sessions in the current project and suggest improvements to the agent's environment. `/retro ledger` checks only what other repos' retros learned against this repo. Use when Byron says `/retro`, `$retro`, asks for a retro or retrospective, or asks whether the retro log has relevant items for this repo."
+description: "Conduct a retrospective on recent coding sessions in the current project and suggest improvements to the agent's environment; `/retro ledger` checks other repos' retro lessons against this repo. Use for `/retro`, `$retro`, \"a retro or retrospective\", or whether the retro log has items for this repo."
 disable-model-invocation: true
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: state-sheet
-description: Audit and fix the interaction states of every control in a running web app, in place, without Storybook or any added tooling. A read-only Playwright script finds each kind of control on real pages, captures it at rest, on hover, with keyboard focus, and pressed, and lays the results out as a contact sheet. It flags states that look the same as rest and lists the computed-style changes. Then you define a token set and one state model, apply it in the app's own stylesheet, and prove the change with a before/after sheet. Use when Byron says `/state-sheet`, asks to audit or "make amazing" the hover, press, or focus states, wants every button and interactive element to follow design tokens, or asks for a contact sheet of component states.
+description: "Audit and fix interaction states (rest, hover, focus, pressed) of every control in a running web app via a Playwright contact sheet, then apply design tokens with before/after proof. Use for `/state-sheet`, auditing hover/press/focus states, or a contact sheet of component states."
 ---
 
 # State sheet

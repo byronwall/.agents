@@ -1,6 +1,6 @@
 ---
 name: queued-orchestrator
-description: Run multi-part work from one Claude Desktop session that acts as orchestrator. It splits the work into parallel worker sessions, each in its own worktree and branch, queues dependent layers until their parents land, forwards scope changes to running workers, and assembles every branch into one linear gh-stack PR stack. Use when Byron says `/queued-orchestrator`, asks Claude to "be the orchestrator", "use worker threads/sessions", "spawn workers", "run in parallel", "crank on them in parallel", "throw up PRs", "queue it after X", or "stack PRs as you go" for work with several separable pieces. Not for Codex (use `orchestrate-work`) or for a single small change.
+description: "Run multi-part work from one Claude Desktop orchestrator session: parallel worker sessions in worktrees, queued dependent layers, one gh-stack PR stack. Use for `/queued-orchestrator`, \"be the orchestrator\", \"spawn workers\", \"run in parallel\", \"throw up PRs\", \"stack PRs as you go\". Not for Codex."
 ---
 
 # Queued Orchestrator
