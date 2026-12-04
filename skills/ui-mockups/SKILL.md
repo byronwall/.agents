@@ -1,6 +1,6 @@
 ---
 name: ui-mockups
-description: Build UI mockups as real HTML inside the running app, with the app's own design tokens, components and data, so each mockup looks like a screenshot of the finished feature. Covers a scratch checkout on its own port, throwaway mock code that is never committed, a breadth round of 3 to 5 different directions, a depth round of blends with hard cases, labels that stay unique across rounds, screenshots at every width, recording the reviewer's read and a praised list, a coverage pass against a shaped plan, and keeping the picked mockups as the reference a build is compared to. Use whenever Byron asks for mockups, "mock it up", design directions, "show me some options" for a screen, a panel or a flow, a mockup round, or phases 2 and 3 of `prototype-run`, and before building any UI that has no approved mockup yet, even when he doesn't name this skill.
+description: Build UI mockups as real HTML inside the running app, with the app's own design tokens, components and data, so each mockup looks like a screenshot of the finished feature. Covers a scratch checkout on its own port, throwaway mock code that is never committed, a breadth round of 3 to 5 different directions, a depth round of blends with hard cases, labels that stay unique across rounds, screenshots at every width, a fresh lead that hands each view to parallel Sonnet builders and reviews one contact sheet, recording the reviewer's read and a praised list, a coverage pass against a shaped plan, and keeping the picked mockups as the reference a build is compared to. Use whenever Byron asks for mockups, "mock it up", design directions, "show me some options" for a screen, a panel or a flow, a mockup round, or phases 2 and 3 of `prototype-run`, and before building any UI that has no approved mockup yet, even when he doesn't name this skill.
 ---
 
 # UI mockups
@@ -19,6 +19,19 @@ This skill is app-agnostic. Take the app's facts (how to start it, its ports, it
 - Know the intent: a brief, a pitch, or the reviewer's answers to questions. A mockup round with no intent produces pretty guesses.
 - Pick the folder where the mockups land: the task folder in a planning workspace (`<task>/mockups/`), or `docs/mockups/<topic>/` in the repository when there is nothing else. Screenshots never go in the app's source tree.
 - `codex-visual-assets` and other image tools are for raster art. Do not use them for these mockups.
+
+## Who builds what: one lead, parallel builders
+
+A round costs tokens mostly through calls on a long context, not through the code written. In TASK-0110 one Opus thread built two rounds: 3.35M input-token units in 36 minutes, 66% of it cache reads of a 166k–369k context. Round 1 alone took 52 calls at an average of 247k. Split the work so the long, careful context stays small:
+
+1. **Fresh lead.** Start the mockup work in its own session, or after a clear. Give it the task ID and the intent, not the history of the search that came before.
+2. **The lead keeps the judgment.** It reads the real page (step 2), probes the data, mounts the switch (step 3), and writes the kit once: shared components, `mockdata.json`, a `shoot.sh <label> [width]` script, and a README in the mock folder with the port, flag and screenshot command. Round 2 reuses the kit.
+3. **One spec per view, about 15 lines:** the jobs it supports, the layout at the main width, which data fields it shows, and one hard case.
+4. **Builders in parallel.** Start one Sonnet subagent per view, all in one message. Each edits only its own file (the lead pre-creates a stub per label in the switch), runs the type check and `shoot.sh`, looks at its own screenshot at half scale, fixes it, and returns the path, what did not fit, and what it changed from the spec. Builders do not edit the kit.
+5. **Review a contact sheet.** The lead joins the screenshots into one image (`magick montage r1-*.png -geometry 1600x1000+8+8 -tile 2x r1-sheet.png`) and reads it once at about 1600px wide. Zoom with a crop only where detail matters. Send fixes back to the same builder with `SendMessage`.
+6. **Full-size images go to the reviewer, not into the lead's context.** Send them with `SendUserFile` and link them in the task. Read a screenshot once, at the smallest scale that answers the question, and never re-read it.
+
+For a single quick mockup (below), skip the builders; the lead does it directly.
 
 ## 1. A scratch checkout on its own port
 
@@ -111,6 +124,7 @@ When work already under way needs one surface that no mockup shows (a feedback r
 | Artifact | Path |
 | --- | --- |
 | Mock code | `src/mock-<topic>/` in the scratch checkout only |
+| Mock kit (shared components, data, `shoot.sh`, README) | `src/mock-<topic>/` in the scratch checkout only |
 | Screenshots | `<mockups folder>/r<round>-<letter>-<name>[-<width>].png` |
 | Rounds, feedback, praised list, picked mockups, coverage | Sections of the task or the mockups README |
 | Flow diagram | Beside the task's other diagrams, embedded in the round 2 section |
