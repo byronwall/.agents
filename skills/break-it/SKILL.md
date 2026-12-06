@@ -50,7 +50,7 @@ python3 ~/.agents/skills/break-it/scripts/cheese.py triage <run>/ledger.json
 For each candidate:
 
 - **List the holes:** the conditions that must all be true, one per defense layer (deployment shape, client behavior, timing, a check in the code, a user action). Merge two holes that always come together; that is one slice, and counting it twice makes a candidate look safer than it is.
-- **Band each hole** on the ladder: `always`, `routine`, `occasional`, `rare`, `contrived`. Judge each *given the holes before it*. A one-line reason is required for every `rare` and `contrived`, naming the person and the setup; "rare" without a person is how niche cases sneak in and real ones sneak out. A `rare` reason starts with **odd action** (a real user does it now and then and won't understand what happened) or **unlikely timing** (a race or a coincidence); the script scores an odd-action hole one band closer to harm.
+- **Band each hole** on the ladder: `always`, `routine`, `occasional`, `rare`, `contrived`. Judge each *given the holes before it*. For a tool that reads code or data (an analyzer, parser or importer), band an input shape by how often it occurs in real inputs: count it with `rg` over the repos the tool runs on and put the count in `why`. Zero real occurrences is `contrived`. A one-line reason is required for every `rare` and `contrived`, naming the person and the setup; "rare" without a person is how niche cases sneak in and real ones sneak out. A `rare` reason starts with **odd action** (a real user does it now and then and won't understand what happened) or **unlikely timing** (a race or a coincidence); the script scores an odd-action hole one band closer to harm.
 - **Name the harm** on the ladder: `cosmetic`, `recoverable`, `stuck`, `wrong` (silently wrong result or saved state), `exposure`, `loss`. Silent beats loud: a wrong number nobody notices is worse than a crash. Judge `exposure` by what is exposed and to whom: a privileged API or user data is exposure; a dev-only tool's test fixtures readable from another local page is usually `cosmetic` or `recoverable`.
 - **Name who hits it:** a real role and workflow ("an editor who imports a file twice", "a developer who fronts the server with nginx").
 - **Say what they see, in their words:** `user_sees` is what that person sees on screen or in their output when it breaks ("the page shows only 'Failed to load'", "the total reads 3 instead of 40"). Write hole conditions as situations they would recognize ("the click lands on the menu's padding") and keep code references (`file.tsx:63`) in `note`. `observe` stays the tester's check.
@@ -141,6 +141,14 @@ Report findings; don't fix the change unless asked. A break-it pass that silentl
 - **An attacker with no attack path.** Security candidates still need holes: who can reach the input, from where.
 - **Reading ahead.** Commits pushed after the pinned head change the target and give away answers; read them only to check a break you already found.
 - **Scope drift into review.** Style, naming and comments belong to the code review, not this pass.
+
+## As the review of a change
+
+`break-it` is the basis of every core-logic review (`~/.agents/AGENTS.md`, "Reviewing a change"). There:
+
+- **Codex is a second finder.** After step 1, start the `codex-review` skill's round 1. Its candidates join this ledger as `X` rows, bucketed by the same rule. Check their bands in step 2 like your own.
+- **Only the fix list blocks the merge.** Note-bucket, untested and `broke-below` rows go in the PR body as open findings. Do not fix a candidate you did not reproduce.
+- **Freeze the ledger after step 6.** Once the fix list is fixed, later rounds look only at the fix commits (`codex-review` rounds 2 and 3). Do not run a fresh pass over the whole change to look for more.
 
 ## Inside Byron's review gate
 

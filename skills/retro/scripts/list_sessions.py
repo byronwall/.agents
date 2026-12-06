@@ -695,9 +695,15 @@ def review_run(path):
         return None
     final = final or ""
     try:
-        fs = json.loads(final)["findings"]
-        ok = not any(f["in_scope"] and f["severity"] in ("P0", "P1") for f in fs)
-        sev = " ".join(f"{s}:{sum(f['severity'] == s and f['in_scope'] for f in fs)}" for s in ("P0", "P1", "P2", "P3"))
+        ans = json.loads(final)
+        if "candidates" in ans:  # break-it candidate format: Codex finds, it no longer passes or fails a change
+            cs = [c for c in ans["candidates"] if c["in_scope"]]
+            ok = not cs
+            sev = " ".join(f"{h}:{n}" for h, n in Counter(c["harm"] for c in cs).most_common()) or "none"
+        else:
+            fs = ans["findings"]
+            ok = not any(f["in_scope"] and f["severity"] in ("P0", "P1") for f in fs)
+            sev = " ".join(f"{s}:{sum(f['severity'] == s and f['in_scope'] for f in fs)}" for s in ("P0", "P1", "P2", "P3"))
     except (ValueError, KeyError, TypeError):
         ok = final.strip().rstrip(".") == "CLEAN"
         sev = "untyped"

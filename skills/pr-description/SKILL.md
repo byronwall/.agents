@@ -175,6 +175,7 @@ A daily sweep files this section as GitHub issues after the PR merges. Use one b
 ```
 
 - The fields are severity, `diff` (new in this PR) or `base` (already on main), `file:line`, what goes wrong, then the state with a reason.
+- Take severity from the break-it ledger row, as `codex_review.py` does: P0 for `loss` or `exposure`, P1 for `wrong` or `stuck`, P2 for `recoverable` or any note-bucket row, P3 for `cosmetic` or any skip-bucket row. Name the row's ID (`X3`, `C2`) in the reason.
 - The state is `Open`, `Declined`, or `Pre-existing`.
 - Do not list a fixed finding here.
 

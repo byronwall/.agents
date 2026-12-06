@@ -73,11 +73,14 @@ Name every thread so Byron can read its state and topic in the sidebar. Use this
 - In Claude Desktop, use `mcp__ccd_session_mgmt__set_session_title`. In Codex, use the thread rename tool.
 - For Codex orchestrator families, put these emojis after the family prefix: `⭐ 🧭 00 · 🔨✨ Planner rewrite`.
 
-## Running Codex from Claude
+## Reviewing a change
 
-- Use the `codex-review` skill (`~/.agents/skills/codex-review/`) for every Codex review. Its script pins the commit and the model (`gpt-6.2-sol`), closes stdin, and prints a severity table.
-- Before you open a PR that changes core logic (analysis, algorithms, merging or projecting data, concurrency, caching, or two code paths that must agree), run that review on each layer until a round passes (no in-scope P0 or P1), for at most 3 rounds. Then open the PR. If round 3 still has an in-scope P0 (exit 4), do not open the PR: stop and ask Byron for review. In the PR body, say which rounds ran, and list open and declined findings with a reason for each.
-- Before you write core-logic code, or brief a worker to, run `codex_review.py --repo "$PWD" --hazards` and use what it prints. When a review loop ends, run `--close <slug>` and add the checks, tests and standards it lists.
+- Review a PR that changes core logic (analysis, algorithms, merging or projecting data, concurrency, caching, or two code paths that must agree) with a `break-it` pass. Use the `codex-review` skill to add Codex as a second finder in that pass.
+- Block a merge only on a real break: one on break-it's fix list, reproduced at the real entry point, new in this change, and worse than cosmetic. A finding that only could fail, or fails only on an input that real use does not produce, is an open finding. List it in the PR body, and do not fix it in this PR.
+- Read the whole change once. After the fixes, later rounds read only the fix commits, for at most 3 rounds in all. Do not start another round to look for more findings.
+- If round 3 still breaks with harm `wrong`, `exposure` or `loss` (exit 4), do not open the PR: stop and ask Byron for review.
+- In the PR body, link the break-it report, list the fix list and what closed each row, and list open findings with their holes.
+- Before you write core-logic code, or brief a worker to, run `codex_review.py --repo "$PWD" --hazards` and use what it prints. When a review ends, run `--close <slug>` and add the checks, tests and standards it lists.
 - For any other `codex exec`, close stdin (`< /dev/null`). Without it, Codex waits forever.
 - If Codex fails with `model_not_found` or "Model metadata … not found", the CLI is too old: run `brew upgrade --cask codex`. Do not switch to another model to get around it.
 
@@ -116,7 +119,7 @@ Pick the best-fit model for each subagent, worker session, or dedicated task. Do
 - Ordinary feature and fix work with a clear brief, and browser verification.
   - Claude: Sonnet 5.5.
   - Codex: GPT-6.1 Terra (`gpt-6.1-terra`) at High reasoning.
-- Judgment-heavy work: architecture or design choices, core logic (see "Running Codex from Claude"), unclear bugs after one failed attempt, product questions, and orchestration.
+- Judgment-heavy work: architecture or design choices, core logic (see "Reviewing a change"), unclear bugs after one failed attempt, product questions, and orchestration.
   - Claude: Opus 5.5 (`opus`).
   - Codex: GPT-5.6 Sol at High reasoning for an orchestrator. Terra High for workers.
 - Frontier work: only when the `token-burn` skill picks it, or Byron asks. Claude: Fable 5.2 (`fable`).

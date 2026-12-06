@@ -91,8 +91,8 @@ Create a planning task before non-trivial work, and give its ID to the worker.
   - `prompt`: the change, files and checks, plus these rules:
     - Open your own PR against `main` (`gh stack submit --auto` for layers),
       with the `pr-description` skill and screenshots for UI.
-    - Do not merge unless I forward Byron's words. Run `codex-review` for core
-      logic, at most 3 rounds.
+    - Do not merge unless I forward Byron's words. Review core logic with a
+      `break-it` pass plus `codex-review`; only its fix list blocks.
     - Record progress in TASK-NNNN. Before any turn that leaves work open,
       make its work item say what is left, and keep a `## Next actions`
       prompt that a new session can run without this chat. Stop dev servers

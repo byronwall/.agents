@@ -1,59 +1,69 @@
 ---
 name: codex-review
-description: "Have Codex review a commit from Claude, then fix and re-review until no in-scope P0/P1 remain (max 3 rounds). Use for \"have Codex review this\", \"the gnarly parts\", \"open the PR once the review is clean\", and before any PR changing core logic (algorithms, merging data, concurrency, caching)."
+description: "Codex as the second finder in a break-it review: one read of the change for candidates, then verify rounds that read only the fix commits (max 3 rounds). Use for \"have Codex review this\", \"the gnarly parts\", and before any PR changing core logic (algorithms, merging data, concurrency, caching)."
 ---
 
-# Codex review loop
+# Codex review: the second finder in a break-it pass
 
-Codex (`gpt-6.2-sol`, high effort, read-only) finds what Claude's own tests miss: it probes inputs beyond the fixtures. Run it on each layer of core-logic work. Open the PR when a round passes, or after round 3 unless an in-scope P0 is left; then stop for Byron's review.
+A review of core logic is a `break-it` pass. Codex (`gpt-6.2-sol`, high effort, read-only) joins it as a second finder: it reads the change once and returns candidate breaks in the break-it ledger shape. It does not pass or fail the change. Only a break that you reproduce at the real entry point blocks the merge (break-it's fix list). [DESIGN.md](DESIGN.md) says why: the old verdict loop found about 6 new findings in every round and never converged.
 
-The script owns the model. It passes `-m gpt-6.2-sol`, so a model picked in the Codex app does not change reviews. To change the review model, edit `MODEL` in the script.
+The script owns the model (`MODEL`, passed as `-m`) and break-it's triage rule (it imports `cheese.py`). To change the model, edit `MODEL`.
 
-## Run one review
+## The review, in order
 
-1. Commit the work. Pin the review to the commit's SHA, never `HEAD`: `HEAD` moves while you fix.
-2. Write a focus file in the repo's `tmp/` (for example `tmp/codex-focus-<slug>.md`). The slug becomes the Codex thread title. Include:
-   - the goal, in product terms, and the invariant that must hold;
-   - what the commit changes, in a few lines;
-   - the places you are least sure of, as questions;
-   - the check you ran and its scope ("243 fixture anchors"), so Codex can test beyond it.
+1. **Start the break-it pass.** Pin the target and write the boundary card (break-it steps 0 and 1). The run folder holds `ledger.json`.
+2. **Commit and pin the SHA**, never `HEAD`. Write a focus file in the repo's `tmp/` (`tmp/codex-focus-<slug>.md`; the slug becomes the Codex thread title) with:
+   - the goal in product terms, and the invariant that must hold;
+   - what the change does, in a few lines;
+   - the boundary card's actors, entry points and outputs, so Codex aims at the same boundary;
+   - who uses this and on what inputs (for an analyzer: which real repos it runs on).
    Do not argue that the code is right. Codex anchors on your conclusion.
-3. Run it in the background (it takes 5 to 15 minutes):
+3. **Round 1, find (background, 5 to 15 minutes).** Write your own candidates into the ledger while it runs:
 
    ```bash
-   python3 ~/.agents/skills/codex-review/scripts/codex_review.py --repo "$PWD" --rev <sha> --round 1 --focus tmp/codex-focus-<slug>.md --out tmp/codex-review-<slug>.log > tmp/codex-verdict-<slug>-r1.md
+   python3 ~/.agents/skills/codex-review/scripts/codex_review.py --repo "$PWD" --rev <base>..<sha> \
+     --focus tmp/codex-focus-<slug>.md --ledger <run>/ledger.json --out tmp/codex-review-<slug>.log > tmp/codex-triage-<slug>-r1.md
    ```
 
-   Exit 0 is PASS (no in-scope P0 or P1), 3 is FAIL, 2 is "Codex could not run" (the reason is on stderr). The verdict file starts with one summary line, then a table: severity, `diff` or `base` (pre-existing), whether Codex reproduced it, file:line and the finding. Details follow the table.
-4. Several independent layers (engine and client) get separate reviews, in parallel.
+   Codex's candidates land in the ledger as untested `X1`, `X2` … rows, bucketed by the same Swiss-cheese rule as yours. Read each `X` row's bands. Fix a band that is wrong, and say why in `bucket_reason` (for example, an input shape that `rg` finds zero times in real code is `contrived`). Merge an `X` row that duplicates one of yours into yours.
+4. **Finish the break-it pass** (steps 2 to 6) over the whole ledger. Test-bucket candidates get probed at the real entry point, whoever found them. The fix list from `cheese.py finish` is the complete set of must-fix items. Freeze the ledger now: later rounds add candidates only from the fix commits.
+5. **Fix only the fix list.** Commit. Rerun each fixed break's probe and its control (break-it step 4).
+6. **Round 2, verify**, only if you changed code in step 5. Codex reads only the fix commits:
 
-Severity: P0 is data loss, a security hole or a crash in normal use. P1 is a wrong result on inputs real use will hit. P2 is unusual but plausible inputs. P3 is contrived inputs or polish.
+   ```bash
+   python3 ~/.agents/skills/codex-review/scripts/codex_review.py --repo "$PWD" --rev <fix-sha> --since <sha> --round 2 \
+     --focus tmp/codex-focus-<slug>.md --ledger <run>/ledger.json --out tmp/codex-review-<slug>-r2.log > tmp/codex-triage-<slug>-r2.md
+   ```
 
-## Act on the findings
+   The script drops any candidate whose file is not in the fix diff. Exit 0: nothing new in the test bucket, so you are done. Exit 3: probe each new test-bucket `X` row at the entry point. A row that holds is done. A row that breaks goes on the fix list. Fix it, then run round 3 with `--since <fix-sha>`.
+7. **Round 3 is the last.** Exit 4 (STOP) means a test-bucket candidate with harm `wrong`, `exposure` or `loss` is still in the fix commits. Probe it. If it breaks, do not fix it again and do not open the PR: push the branch and send Byron the ledger, the round output and the architecture note. Wait for his call.
 
-- Fix every in-scope P0 and P1. Reproduce or reason through each one first.
-- P2 and P3: fix the ones that are cheap. List the rest under `## Open findings`. They do not need another round.
-- `base` findings were already on the main branch. Do not fix them in this PR. Tell Byron about a serious one.
-- When several findings share one cause, fix the cause. Codex found five drifting copies of the same stop rules before the real fix (one source of truth) closed them all.
-- Only when a round fails: commit, then re-run with `--round <N+1> --follow-up <previous verdict file>` on the new SHA.
-- Stop after round 3. The script refuses round 4. Round 3 also returns an architecture note: a design change that would prevent the kind of findings the rounds kept finding. Put it in the PR body, and tell Byron about it if it is worth a follow-up.
-- **Round 3 with an in-scope P0 (exit 4): stop.** A P0 after 3 rounds means the fixes keep missing or the design is wrong. Do not open the PR or the next layer, and do not try another fix. Push the branch, then send Byron the verdict, the architecture note, and one line per P0 on what each round tried. Wait for his call.
-- **Round 3 with only P1s (exit 3):** open the PR with each open P1 under `## Open findings`.
-- In the PR body, say which rounds ran and what they changed. List open, declined and serious `base` findings under `## Open findings`, in the shape that `pr-description` gives.
+Exit 2 at any round means Codex could not run (the reason is on stderr).
+
+## What blocks the merge
+
+Only a row on break-it's fix list blocks: `broke`, reached at `entry`, `base` `differs` or `n/a`, and harm worse than `cosmetic`. Everything else goes in the PR body under `## Open findings`, in the shape `pr-description` gives:
+
+- note-bucket and untested candidates, with their holes: accepted risk, named on purpose;
+- `broke-below` rows, with what reaching the entry point would take;
+- pre-existing breaks (`base: same`), each with a suggested issue.
+
+Do not fix a candidate that you did not reproduce. Do not start another round to look for more findings. When a round finds nothing new in the fix commits, the review is done, even if a fresh read could find more.
 
 ## Feed findings back into guidance
 
-The goal is fewer findings next time, not only a clean PR. The script appends every finding to `~/.agents/review-findings.jsonl`, keyed by the origin repo (`owner/name`). Each finding has a `class` (such as `divergent-paths` or `missing-limit`) and a `prevent`: `check`, `test`, `standard`, `architecture` or `none`.
+The goal is fewer breaks next time. The script appends every candidate to `~/.agents/review-findings.jsonl`, keyed by the origin repo (`owner/name`), with its `class` (such as `divergent-paths`), its `bucket` and a `prevent`: `check`, `test`, `standard`, `architecture` or `none`.
 
-- **Before you write core-logic code**, run `codex_review.py --repo "$PWD" --hazards`. It prints this repo's most common finding classes and what prevents them. Put the result in a worker's brief and in the focus file. The script also gives it to Codex.
-- **When the loop ends** (PASS or round 3), run `codex_review.py --repo "$PWD" --close <slug>` and act on each group:
-  - `check` and `test`: add them in this PR. A check that would have caught the finding beats any prose rule. The script also lists here a `standard` whose written rule already existed and did not stop the finding.
-  - `standard`: add one line to the repo's `CODING_STANDARDS.md`, and create the file if it is missing. The script lists a standard only when its class has come up in two or more reviews in this repo, so one-off rules stay out.
+- **Before you write core-logic code**, run `codex_review.py --repo "$PWD" --hazards`. It prints this repo's most common test-bucket finding classes and what prevents them. Put the result in a worker's brief and in the focus file. The script also gives it to Codex.
+- **When the review ends**, run `codex_review.py --repo "$PWD" --close <slug>` and act on each group:
+  - `check` and `test`: add them in this PR. A check that would have caught the break beats any prose rule. The script also lists here a `standard` whose written rule already existed and did not stop the finding.
+  - `standard`: add one line to the repo's `CODING_STANDARDS.md`, and create the file if it is missing. The script lists a standard only when its class has come up in two or more reviews in this repo.
   - `architecture`: propose a follow-up session with the design change.
-  - "No action yet": nothing to do. A second occurrence promotes it.
+  - "No action yet": nothing to do. Candidates outside the test bucket stay here.
 - Say in the PR body what the close step added.
 
 ## When Codex cannot run
 
 - `model_not_found` or "Model metadata … not found": the CLI is too old for the pinned model. Run `brew upgrade --cask codex`. Do not change `MODEL` to get around it.
 - Never call `codex exec` without stdin closed (`< /dev/null`, or the script). It prints "Reading additional input from stdin..." and waits forever.
+- If Codex cannot run at all, finish the break-it pass without it and say so in the PR body.

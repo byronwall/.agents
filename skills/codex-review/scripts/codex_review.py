@@ -1,20 +1,27 @@
 #!/usr/bin/env python3
-"""Run one read-only Codex review of a commit, and feed its findings back into guidance.
+"""Ask Codex for break-it candidates on a commit, and feed what it finds back into guidance.
 
-    codex_review.py --repo <dir> --rev <sha|base..head> --focus <file> [--round N] [--follow-up <file>] [--out <file>]
+    codex_review.py --repo <dir> --rev <sha|base..head> --focus <file> --ledger <run>/ledger.json [--out <file>]
+    codex_review.py --repo <dir> --rev <fix-sha> --since <sha> --round 2 --focus <file> --ledger <run>/ledger.json
     codex_review.py --repo <dir> --hazards            # this repo's most common finding classes (before you write code)
-    codex_review.py --repo <dir> --close <slug>       # what to change so this loop's findings do not come back
+    codex_review.py --repo <dir> --close <slug>       # what to change so this review's findings do not come back
     codex_review.py --repo <dir> --close all          # the same over every review in the last 90 days (repo harvest)
 
-- Pins the review to a commit (a SHA, never HEAD: HEAD moves while you fix).
-- Pins the model (MODEL below), so a changed app default in ~/.codex/config.toml cannot switch it.
-- Starts Codex with stdin closed (without it `codex exec` waits forever).
-- Asks for JSON findings (schema below), prints them as a severity table,
-  and appends each finding to LEDGER (~/.agents/review-findings.jsonl).
-- Stops at round 3. Round 3 must also return an architecture note.
+Codex is a second finder for the break-it pass, not a judge. It returns candidates in the break-it ledger
+shape (who, holes with frequency bands, harm, what the user sees, a probe). This script merges them into the
+run's ledger as untested `X` candidates, buckets them with break-it's own Swiss-cheese rule (cheese.py), and
+prints the triage. Nothing Codex says blocks a merge: only a break that Claude reproduces at the real entry
+point does (see the break-it skill's fix list).
 
-Exit codes: 0 PASS (no in-scope P0/P1), 3 FAIL (in-scope P0/P1 findings), 4 STOP (round 3 still has an
-in-scope P0: do not open the PR; ask Byron for review), 2 Codex could not run or bad arguments.
+- Round 1 (find) reads the whole change once.
+- Rounds 2 and 3 (verify, --since) read only the fix commits (since..rev). A candidate whose file is not in
+  that diff is dropped, so each round's scope shrinks instead of starting over.
+- Pins the model (MODEL) and starts Codex with stdin closed.
+- Appends each candidate to FINDINGS (~/.agents/review-findings.jsonl) for --hazards and --close.
+
+Exit codes: 0 find done, or verify found no new test-bucket candidate in the fix diff; 3 verify found new
+test-bucket candidates (probe them); 4 STOP (round 3 still has a test-bucket candidate with harm wrong, exposure
+or loss: do not open the PR; ask Byron); 2 Codex could not run or bad arguments.
 """
 import argparse
 import json
@@ -26,11 +33,14 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path.home() / ".agents" / "skills" / "break-it" / "scripts"))
+from cheese import FREQ, HARM, bucket, triage  # noqa: E402  (one triage rule, owned by break-it)
+
 MODEL = "gpt-6.2-sol"
 EFFORT = "high"
 MAX_ROUNDS = 3
-BLOCKING = {"P0", "P1"}
-LEDGER = Path.home() / ".agents" / "review-findings.jsonl"
+STOP_HARMS = {"wrong", "exposure", "loss"}
+FINDINGS = Path.home() / ".agents" / "review-findings.jsonl"
 HAZARD_DAYS = 90
 
 CLASSES = {
@@ -55,38 +65,69 @@ PREVENT = {
     "none": "a one-off; nothing general would prevent it",
 }
 
-SEVERITY = """Severity:
-- P0: data loss, a security hole, or a crash in normal use.
-- P1: a wrong result or a broken feature on inputs that real use will hit.
-- P2: a wrong result on unusual but plausible inputs.
-- P3: contrived inputs, polish, or style."""
+LADDERS = """Bands, for each hole, judged given the holes before it (how often is it open for the person who'd hit it?):
+- always: true in every run of the feature (not a defense).
+- routine: most users hit it in a normal week.
+- occasional: some users, or every deploy, restart or second tab.
+- rare: an unusual but legitimate setup or timing. `why` must start with "odd action" (a real user does it now
+  and then) or "unlikely timing" (a race or coincidence), and name the person.
+- contrived: hand-edited state, a private function called in an order no caller uses, an attacker the threat
+  model excludes, several rare things at once, or an input shape no real user or real codebase produces.
+For a tool that reads code or data (an analyzer, parser, importer), band an input shape by how often it occurs in
+real inputs: count it with rg over this repo and the sibling projects it is used on, and put the count in `why`.
+Zero real occurrences is contrived.
+
+Harm, when every hole lines up:
+- cosmetic: wrong text or log noise; nobody acts on it wrongly.
+- recoverable: a visible failure that a retry or reload fixes.
+- stuck: a visible failure the user can't get past without help.
+- wrong: a silently wrong result, number or saved state.
+- exposure: sensitive data or a privileged surface reachable by someone who shouldn't reach it.
+- loss: user data destroyed or a write silently dropped."""
+
+HOLE = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["layer", "condition", "freq", "why"],
+    "properties": {
+        "layer": {"type": "string", "description": "The defense layer: deployment shape, client behavior, timing, a check in the code, a user action."},
+        "condition": {"type": "string", "description": "What must be true, as a situation the user would recognize."},
+        "freq": {"type": "string", "enum": list(FREQ)},
+        "why": {"type": "string", "description": "Required for rare and contrived; empty otherwise."},
+    },
+}
 
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["summary", "findings", "architecture_note"],
+    "required": ["summary", "candidates", "architecture_note"],
     "properties": {
         "summary": {"type": "string", "description": "One sentence on the state of the change."},
         "architecture_note": {"type": "string", "description": "Empty unless asked for: a design change that would prevent this class of finding."},
-        "findings": {
+        "candidates": {
             "type": "array",
             "items": {
                 "type": "object",
                 "additionalProperties": False,
-                "required": ["severity", "in_scope", "reproduced", "title", "file", "line", "input", "fix",
-                             "class", "prevent", "prevent_detail", "covered_by_guidance"],
+                "required": ["title", "who", "holes", "harm", "user_sees", "observe", "hypothesis", "probe", "tried",
+                             "in_scope", "file", "line", "fix", "class", "prevent", "prevent_detail", "covered_by_guidance"],
                 "properties": {
-                    "severity": {"type": "string", "enum": ["P0", "P1", "P2", "P3"]},
-                    "in_scope": {"type": "boolean", "description": "true when this diff adds or changes the faulty code; false when it was already on the base branch."},
-                    "reproduced": {"type": "boolean", "description": "true when you ran a probe or test that shows the failure."},
-                    "title": {"type": "string", "description": "The defect in one short sentence."},
+                    "title": {"type": "string", "description": "Who does what, and what goes wrong, in one line."},
+                    "who": {"type": "string", "description": "The real person and workflow that would hit it."},
+                    "holes": {"type": "array", "items": HOLE},
+                    "harm": {"type": "string", "enum": list(HARM)},
+                    "user_sees": {"type": "string", "description": "What that person sees when it breaks, in their words."},
+                    "observe": {"type": "string", "description": "Where a tester checks for the failure."},
+                    "hypothesis": {"type": "string", "description": "With X and Y, Z happens, visible as W."},
+                    "probe": {"type": "string", "description": "The command or steps that reproduce it at the real entry point (the running app, the real CLI, a request to the server)."},
+                    "tried": {"type": "boolean", "description": "true when you ran a probe here that shows the failure."},
+                    "in_scope": {"type": "boolean", "description": "true when the reviewed commits add or change the faulty code; false when it was already on the base."},
                     "file": {"type": "string", "description": "Path relative to the repository root."},
                     "line": {"type": "integer"},
-                    "input": {"type": "string", "description": "The input or state that fails, and what goes wrong."},
                     "fix": {"type": "string"},
                     "class": {"type": "string", "enum": list(CLASSES)},
                     "prevent": {"type": "string", "enum": list(PREVENT)},
-                    "prevent_detail": {"type": "string", "description": "The specific check, test, rule or design change, in one sentence, general enough to stop the next instance."},
+                    "prevent_detail": {"type": "string", "description": "The specific check, test, rule or design change, general enough to stop the next instance."},
                     "covered_by_guidance": {"type": "boolean", "description": "true when AGENTS.md, CODING_STANDARDS.md or a repo doc already has a rule this code breaks."},
                 },
             },
@@ -106,23 +147,23 @@ def repo_name(repo: str) -> str:
     return m.group(1) if m else Path(repo).resolve().name
 
 
-def ledger(repo: str) -> list[dict]:
-    if not LEDGER.exists():
+def history(repo: str) -> list[dict]:
+    if not FINDINGS.exists():
         return []
     name, since = repo_name(repo), (datetime.now(timezone.utc) - timedelta(days=HAZARD_DAYS)).isoformat()
-    rows = [json.loads(l) for l in LEDGER.read_text().splitlines() if l.strip()]
+    rows = [json.loads(l) for l in FINDINGS.read_text().splitlines() if l.strip()]
     return [r for r in rows if r["repo"] == name and r["ts"] >= since]
 
 
 def hazards(repo: str, top: int = 5) -> str:
-    """This repo's most common in-scope finding classes, with what would prevent them."""
-    rows = [r for r in ledger(repo) if r["in_scope"] and r["class"] != "other"]
+    """This repo's most common in-scope finding classes that were worth testing, with what would prevent them."""
+    rows = [r for r in history(repo) if r["in_scope"] and r["class"] != "other" and r.get("bucket", "test") == "test"]
     if not rows:
         return ""
     by = defaultdict(list)
     for r in rows:
         by[r["class"]].append(r)
-    out = [f"Past Codex findings in {repo_name(repo)} (last {HAZARD_DAYS} days, {len({r['slug'] for r in rows})} reviews), most common first:"]
+    out = [f"Past review findings in {repo_name(repo)} (last {HAZARD_DAYS} days, {len({r['slug'] for r in rows})} reviews), most common first:"]
     for cls, rs in sorted(by.items(), key=lambda x: (-len({r["slug"] for r in x[1]}), -len(x[1])))[:top]:
         loops = len({r["slug"] for r in rs})
         out.append(f"- {cls} ({len(rs)} findings in {loops} reviews): {CLASSES[cls]}.")
@@ -132,8 +173,8 @@ def hazards(repo: str, top: int = 5) -> str:
 
 
 def close(repo: str, slug: str) -> str:
-    """The guidance changes this loop's findings call for."""
-    rows = ledger(repo)
+    """The guidance changes this review's findings call for."""
+    rows = history(repo)
     mine = [r for r in rows if (slug == "all" or r["slug"] == slug) and r["in_scope"]]
     if not mine:
         return f"No in-scope findings recorded for {slug} in {repo_name(repo)}."
@@ -149,9 +190,10 @@ def close(repo: str, slug: str) -> str:
             continue
         seen.add(key)
         repeat = len(loops[r["class"]]) >= 2
-        note = f"[{r['severity']} {r['class']}{', repeat' if repeat else ''}{', guidance existed' if r['covered_by_guidance'] else ''}] {r['prevent_detail']}"
-        if r["severity"] == "P3":
-            act["skip"].append(note + " (P3)")
+        label = r.get("harm") or r["severity"]
+        note = f"[{label} {r['class']}{', repeat' if repeat else ''}{', guidance existed' if r['covered_by_guidance'] else ''}] {r['prevent_detail']}"
+        if r.get("bucket", "test") != "test" or r.get("severity") == "P3":
+            act["skip"].append(note + " (not worth a test: outside the test bucket)")
         elif r["prevent"] == "standard" and not repeat and not r["covered_by_guidance"]:
             act["skip"].append(note + " (first time in this repo: no standard yet)")
         elif r["prevent"] == "standard" and r["covered_by_guidance"]:
@@ -172,12 +214,49 @@ def close(repo: str, slug: str) -> str:
     return "\n".join(out)
 
 
-def record(repo: str, slug: str, rev: str, rnd: int, findings: list[dict]) -> None:
+def severity(c: dict) -> str:
+    """The old P-scale, kept for history readers: derived from the bucket and harm, never asked of Codex."""
+    if c["bucket"] == "skip":
+        return "P3"
+    if c["bucket"] == "note" or c["harm"] in {"cosmetic", "recoverable"}:
+        return "P2"
+    return "P0" if c["harm"] in {"exposure", "loss"} else "P1"
+
+
+def record(repo: str, slug: str, rev: str, rnd: int, cands: list[dict]) -> None:
     sha = git(repo, "rev-parse", "--short", rev.split("..")[-1]) or rev
     ts = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    with LEDGER.open("a") as f:
-        for x in findings:
-            f.write(json.dumps({"ts": ts, "repo": repo_name(repo), "slug": slug, "sha": sha, "round": rnd, **x}) + "\n")
+    with FINDINGS.open("a") as f:
+        for c in cands:
+            row = {k: c[k] for k in ("in_scope", "title", "file", "line", "fix", "class", "prevent", "prevent_detail",
+                                     "covered_by_guidance", "harm", "bucket")}
+            row |= {"severity": severity(c), "reproduced": c["tried"], "input": c["hypothesis"]}
+            f.write(json.dumps({"ts": ts, "repo": repo_name(repo), "slug": slug, "sha": sha, "round": rnd, **row}) + "\n")
+
+
+def merge(path: Path, target: str, rnd: int, cands: list[dict]) -> list[dict]:
+    """Add Codex's candidates to the run's ledger as untested X rows; return the ledger rows added."""
+    data = json.loads(path.read_text()) if path.exists() else {"target": target, "candidates": []}
+    taken = {c["id"] for c in data["candidates"]}
+    n = sum(1 for i in taken if re.fullmatch(r"X\d+", i))
+    rows = []
+    for c in cands:
+        n += 1
+        while f"X{n}" in taken:
+            n += 1
+        holes = [{k: v for k, v in h.items() if v} for h in c["holes"]]
+        rows.append({
+            "id": f"X{n}", "title": c["title"], "who": c["who"], "holes": holes, "harm": c["harm"],
+            "user_sees": c["user_sees"], "observe": c["observe"], "hypothesis": c["hypothesis"], "status": "untested",
+            "source": f"codex-r{rnd}",
+            "note": f"From Codex round {rnd}{' (Codex ran a probe)' if c['tried'] else ''}. `{c['file']}:{c['line']}`. "
+                    f"Probe: {c['probe']} Suggested fix: {c['fix']}"
+                    + ("" if c["in_scope"] else " Pre-existing on the base."),
+        })
+    data["candidates"] += rows
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n")
+    return rows
 
 
 def run_codex(repo: str, prompt: str, out: str | None) -> tuple[dict | None, str]:
@@ -207,37 +286,55 @@ def why_failed(log: str) -> str:
     return "Codex gave no JSON answer:\n" + log[-3000:]
 
 
-def render(ans: dict, rnd: int) -> tuple[str, bool]:
-    """Markdown verdict, and whether it passes."""
-    order = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
-    fs = sorted(ans["findings"], key=lambda f: (not f["in_scope"], order[f["severity"]]))
-    ok = not any(f["in_scope"] and f["severity"] in BLOCKING for f in fs)
-    counts = " ".join(f"{s}:{sum(f['severity'] == s and f['in_scope'] for f in fs)}" for s in order)
-    lines = [f"# Codex review round {rnd}: {'PASS' if ok else 'FAIL'} ({counts} in scope; {sum(not f['in_scope'] for f in fs)} pre-existing)", "", ans["summary"], ""]
-    if fs:
-        lines += ["| # | Sev | Scope | Repro | Class | Where | Finding |", "|---|---|---|---|---|---|---|"]
-        for i, f in enumerate(fs, 1):
-            title = f["title"].replace("|", "\\|")
-            lines.append(f"| {i} | {f['severity']} | {'diff' if f['in_scope'] else 'base'} | {'yes' if f['reproduced'] else 'no'} | {f['class']} | `{f['file']}:{f['line']}` | {title} |")
-        lines.append("")
-        for i, f in enumerate(fs, 1):
-            lines += [f"{i}. **{f['title']}** `{f['file']}:{f['line']}`", f"   - Fails: {f['input']}", f"   - Fix: {f['fix']}",
-                      f"   - Prevent ({f['prevent']}{', guidance existed' if f['covered_by_guidance'] else ''}): {f['prevent_detail']}"]
-    if ans["architecture_note"].strip():
-        lines += ["", "## Architecture note", "", ans["architecture_note"].strip()]
-    return "\n".join(lines), ok
+def prompt_for(args, slug: str, fixes: str) -> str:
+    show = f"git show {args.rev}" if ".." not in args.rev else f"git diff {args.rev} and git log {args.rev}"
+    if args.since:
+        scope = (f"This is round {args.round}, a verify round. Read only the fix commits: git diff {args.since}..{args.rev}. "
+                 "They answer the breaks below. Report only candidates whose faulty code is in that diff: a break the fix "
+                 "introduced or a fix that does not close its break. Do not review the rest of the change again; it was "
+                 f"read in round 1.\n\nBreaks these commits fix:\n{fixes or '(none listed)'}")
+    else:
+        scope = f"Review {args.rev} in this repository ({show}) once, as the second finder in a break-it pass."
+    arch = ("\n\nThis is the last round. In architecture_note, recommend one design change that would prevent the kind of "
+            "findings this review kept turning up, or say none is needed.") if args.round == MAX_ROUNDS else ""
+    past = hazards(args.repo)
+    past = f"\n\n{past}\nCheck these classes, but do not limit the review to them." if past else ""
+    classes = "\n".join(f"- {k}: {v}" for k, v in CLASSES.items())
+    prevent = "\n".join(f"- {k}: {v}" for k, v in PREVENT.items())
+    return (
+        f"Codex review · {slug} · r{args.round}\n\n{scope}\nRead-only: do not edit files. You may run read-only probes and tests.\n\n"
+        f"{Path(args.focus).read_text()}{past}\n\n"
+        "Your job: find the ways a real person would break this change, as candidates for a break-it pass. Claude triages "
+        "your candidates with a fixed Swiss-cheese rule and reproduces the ones worth it at the real entry point. A "
+        "candidate is a story: who does what, which conditions (holes) must line up, and what harm follows. Many "
+        "plausible defects are not breaks: an input no real user or real codebase produces is contrived, and saying so "
+        "is part of the job. Do not inflate a band to get a candidate tested.\n\n"
+        f"{LADDERS}\n\n"
+        "Give at most 8 candidates, the closest to real harm first. Start with what a user hits doing the most common "
+        "thing the change touches. Look for: a second actor (tab, user, retry, an edit during a long operation), "
+        "lifecycle (restart, reconnect, cancel), state shape (empty, duplicate, stale, very large, old version), every "
+        "variant of a union or path through every consumer, and two outputs from one fact that must agree. "
+        "Leave out style, naming, comments and docs wording. Mark in_scope=false when the faulty code was already on the base. "
+        "Read AGENTS.md, CLAUDE.md and CODING_STANDARDS.md if the repo has them.\n\n"
+        "For each candidate, also say how the next agent would avoid writing it:\n"
+        f"class:\n{classes}\nprevent (prefer check, test or architecture over standard):\n{prevent}\n"
+        "prevent_detail is the specific rule, check or design change, general enough to stop the next instance. "
+        "covered_by_guidance is true when a written rule already forbids it.\n\n"
+        f"Return an empty candidates list when you find no break a real person would hit.{arch}"
+    )
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", required=True)
     ap.add_argument("--rev", help="a commit SHA or base..head; never HEAD")
+    ap.add_argument("--since", help="verify rounds: the SHA the fix commits start after; Codex reads only since..rev")
     ap.add_argument("--focus", help="file: the goal, what changed, and what to check")
-    ap.add_argument("--round", type=int, default=1, help=f"review round, 1 to {MAX_ROUNDS}")
-    ap.add_argument("--follow-up", help="file: the earlier verdict this commit answers")
+    ap.add_argument("--ledger", help="the break-it run's ledger.json; Codex's candidates are merged into it")
+    ap.add_argument("--round", type=int, default=1, help=f"1 is find; 2 to {MAX_ROUNDS} are verify rounds and need --since")
     ap.add_argument("--out", help="file for Codex's full log")
     ap.add_argument("--hazards", action="store_true", help="print this repo's most common finding classes and exit")
-    ap.add_argument("--close", metavar="SLUG", help="print the guidance changes this loop's findings call for and exit")
+    ap.add_argument("--close", metavar="SLUG", help="print the guidance changes this review's findings call for and exit")
     args = ap.parse_args()
 
     if args.hazards:
@@ -246,58 +343,57 @@ def main() -> int:
     if args.close:
         print(close(args.repo, args.close))
         return 0
-    if not args.rev or not args.focus:
-        print("--rev and --focus are required for a review.", file=sys.stderr)
+    if not args.rev or not args.focus or not args.ledger:
+        print("--rev, --focus and --ledger are required for a review.", file=sys.stderr)
         return 2
-    if re.search(r"(^|\.\.)HEAD", args.rev):
-        print("Pin --rev to a SHA (git rev-parse --short HEAD): HEAD moves while you fix.", file=sys.stderr)
+    if re.search(r"(^|\.\.)HEAD", args.rev) or (args.since and "HEAD" in args.since):
+        print("Pin --rev and --since to SHAs (git rev-parse --short HEAD): HEAD moves while you fix.", file=sys.stderr)
         return 2
     if not 1 <= args.round <= MAX_ROUNDS:
-        print(f"Codex reviews stop at round {MAX_ROUNDS}. Open the PR and list the open findings under ## Open findings.", file=sys.stderr)
+        print(f"Reviews stop at round {MAX_ROUNDS}. Open the PR and list the open findings under ## Open findings.", file=sys.stderr)
+        return 2
+    if (args.round > 1) != bool(args.since):
+        print("Round 1 reads the whole change and takes no --since. Rounds 2 and 3 read only the fix commits and need --since.", file=sys.stderr)
         return 2
 
+    ledger = Path(args.ledger)
+    fixes = ""
+    if args.since and ledger.exists():
+        rows = [c for c in json.loads(ledger.read_text())["candidates"] if c.get("fix")]
+        fixes = "\n".join(f"- {c['id']}: {c['title']} Fix: {c['fix']}" for c in rows)
     slug = re.sub(r"^codex-focus-", "", Path(args.focus).stem)
-    show = f"git show {args.rev}" if ".." not in args.rev else f"git diff {args.rev} and git log {args.rev}"
-    follow = (f"\n\nThis is round {args.round}. Your earlier findings, which this change answers:\n{Path(args.follow_up).read_text()}\n"
-              "Check each is fixed and that the fix broke nothing new. Do not repeat a finding that is fixed.") if args.follow_up else ""
-    arch = ("\n\nThis is the last round. In architecture_note, recommend one design change that would prevent the kind of "
-            "findings these rounds kept turning up, or say none is needed.") if args.round == MAX_ROUNDS else ""
-    past = hazards(args.repo)
-    past = f"\n\n{past}\nCheck these classes, but do not limit the review to them." if past else ""
-    classes = "\n".join(f"- {k}: {v}" for k, v in CLASSES.items())
-    prevent = "\n".join(f"- {k}: {v}" for k, v in PREVENT.items())
-    prompt = (
-        f"Codex review · {slug} · r{args.round}\n\n"
-        f"Review {args.rev} in this repository ({show}). Read-only: do not edit files. You may run read-only probes and tests.\n\n"
-        f"{Path(args.focus).read_text()}{follow}{past}\n\n"
-        "Scope: this is a personal project with few users. Weigh each input by how likely real use is to hit it. "
-        "Report every P0 and P1, plus at most three P2/P3 items worth knowing. "
-        "Mark a finding in_scope=false when the faulty code was already on the base branch.\n\n"
-        f"{SEVERITY}\n\n"
-        "Give each finding a file and line, the input or state that fails, and a fix. Reproduce it before you report it when you can. "
-        "Read AGENTS.md, CLAUDE.md and CODING_STANDARDS.md if the repo has them.\n\n"
-        "For each finding, also say how the next agent would avoid writing it:\n"
-        f"class:\n{classes}\nprevent (prefer check, test or architecture over standard):\n{prevent}\n"
-        "prevent_detail is the specific rule, check or design change, general enough to stop the next instance. "
-        "covered_by_guidance is true when a written rule already forbids it.\n\n"
-        f"Return an empty findings list when nothing material is left.{arch}"
-    )
-    ans, log = run_codex(args.repo, prompt, args.out)
+    ans, log = run_codex(args.repo, prompt_for(args, slug, fixes), args.out)
     if ans is None:
         print(why_failed(log), file=sys.stderr)
         return 2
-    record(args.repo, slug, args.rev, args.round, ans["findings"])
-    text, ok = render(ans, args.round)
-    p0 = [f for f in ans["findings"] if f["in_scope"] and f["severity"] == "P0"]
-    if args.round == MAX_ROUNDS and p0:
-        print("# STOP: human review needed\n\n"
-              f"Round {MAX_ROUNDS} still has {len(p0)} in-scope P0. After 3 rounds that means the fixes keep missing "
-              "or the design is wrong. Do not open the PR and do not fix it again. Send Byron this verdict, "
-              "the architecture note and the branch, and wait.\n")
-        print(text)
+
+    cands = ans["candidates"]
+    if args.since:
+        touched = set(git(args.repo, "diff", "--name-only", f"{args.since}..{args.rev}").splitlines())
+        kept = [c for c in cands if c["file"] in touched]
+        if len(kept) < len(cands):
+            print(f"Dropped {len(cands) - len(kept)} candidate(s) outside the fix diff ({args.since}..{args.rev}).\n")
+        cands = kept
+    for c in cands:
+        c["bucket"] = bucket({"holes": c["holes"], "harm": c["harm"]})[0]
+    record(args.repo, slug, args.rev, args.round, cands)
+    rows = merge(ledger, f"{repo_name(args.repo)} {args.rev}", args.round, cands)
+
+    test = [c for c in cands if c["bucket"] == "test" and c["in_scope"]]
+    print(f"# Codex round {args.round} ({'find' if args.round == 1 else 'verify'}): {len(rows)} candidates added to {ledger}, "
+          f"{len(test)} in scope in the test bucket\n\n{ans['summary']}\n")
+    if rows:
+        print(triage({"candidates": rows}))
+    if ans["architecture_note"].strip():
+        print(f"\n## Architecture note\n\n{ans['architecture_note'].strip()}")
+    if args.round == 1:
+        return 0
+    if args.round == MAX_ROUNDS and any(c["harm"] in STOP_HARMS for c in test):
+        print("\n# STOP: human review needed\n\nThe last verify round still finds a test-bucket break with harm wrong, "
+              "exposure or loss in the fix commits. Probe it at the entry point. If it breaks, the fixes keep missing or the design "
+              "is wrong: do not open the PR or fix it again. Send Byron the ledger, this output and the branch, and wait.")
         return 4
-    print(text)
-    return 0 if ok else 3
+    return 3 if test else 0
 
 
 if __name__ == "__main__":
