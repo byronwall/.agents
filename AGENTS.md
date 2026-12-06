@@ -185,6 +185,14 @@ When Byron mentions another thread or session (an `@[...]` mention, a link, or a
 - Treat difficulty discovering controls, navigating the interface, understanding labels, completing the flow, or operating it with accessibility-oriented interaction as product evidence. Do not coach the verifier around these problems merely to finish the test; report them as possible UX or accessibility defects with reproduction details.
 - The orchestrator owns the feedback loop: dispatch implementation and browser-verification workers, pass verification evidence back to the coding worker, request focused fixes, and send the revised behavior back for clean verification. Keep those worker contexts separate while continuing the loop until the requested terminal condition is reached or user input is required.
 
+## Task assets, not scratch
+
+- When a task ID (`TASK-NNNN`) is in scope, write review and investigation files to that task's assets in the planning workspace (`~/Projects/planning/tasks/TASK-NNNN/`). Do this from any repository.
+- A task is in scope when the brief, the branch, the PR, or the session that started you names it.
+- These files include break-it ledgers, probes, raw evidence, Codex review output, diagrams and reports. Byron reviews them there.
+- Use the session scratchpad or a repo `tmp/` folder only when no task is in scope, or for files nobody reviews (a throwaway parse check).
+- Do not commit in the planning workspace unless your task says so. Link the main report from the task file.
+
 ## Plans and retirement
 
 - A `docs/intent/<slug>` plan from the software-design-sleuth skill is temporary. Retire it when its work lands.
