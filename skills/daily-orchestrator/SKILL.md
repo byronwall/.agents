@@ -49,6 +49,8 @@ bare "anything else?".
 5. Run the thread sweep (section 8) in the background of the first turn: a
    Sonnet subagent can sort the threads while you check the plan.
 6. Do Byron's first goal at once. With no goal, give the loop's report.
+7. Arm the wake watcher (section 5a) for every ledger row that waits on CI,
+   a merge or a new PR.
 
 **Day or night.** Ask nothing; read it from the clock and Byron's words.
 
@@ -131,6 +133,38 @@ Create a planning task before non-trivial work, and give its ID to the worker.
 - **Retire** a plan or initiative when its last work lands ("Close out M7,
   retire"): use the `software-design-sleuth` retirement in a worker, with one
   docs PR.
+
+## 5a. Wake watcher
+
+Worker notes wake this thread for free. Nothing else does, so a PR that goes
+green, fails, merges or conflicts, or a branch that gets a PR, can sit unseen.
+`scripts/wake.py` covers them. It polls `gh` every 90 s in a background shell,
+prints nothing while nothing changes (no model tokens), and exits on the first
+change. The exit wakes this thread.
+
+```bash
+~/.agents/skills/daily-orchestrator/scripts/wake.py srcly#651 srcly#643 srcly@fix/some-branch
+```
+
+- Run it with Bash `run_in_background: true`. Items: `repo#PR` (owner
+  `byronwall` by default, or `owner/repo#PR`) and `repo@branch` (wakes when the
+  branch gets a PR).
+- It wakes on: CI on the head commit turns pass or fail, merged or closed,
+  CONFLICTING, draft flag changed, a branch's new PR. A new push (pending) is
+  silent. The first poll is the baseline, so a PR that is already green and
+  waits on Byron stays silent.
+- Watch only what can change without Byron: rows that wait on CI, a worker's
+  PR, a conflict or a release build. Leave out rows that wait only on Byron.
+- On a wake: act on the changed items, then re-arm with the full list in the
+  same turn. A new run replaces the old one (pid file), so re-arming is safe.
+- Re-arm at the end of every turn where the list changed. After an app
+  restart, compaction or usage-limit stop, check
+  `~/.cache/daily-orchestrator/wake-heartbeat.json`: a heartbeat older than
+  5 minutes means no watcher runs, so arm one.
+- It exits with `WATCHER STOPPED` after 5 failed polls and `WATCHER EXPIRED`
+  after 12 h. Re-arm on either if items remain.
+- Do not use `CronCreate` or `ScheduleWakeup` for this. Each fire is a full
+  turn over this thread's context, even when nothing changed.
 
 ## 5. Worker notes
 
@@ -273,8 +307,8 @@ before any turn that leaves work open (section 3).
 
 - This thread routes and checks. A diff read or one merge is fine here; a fix
   is a worker's job.
-- No `sleep` and no polling loops. Use `--auto`, a background `--watch`, or a
-  worker's note.
+- No `sleep` and no polling loops. Use `--auto`, a background `--watch`, the
+  wake watcher (section 5a), or a worker's note.
 - Two workers never edit the same files. Queue the second one, or send the
   work to the first.
 - The app reads launch configs only from `~/Projects/planning/.claude/launch.json`.
