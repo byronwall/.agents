@@ -131,6 +131,12 @@ Create a planning task before non-trivial work, and give its ID to the worker.
 - **Release PRs** merge last, after the in-flight work they should ship, and
   only when Byron names them ("Publish 0.7.0", "then merge the release PR").
   Then confirm the registry version, the tag and the deploy.
+- **Bot-made release PRs** (release-please, changesets "Version Packages"):
+  the bot's push starts no required check, so the merge is refused with "add
+  the `--admin` flag". Do not use `--admin`. Run `gh pr close <n>` then
+  `gh pr reopen <n>` from Byron's account, which starts the checks, then
+  `gh pr merge <n> --auto --squash`. This happened on srcly#643 and
+  draftably#736 on Dec 6.
 - **After a merge:** close the fixed issues GitHub left open, remove a clean
   worktree, and check the deploy shows the commit (`node scripts/review-urls.ts`
   lists what is live). Mark the task's step done.
