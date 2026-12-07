@@ -19,7 +19,11 @@ changes. A move to "pending" (a new push) is silent; the pass or fail after
 it is not. The first poll is the baseline: a PR that is already green and
 waits on Byron stays silent.
 
-A new run kills the previous watcher (pid file), so re-arming replaces it.
+One watcher runs at a time. The list lives in a file that the watcher reads
+each poll. To change the list, run `wake.py --update <items>` in the
+foreground: the watcher keeps running, so no exit wakes the thread. A new
+item is a baseline on its first poll. A background start while a watcher
+runs only rewrites the list.
 Each poll writes a heartbeat file. After 5 failed polls in a row, or after
 --hours, it prints why and exits, because silence must not hide a dead watcher.
 """
@@ -27,7 +31,6 @@ Each poll writes a heartbeat file. After 5 failed polls in a row, or after
 import argparse
 import json
 import os
-import signal
 import subprocess
 import sys
 import time
@@ -36,6 +39,7 @@ from pathlib import Path
 STATE_DIR = Path.home() / ".cache" / "daily-orchestrator"
 PID_FILE = STATE_DIR / "wake.pid"
 HEARTBEAT = STATE_DIR / "wake-heartbeat.json"
+ITEMS_FILE = STATE_DIR / "wake-items.txt"
 PLANNING = Path.home() / "Projects" / "planning"
 
 
@@ -112,29 +116,52 @@ def changes(old, new):
     return out
 
 
-def replace_previous():
-    STATE_DIR.mkdir(parents=True, exist_ok=True)
-    if PID_FILE.exists():
-        try:
-            os.kill(int(PID_FILE.read_text().strip()), signal.SIGTERM)
-        except (ProcessLookupError, ValueError, PermissionError):
-            pass
-    PID_FILE.write_text(str(os.getpid()))
+def live_watcher():
+    """The pid of a running watcher, or None."""
+    try:
+        pid = int(PID_FILE.read_text().strip())
+        os.kill(pid, 0)
+        return pid
+    except (FileNotFoundError, ValueError, ProcessLookupError, PermissionError):
+        return None
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("items", nargs="+")
+    ap.add_argument("--update", action="store_true",
+                    help="rewrite the running watcher's list and exit; run it in the foreground")
     ap.add_argument("--interval", type=int, default=90, help="seconds between polls")
     ap.add_argument("--hours", type=float, default=12, help="exit after this long")
     args = ap.parse_args()
+    for i in args.items:
+        parse(i)  # fail fast on a bad item
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    running = live_watcher()
 
-    watched = [parse(i) for i in args.items]
-    replace_previous()
+    if args.update:
+        ITEMS_FILE.write_text("\n".join(args.items) + "\n")
+        if running:
+            print(f"Updated watcher {running}: {' '.join(args.items)}")
+            return 0
+        print("No watcher runs. Start one in the background with the same items.")
+        return 1
+    if running:
+        # Replacing a live watcher would end it, and its exit wakes the thread
+        # for nothing. Change its list instead.
+        ITEMS_FILE.write_text("\n".join(args.items) + "\n")
+        print(f"Watcher {running} already runs; its list is now: {' '.join(args.items)}")
+        return 0
+
+    ITEMS_FILE.write_text("\n".join(args.items) + "\n")
+    PID_FILE.write_text(str(os.getpid()))
     deadline = time.time() + args.hours * 3600
     base, errors = {}, 0
 
     while True:
+        items = ITEMS_FILE.read_text().split()
+        watched = [parse(i) for i in items]
+        base = {k: v for k, v in base.items() if k in items}  # a dropped item is forgotten
         try:
             snaps = {w["item"]: snapshot(w) for w in watched}
             errors = 0
@@ -150,7 +177,7 @@ def main():
                                          "items": snaps}, indent=1))
         fired = []
         for item, snap in snaps.items():
-            if item in base:
+            if item in base:  # an item seen for the first time is its baseline
                 for change in changes(base[item], snap):
                     fired.append(f"{item}  {change}")
             base[item] = snap

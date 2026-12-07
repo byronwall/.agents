@@ -167,9 +167,14 @@ change. The exit wakes this thread.
   waits on Byron stays silent.
 - Watch only what can change without Byron: rows that wait on CI, a worker's
   PR, a conflict or a release build. Leave out rows that wait only on Byron.
-- On a wake: act on the changed items, then re-arm with the full list in the
-  same turn. A new run replaces the old one (pid file), so re-arming is safe.
-- Re-arm at the end of every turn where the list changed. After an app
+- On a wake the watcher has exited: act on the changed items, then start a
+  new one in the background with the full list, in the same turn.
+- To change the list while a watcher runs, run `wake.py --update <items>` in
+  the foreground. It rewrites the list file the watcher reads each poll, so
+  the watcher keeps running and no exit wakes the thread. Never kill or
+  replace a live watcher: its exit costs a turn. A background start while one
+  runs only rewrites the list.
+- Update the list at the end of every turn where it changed. After an app
   restart, compaction or usage-limit stop, check
   `~/.cache/daily-orchestrator/wake-heartbeat.json`: a heartbeat older than
   5 minutes means no watcher runs, so arm one.
