@@ -49,8 +49,12 @@ bare "anything else?".
 5. Run the thread sweep (section 8) in the background of the first turn: a
    Sonnet subagent can sort the threads while you check the plan.
 6. Do Byron's first goal at once. With no goal, give the loop's report.
-7. Arm the wake watcher (section 5a) for every ledger row that waits on CI,
-   a merge or a new PR.
+7. Read the open Plan Viewer notes: `grep -l '^note: open'
+   reference/notes/*.md tasks/*/notes/*.md`. Each one is Byron's request on a
+   plan section. Route it like any request (a task, then a worker), then set
+   `note: done` and add a line that links the task.
+8. Arm the wake watcher (section 5a) with `notes` and every ledger row that
+   waits on CI, a merge or a new PR.
 
 **Day or night.** Ask nothing; read it from the clock and Byron's words.
 
@@ -143,12 +147,14 @@ prints nothing while nothing changes (no model tokens), and exits on the first
 change. The exit wakes this thread.
 
 ```bash
-~/.agents/skills/daily-orchestrator/scripts/wake.py srcly#651 srcly#643 srcly@fix/some-branch
+~/.agents/skills/daily-orchestrator/scripts/wake.py notes srcly#651 srcly#643 srcly@fix/some-branch
 ```
 
 - Run it with Bash `run_in_background: true`. Items: `repo#PR` (owner
   `byronwall` by default, or `owner/repo#PR`) and `repo@branch` (wakes when the
-  branch gets a PR).
+  branch gets a PR). `notes` wakes on a new Plan Viewer note with
+  `note: open`, so a note Byron leaves in the viewer reaches this thread.
+  Always include `notes`.
 - It wakes on: CI on the head commit turns pass or fail, merged or closed,
   CONFLICTING, draft flag changed, a branch's new PR. A new push (pending) is
   silent. The first poll is the baseline, so a PR that is already green and
