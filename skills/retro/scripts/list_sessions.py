@@ -515,7 +515,7 @@ def metrics(cs):
 
 def context_stats(path):
     """Context use of the main thread: first and peak prompt size, total tokens read, compactions."""
-    sizes, compactions, seen, fresh, written, out, eq = [], 0, set(), 0, 0, 0, 0.0
+    sizes, boundaries, summaries, seen, fresh, written, out, eq = [], 0, 0, set(), 0, 0, 0, 0.0
     with open(path, errors="replace") as f:
         for line in f:
             try:
@@ -524,8 +524,12 @@ def context_stats(path):
                 continue
             if rec.get("isSidechain"):
                 continue
-            if rec.get("isCompactSummary") or rec.get("subtype") == "compact_boundary":
-                compactions += 1
+            # One compaction writes a compact_boundary record and an isCompactSummary
+            # record; count the boundary, or the summary when no boundary was logged.
+            if rec.get("subtype") == "compact_boundary":
+                boundaries += 1
+            elif rec.get("isCompactSummary"):
+                summaries += 1
             m = rec.get("message") or {}
             u = m.get("usage") if rec.get("type") == "assistant" else None
             if not u or m.get("id") in seen:
@@ -542,7 +546,7 @@ def context_stats(path):
                    + 0.1 * u.get("cache_read_input_tokens", 0) + 5 * u.get("output_tokens", 0))
             sizes.append(u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0))
     return {"calls": len(sizes), "first_k": sizes[0] // 1000 if sizes else 0, "peak_k": max(sizes, default=0) // 1000,
-            "total_m": round(sum(sizes) / 1e6, 1), "compactions": compactions,
+            "total_m": round(sum(sizes) / 1e6, 1), "compactions": boundaries or summaries,
             "fresh_k": fresh // 1000, "written_k": written // 1000, "out_k": out // 1000, "eq_m": round(eq / 1e6, 2)}
 
 
