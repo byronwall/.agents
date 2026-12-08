@@ -176,10 +176,15 @@ change. The exit wakes this thread.
   runs only rewrites the list.
 - Update the list at the end of every turn where it changed. After an app
   restart, compaction or usage-limit stop, check
-  `~/.cache/daily-orchestrator/wake-heartbeat.json`: a heartbeat older than
-  5 minutes means no watcher runs, so arm one.
-- It exits with `WATCHER STOPPED` after 5 failed polls and `WATCHER EXPIRED`
-  after 12 h. Re-arm on either if items remain.
+  `~/.cache/daily-orchestrator/wake-heartbeat.json`. If its `next_poll` is
+  more than 5 minutes ago, no watcher runs, so arm one.
+- When a poll fails (network or `gh`), the watcher backs off: it waits 90 s,
+  then twice as long each time, up to 10 minutes. It keeps polling. A good
+  poll sets the wait back to 90 s. The heartbeat shows `failures`,
+  `next_poll` and `last_error`, so a watcher that backs off is not dead.
+- It exits with `WATCHER STOPPED: auth` on an auth failure (HTTP 401). Tell
+  Byron to run `gh auth login`, then re-arm. It exits with `WATCHER EXPIRED`
+  after 12 h. Re-arm if items remain.
 - Do not use `CronCreate` or `ScheduleWakeup` for this. Each fire is a full
   turn over this thread's context, even when nothing changed.
 

@@ -24,8 +24,13 @@ each poll. To change the list, run `wake.py --update <items>` in the
 foreground: the watcher keeps running, so no exit wakes the thread. A new
 item is a baseline on its first poll. A background start while a watcher
 runs only rewrites the list.
-Each poll writes a heartbeat file. After 5 failed polls in a row, or after
---hours, it prints why and exits, because silence must not hide a dead watcher.
+Each poll writes a heartbeat file with the failure count and the next poll
+time, so a reader can tell a watcher that backs off from a dead one.
+When a poll fails (network or `gh`), the watcher waits longer before the next
+poll: 90 s, then double, up to 10 minutes. A good poll resets the wait to 90 s.
+The watcher exits only on an auth failure (`WATCHER STOPPED: auth`) or after
+--hours (`WATCHER EXPIRED`).
+Set DAILY_ORCH_STATE_DIR to keep the state files in another folder (for tests).
 """
 
 import argparse
@@ -36,7 +41,7 @@ import sys
 import time
 from pathlib import Path
 
-STATE_DIR = Path.home() / ".cache" / "daily-orchestrator"
+STATE_DIR = Path(os.environ.get("DAILY_ORCH_STATE_DIR") or Path.home() / ".cache" / "daily-orchestrator")
 PID_FILE = STATE_DIR / "wake.pid"
 HEARTBEAT = STATE_DIR / "wake-heartbeat.json"
 ITEMS_FILE = STATE_DIR / "wake-items.txt"
@@ -50,6 +55,11 @@ def gh_json(args):
     if not out.stdout.strip():
         raise RuntimeError(out.stderr.strip() or f"gh {' '.join(args)} gave no output")
     return json.loads(out.stdout)
+
+
+def is_auth_error(exc):
+    text = str(exc).lower()
+    return "401" in text or "gh auth login" in text or "authentication" in text
 
 
 def parse(item):
@@ -132,6 +142,8 @@ def main():
     ap.add_argument("--update", action="store_true",
                     help="rewrite the running watcher's list and exit; run it in the foreground")
     ap.add_argument("--interval", type=int, default=90, help="seconds between polls")
+    ap.add_argument("--max-backoff", type=int, default=600,
+                    help="longest wait in seconds after failed polls")
     ap.add_argument("--hours", type=float, default=12, help="exit after this long")
     args = ap.parse_args()
     for i in args.items:
@@ -156,7 +168,17 @@ def main():
     ITEMS_FILE.write_text("\n".join(args.items) + "\n")
     PID_FILE.write_text(str(os.getpid()))
     deadline = time.time() + args.hours * 3600
-    base, errors = {}, 0
+    base, errors, snaps = {}, 0, {}
+
+    def beat(wait, last_error=None):
+        now = time.time()
+        HEARTBEAT.write_text(json.dumps({
+            "pid": os.getpid(),
+            "at": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(now)),
+            "failures": errors,
+            "next_poll": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(now + wait)),
+            "last_error": last_error,
+            "items": snaps}, indent=1))
 
     while True:
         items = ITEMS_FILE.read_text().split()
@@ -166,15 +188,19 @@ def main():
             snaps = {w["item"]: snapshot(w) for w in watched}
             errors = 0
         except Exception as exc:  # gh or network failure
-            errors += 1
-            if errors >= 5:
-                print(f"WATCHER STOPPED: 5 failed polls in a row; last error: {exc}")
+            if is_auth_error(exc):
+                print(f"WATCHER STOPPED: auth; run `gh auth login`, then re-arm. Error: {exc}")
                 return 2
-            time.sleep(args.interval)
+            if time.time() > deadline:
+                print(f"WATCHER EXPIRED after {args.hours} h; last poll failed: {exc}")
+                return 0
+            errors += 1
+            wait = min(args.interval * 2 ** (errors - 1), args.max_backoff)
+            beat(wait, str(exc)[:300])
+            time.sleep(wait)
             continue
 
-        HEARTBEAT.write_text(json.dumps({"pid": os.getpid(), "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
-                                         "items": snaps}, indent=1))
+        beat(args.interval)
         fired = []
         for item, snap in snaps.items():
             if item in base:  # an item seen for the first time is its baseline
