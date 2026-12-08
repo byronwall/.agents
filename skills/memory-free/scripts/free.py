@@ -359,6 +359,8 @@ def main():
         i["grow"] = growth(i["pids"], a, b, wait)
         if i["tier"] == "ask" and i["mem"] < KEEP_MB and i["grow"] < GROW_MB:
             i["tier"] = "keep"
+        if i["tier"] == "ask" and i["session"] and i["state"] == "running":
+            i["tier"] = "active"  # a running session owns it: never in the kill-all line
         if "--aggressive" in args and i["tier"] == "ask" and i["kind"] in ("dev-server", "test-run") \
                 and i["grow"] < GROW_MB:
             i["tier"] = "safe"
@@ -366,16 +368,16 @@ def main():
     safe = [i for i in items if i["tier"] == "safe"]
     ask = [i for i in items if i["tier"] == "ask"]
     section("KILLED" if do_kill else "SAFE to kill", safe)
-    section("ASK", ask)
+    section("ASK (leftovers, no running session owns them)", ask)
+    active = [i for i in items if i["tier"] == "active"]
+    if active:
+        section("ACTIVE (a running session owns these; left alone)", active)
     gui = sorted(((m, n) for n, m in apps.items() if m >= GUI_MB), reverse=True)
     if gui:
         print("\n== APPS Byron can quit: " + ", ".join(f"{n} {m}M" for m, n in gui))
     pids = [str(x) for i in ask if not i["cmd"] for x in i["pids"]]
     if pids:
         print(f"\n== Kill all ASK: kill {' '.join(pids)}")
-    notify = [i for i in ask if i["state"] == "running"]
-    if notify:
-        print("   After that, tell: " + ", ".join(f"{i['session']} ({i['name']})" for i in notify))
 
     if do_kill and safe:
         kill(safe)

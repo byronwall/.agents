@@ -28,6 +28,8 @@ Flags:
 - `NEXT: done`: write the report.
 - `NEXT: ask (...)`: ask one wrap-up question ("Kill the rest?") with "Kill them" / "Leave them" buttons. List each ASK row with its size, growth and owner, GROWING rows first.
 
+ACTIVE rows (a running session owns them) are listed apart and left alone; mention them in the report but do not ask about them.
+
 Never quit GUI apps yourself. Name the ones in the `APPS` line so Byron can quit them.
 
 ## Step 3: if Byron says yes
@@ -36,22 +38,17 @@ Run the printed `Kill all ASK:` line exactly. If he names only some rows, run `k
 
 If an ASK row is a Docker row, its `kill` pids are not in that line. Run `osascript -e 'quit app "Docker Desktop"'` instead.
 
-## Step 4: tell the owning session
+## Step 4: tell the owning session (rare)
 
-The `After that, tell:` line names each running session that lost a process. Send each one a message (`SendMessage` to its `local_…` id). Include:
-
-- what was killed and that its failure is expected;
-- the size and growth evidence;
-- how to rerun safely: cap workers (`--pool=forks --poolOptions.forks.maxForks=2` or `maxWorkers: 2`), run one suite at a time, find the heavy file with `--logHeapUsage`, and leave no orphaned processes.
-
-A session that is mid-turn queues the message. Auto mode blocks `stop_session` on sessions you didn't start, so if Byron wants the message delivered now, he presses Stop in that session.
+ACTIVE rows are never in the kill line, so normally no session loses anything and nobody needs a message. Only if Byron explicitly told you to kill an ACTIVE row, `SendMessage` that session's `local_…` id with what was killed, the size and growth evidence, and how to rerun safely (cap workers, one suite at a time, `--logHeapUsage`, no orphans).
 
 ## What the script decides
 
 | Tier | What's in it |
 |---|---|
 | SAFE (killed) | TypeScript servers whose session is idle, or that run over an hour, or whose project folder is gone; dev servers whose session is idle; orphaned node processes and test runs that serve no port; Docker's VM when no containers run |
-| ASK | Other TypeScript servers, dev servers and test runs; node processes with a live parent; orphans that serve a port; Docker with containers |
+| ACTIVE (left alone) | Anything whose environment names a running session: that session is using it and would just restart it. Listed separately, never in `Kill all ASK`. Kill only if Byron names it |
+| ASK | Leftovers: other TypeScript servers, dev servers and test runs; node processes with a live parent; orphans that serve a port; Docker with containers |
 | keep | Claude.app, `claude` CLIs, WindowServer, system processes, GUI helpers, and any ASK item under 300 MB that is not growing |
 
 - A test run is one row. The row holds the root runner and all of its descendants, so one kill stops all of them.
