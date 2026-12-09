@@ -24,12 +24,13 @@ This skill is app-agnostic. Take the app's facts (how to start it, its ports, it
 
 A round costs tokens mostly through calls on a long context, not through the code written. In TASK-0110 one Opus thread built two rounds: 3.35M input-token units in 36 minutes, 66% of it cache reads of a 166k–369k context. Round 1 alone took 52 calls at an average of 247k. Split the work so the long, careful context stays small:
 
-1. **Fresh lead.** Start the mockup work in its own session, or after a clear. Give it the task ID and the intent, not the history of the search that came before.
+1. **Fresh lead.** Start the mockup work in its own session, or after a clear. Give it the task ID and the intent, not the history of the search that came before. The lead holds the intent, the reviewer's reads and the write-ups, and never needs the mock code in its context. End each round with run state in the task. When the lead is past about 150k and the reviewer's read will come after the prompt cache expires (an hour), start a parked fresh lead for the next round (its brief: wait for the read, then continue from the task's run state) and point the reviewer to it, instead of resuming a context that sat idle.
 2. **The lead keeps the judgment.** It reads the real page (step 2), probes the data, mounts the switch (step 3), and writes the kit once: shared components, `mockdata.json`, a `shoot.sh <label> [width]` script, and a README in the mock folder with the port, flag and screenshot command. Round 2 reuses the kit.
 3. **One spec per view, about 15 lines:** the jobs it supports, the layout at the main width, which data fields it shows, and one hard case.
 4. **Builders in parallel.** Start one Sonnet subagent per view, all in one message. Each edits only its own file (the lead pre-creates a stub per label in the switch), runs the type check and `shoot.sh`, looks at its own screenshot at half scale, fixes it, and returns the path, what did not fit, and what it changed from the spec. Builders do not edit the kit.
-5. **Review a contact sheet.** The lead joins the screenshots into one image (`magick montage r1-*.png -geometry 1600x1000+8+8 -tile 2x r1-sheet.png`) and reads it once at about 1600px wide. Zoom with a crop only where detail matters. Send fixes back to the same builder with `SendMessage`.
-6. **Full-size images go to the reviewer, not into the lead's context.** Send them with `SendUserFile` and link them in the task. Read a screenshot once, at the smallest scale that answers the question, and never re-read it.
+5. **One painter, one builder.** When every direction hooks the same shared code (one canvas painter, one animation layer), parallel builders would edit the same file. Start one builder subagent for the whole round instead. It reads the reviewer's own words in the intent and feedback sections, reads the painter at the hook points the kit names, writes one module with a branch per label, type-checks, shoots every label with the kit, looks at its own shots at half scale, fixes what's broken, and returns the paths, each label's trade-off line and what it couldn't show. Give it the model the workspace's routing policy names for mockup builds; a builder stronger than the lead is fine, since the code quality is made here. Send fix passes to the same builder with `SendMessage` while the round is open, and start a fresh one for the next round.
+6. **Review a contact sheet.** The lead joins the screenshots into one image (`magick montage r1-*.png -geometry 1600x1000+8+8 -tile 2x r1-sheet.png`) and reads it once at about 1600px wide. Zoom with a crop only where detail matters. Send fixes back to the same builder with `SendMessage`.
+7. **Full-size images go to the reviewer, not into the lead's context.** Send them with `SendUserFile` and link them in the task. Read a screenshot once, at the smallest scale that answers the question, and never re-read it.
 
 For a single quick mockup (below), skip the builders; the lead does it directly.
 
@@ -52,7 +53,8 @@ For a single quick mockup (below), skip the builders; the lead does it directly.
 3. Render each mockup inside the real shell. Replace or add only the part under design; keep the navigation, the other panels and the page around it real.
 4. Use the app's own components and tokens: its CSS variables or theme values for color, type, spacing, radius and shadow. Add no new colors, fonts or sizes. When a direction needs something the app does not have, build it from the app's tokens so it looks native.
 5. Make a mockup interactive only where the interaction is the point (a hover card, an open menu, a step through a list). Otherwise a static state is enough, with each important state as its own label or flag.
-6. Never commit, push or open a PR from these edits. They are throwaway. Keep the scratch checkout until the build is done, because the build uses the mock code as a reference.
+6. **Build it live when HTML can't stand in.** When the feature is a transition or an animation, or the surface is drawn by a canvas or WebGL painter, build each direction as a flag-switched layer in the real painter, fed by the app's real data path, in a scratch checkout cut from the branch the reviewer names. One mock folder, one switch, labels and screenshots still apply. Settle it once, as the last of the intent questions, never as a separate stop: "Mock or live? I'd build round 1 live on `<branch>` because `<reason>`; it stays scratch unless you say it becomes the prototype." Ask even when the answer looks obvious; it costs nothing in a list he is already answering.
+7. Never commit, push or open a PR from these edits. They are throwaway. Keep the scratch checkout until the build is done, because the build uses the mock code as a reference. When the reviewer calls a mockup "the prototype" or asks to get it implemented, ask in one line, before the next round, whether the scratch checkout becomes the prototype's branch (`prototype-run` Phase 6) or stays scratch.
 
 ## 4. Round 1: breadth
 
@@ -67,9 +69,10 @@ Label every mockup so that the label is unique across all rounds: `R1-A`, `R1-B`
 
 1. For each mockup and each important state: navigate to its URL, then resize the window, then take the screenshot. A blank tab can't be resized, so always navigate first.
 2. Take a screenshot at every width the feature can live at: a wide desktop, a narrow panel or split view, a phone when the app supports one. A layout that only works at one width is a finding.
-3. Use one fixed size per width across all mockups (for example 1600×1000 at 2x), and state the size in the mockups section, so the reviewer compares like with like.
-4. Save each one to the mockups folder as `r<round>-<letter>-<name>[-<width>].png`.
-5. Browser traps: run JavaScript as its own call, never as a placeholder inside a batch of actions; take a fresh screenshot before you click by coordinate after the page changes; prefer element refs, read from the current page.
+3. **Motion.** For a transition, shoot frame strips with a script (headless Playwright, since the browser tool can't hold a 60 ms cadence): about 12 frames 60 ms apart from the trigger and 8 frames 40 ms apart from the dismissal, tiled into one image per label (`r1-a-motion-open.png`, `r1-a-motion-close.png`). When the feature waits on data, add a flag that holds the data back (`&slow=6000`) and shoot the wait. Look at each strip once, at half width or less; the full-size strip goes to the reviewer.
+4. Use one fixed size per width across all mockups (for example 1600×1000 at 2x), and state the size in the mockups section, so the reviewer compares like with like.
+5. Save each one to the mockups folder as `r<round>-<letter>-<name>[-<width>].png`.
+6. Browser traps: run JavaScript as its own call, never as a placeholder inside a batch of actions; take a fresh screenshot before you click by coordinate after the page changes; prefer element refs, read from the current page.
 
 ## 6. Show them and record the read
 
@@ -79,7 +82,7 @@ Label every mockup so that the label is unique across all rounds: `R1-A`, `R1-B`
 
 ## 7. Round 2: depth
 
-1. Build **5 to 10 mockups** that blend and deepen what he liked: two or three per kept direction, plus one distilled recommendation that combines the best of them.
+1. Build **5 to 10 mockups** that blend and deepen what he liked: two or three per kept direction, plus one distilled recommendation that combines the best of them. When he keeps one direction and asks to perfect it, round 2 is that one label deepened (`R2-A`), with every concern answered and the hard cases (item 3) as their own flags, not blends nobody asked for.
 2. Answer every concern from round 1, and list the changes as bullets at the top of the round ("links are no longer blue", "the facts are a table instead of cards").
 3. Show the **hard cases**: long and short values, many items and one item, the empty state, loading, an error, a gnarly input, the narrowest width. A mockup that only shows the happy path makes the build guess the rest.
 4. When the feature is a flow (click here, land there), draw how the views connect with a `draftably` diagram, and put the screens in the order a user meets them.

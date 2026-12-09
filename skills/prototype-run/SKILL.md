@@ -22,6 +22,7 @@ A run is several sessions, never one. The thread that receives Byron's request i
 | Thread | Model | Phases | Holds |
 | --- | --- | --- | --- |
 | Design session, one per prototype | Opus | 1 to 4 | The prototype's task: intent, mockups, shape, plan, evals |
+| Mockup builder, one subagent of the design session per round, when the directions share one painter | The workspace's routing row for mockup builds; otherwise Opus | 2 and 3 | That round's mock module in the scratch checkout and its screenshots; returns paths and notes, never writes the task |
 | Fixture session, one per run (only when needed) | Opus | 5, then refreshes on request | The fixture, and the base branch if there is one |
 | Run orchestrator, one per run | Opus | 5 to 11 | The coordinating task: run brief, run log, heartbeat, summary |
 | Build session, one per milestone per prototype | Opus | 6 to 8 | Its milestone on the prototype's branch; Run state and decisions in the task |
@@ -29,7 +30,7 @@ A run is several sessions, never one. The thread that receives Byron's request i
 | Feedback hub, one per prototype per review day | Opus | 10 | Each recording's breakdown, Byron's answers, process lessons, the handoff to re-record |
 | Fix session, one per feedback round | Opus | 10 | That round's fixes on the prototype's branch, after-shots, the PR body |
 
-Blind eval attempts run on Sonnet; Codex reviews, councils and writes server code and tests, never UI. Briefs for each thread are in [references/session-briefs.md](references/session-briefs.md). Pass the model explicitly on every spawn; for anything not in this table, follow the workspace's model-routing policy if it has one. A single prototype still gets separate design and build sessions; the orchestrator can be the thread Byron started.
+Blind eval attempts run on Sonnet; Codex reviews, councils and writes server code and tests, never UI. Briefs for each thread are in [references/session-briefs.md](references/session-briefs.md). Pass the model explicitly on every spawn; for anything not in this table, follow the workspace's model-routing policy if it has one. A single prototype still gets separate design and build sessions; the orchestrator can be the thread Byron started. The mockup builder is a subagent, not a session, so Byron answers one design session for the whole of Phases 1 to 4.
 
 ## Phases at a glance
 
@@ -62,7 +63,7 @@ Exit: tasks exist, scope and completeness are recorded, design sessions are runn
 ## Phase 1: Questions
 
 1. Read the pitch, the related code and earlier work with `software-design-sleuth` (intent recovery). Use read-only Sonnet or Codex surveys for wide code reading.
-2. **First message to Byron: a plain written numbered list of 8 to 15 questions**, never a multiple-choice question tool. Cover who uses it first and why, where they get into it, what the first slice must answer, the agent's role and what it must never do (if there's an agent), cost and freshness, what's out of scope, hard constraints, and what data the feature needs to be worth looking at.
+2. **First message to Byron: a plain written numbered list of 8 to 15 questions**, never a multiple-choice question tool. Cover who uses it first and why, where they get into it, what the first slice must answer, the agent's role and what it must never do (if there's an agent), cost and freshness, what's out of scope, hard constraints, what data the feature needs to be worth looking at, and, last, whether the mockups are built live in the app's painter (`ui-mockups` step 3, item 6).
 3. He answers by voice-over, often in one long paste. Record it as `intent/intent-brief.md` in the task, his words kept where they decide something, plus a short Intent section in the task file.
 4. When his answer asks for a comparison, run `consider-contrast` inline and record the pick.
 

@@ -8,10 +8,14 @@ Start-session briefs for each kind of thread in a prototype run. Fill in the bra
 >
 > 1. Keep all notes, intent and screenshots in [task].
 > 2. First message to Byron: a plain written numbered list of 8 to 15 intent questions, not a question tool. Cover [the topics that matter for this feature]. He'll answer by voice-over; record it as intent with `software-design-sleuth`.
-> 3. Then mockups per Phases 2 and 3 with the `ui-mockups` skill: 3 to 5 directions built inside the running app with real tokens, labelled `R1-A`…, screenshotted into the task, each with a one-line direction and trade-off; then a depth round after his read. Never commit the mockup edits or open a PR from the scratch checkout. [Sibling sessions] run the app on other ports; check before starting yours.
+> 3. Then mockups per Phases 2 and 3 with the `ui-mockups` skill: 3 to 5 directions built inside the running app with real tokens, labelled `R1-A`…, screenshotted into the task, each with a one-line direction and trade-off; then a depth round after his read. When the directions share one painter, each round's code is written by one mockup builder subagent (brief below) on [the model the routing names], so the code stays out of this session. Never commit the mockup edits or open a PR from the scratch checkout. [Sibling sessions] run the app on other ports; check before starting yours.
 > 4. After he says to scope it: Phase 4's shape brief, data path, fixture needs, implementation plan and `evals.md`, then ask for his approval.
 >
 > Done when Byron has approved the shape and plan. Don't build beyond the mockups in this session; fresh build sessions implement it.
+
+## Mockup builder (Phases 2 and 3), subagent of the design session
+
+> Build round [N] of the [feature] mockups in the scratch checkout [path] (port [P]; never commit). Read [task]'s intent brief and, from round 2, its Round [N−1] feedback section: build to the reviewer's own words, not to a summary. Labels: [R1-A …], each with its one-line direction: [spec]. Hook into [painter file] at [the kit's hook points]; put all code in [mock folder]/[module], one branch per label, behind `?mock=<label>`. Type-check, shoot every label with [the kit's shoot command] (stills at every width, motion strips, the slow-data state), look at each shot once at half scale, fix what's broken, then stop. Return each screenshot path, each label's trade-off line, what you couldn't show and what you changed from the spec. Don't write the task file; the design session does.
 
 ## Fixture session (Phase 5), Opus
 
