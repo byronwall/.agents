@@ -225,6 +225,26 @@ an expired cache. An old thread can hold 500k tokens. So:
 - Before any send, check `isRunning` with `get_session`. If it is idle, use
   the rules above to decide; say in one line why the wake is worth it.
 
+### Resume after a usage limit
+
+Byron prefers finished tasks to many half-done ones, and fresh sessions to
+revived ones.
+
+- Before workers hit the limit (about 85% of the 5-hour window), tell each
+  running one to commit, push, write its resume step in its task, and stop.
+- Arm one trigger at the reset: a one-time scheduled task that messages this
+  thread. Never let several threads resume themselves at once.
+- Keep a resume queue in the ledger, most important first: work Byron named,
+  then nearly done stacks, then P0s, then open-ended loops. Start the next
+  item only when the budget left in the window fits its size. Run one
+  session at a time unless the running one uses little.
+- Resume an item in a NEW session started in the old worker's worktree
+  (`cwd` = that path, `use_worktree: false`), briefed from the task's handoff
+  and the branch's commits. It may read the old thread with `list_events`.
+- Message an old thread to revive it only when it is live and `get_usage`
+  with its session id shows under 200k tokens of context. An idle thread
+  reports no context size: treat it as too large.
+
 ## 6. The ledger
 
 Keep a `## Orchestration` section at the end of today's plan, before
