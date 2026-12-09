@@ -247,6 +247,7 @@ Byron asked for "buttery smooth" page changes: panes that change width between p
 
 ## Diagrams
 
+- Never use a radial layout: no onion, sunburst, ring, chord, radial tree or pie for structure. Use rectangles on a grid: a treemap, a table or a matrix. Why: he called an onion layout "terrible" (Dec 2026); angles hide size, and the labels do not fit.
 - Prefer wide, left-to-right layouts over tall ones.
 - Run the core path as a straight spine down the center.
 - Arrows land on node edges, not in the middle of a shape, and avoid crossing.
