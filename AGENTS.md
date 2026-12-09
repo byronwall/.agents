@@ -123,6 +123,8 @@ Pick the best-fit model for each subagent, worker session, or dedicated task. Do
   - Claude: Opus 5.5 (`opus`).
   - Codex: GPT-5.6 Sol at High reasoning for an orchestrator. Terra High for workers.
 - Frontier work: only when the `token-burn` skill picks it, or Byron asks. Claude: Fable 5.2 (`fable`).
+  - Run the session that builds and coordinates on Opus. Give Fable only to a subagent (`model: "fable"` on the Agent tool) for the hard logical analysis: an ordering or race argument, a proof that two code paths agree, a design with no clear answer. A session that runs on Fable spends it on routine coordination.
+  - This holds for burn runs too. Name in the brief the one or two pieces that get Fable.
 
 Rules:
 
