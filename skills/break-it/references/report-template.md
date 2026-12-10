@@ -5,7 +5,7 @@ Write `report.md` in the run folder in this shape. Lead with what broke. Keep he
 ```markdown
 # Break-it: <change, with a few words on what it is> at <short sha>
 
-**Verdict:** <"Not run against the app:" first, when nothing reached a real entry point> <one sentence: what broke at the tested boundary, or which tested behaviors held and where coverage stopped>. <n> candidates: <n> broke (<n> new, <n> pre-existing), <n> held, <n> inconclusive, <n> untested; by triage, <n> test, <n> accepted risk (<n> of them probed anyway), <n> skipped.
+**Verdict:** <"Not run against the app:" first, when nothing reached a real entry point> <one sentence: what broke at the tested boundary, or which tested behaviors held and where coverage stopped>. <n> candidates: <n> breaks that count (`cheese.py finish`), <n> minor, <n> pre-existing, <n> held, <n> inconclusive, <n> untested; by triage, <n> test, <n> accepted risk (<n> of them probed anyway), <n> skipped.
 
 - **Target:** `<base>...<head>`, run against <dev server / test harness / unit probe>, <date>
 - **Boundary:** [1-boundary.draft](diagrams/1-boundary.draft) — <one line: the entry points and where failures show>
@@ -16,6 +16,8 @@ Write `report.md` in the run folder in this shape. Lead with what broke. Keep he
 ## Fix list
 
 <paste the fix list from `cheese.py finish ledger.json`: one row per new break worse than cosmetic, what closes it and who owns it. "None" when nothing new broke.>
+
+When a fix has landed, its `F` rows go here too: the original probe and one neighboring shape on the fix commit. A broken `F` row (a fix regression) is the first row.
 
 ## Plain journey
 
@@ -42,9 +44,13 @@ The two or three common actions done on head and base, with the side-by-side scr
 
 Each claim from the PR description, docs or comments that a probe contradicted, with the probe and its output. Listed whatever the harm, because the reviewer will take the claim at face value.
 
+## Minor
+
+<one line per cosmetic break from `cheese.py finish`'s "Minor (cosmetic)" list, and each broke-below with `route: "none"`. No cards, no diagrams; not in the verdict's count.>
+
 ## Pre-existing breaks
 
-One line each for `base: same` breaks, with a suggested issue title. They don't block the change and stay out of the verdict.
+One line each for `base: same` breaks, with a link to the drafted issue (`issue` in the ledger). They don't block the change and stay out of the verdict. A `base: same` break that this change makes reachable (`newly_reachable`) is not here: it is on the fix list.
 
 ## Accepted risk
 

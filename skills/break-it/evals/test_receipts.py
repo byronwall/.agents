@@ -30,7 +30,7 @@ class ReceiptTests(unittest.TestCase):
 
     def check(self, code, *messages, mode="finish"):
         ledger = self.run_dir / "ledger.json"
-        ledger.write_text(json.dumps({"candidates": [self.candidate]}))
+        ledger.write_text(json.dumps({"candidates": [self.candidate, *getattr(self, "extra", [])]}))
         proc = subprocess.run([sys.executable, SCRIPT, mode, ledger], capture_output=True, text=True)
         self.assertEqual(proc.returncode, code, proc.stdout + proc.stderr)
         for message in messages:
@@ -69,7 +69,36 @@ class ReceiptTests(unittest.TestCase):
         self.candidate.update(status="broke", base="differs", fix="keep the draft", reached="stack")
         self.check(1, "C8", "broke-below")
         self.candidate.update(status="broke-below", note="needs a running server with Settings")
-        self.check(0, "evidence complete", "Reached the real entry point: 0 of 1", "Not run against the app")
+        self.check(1, "C8", "route")
+        self.candidate["route"] = "an admin presses Apply after editing the draft"
+        self.check(0, "evidence complete", "Reached the real entry point: 0 of 1", "Not run against the app",
+                   "Breaks that count: 1")
+        self.candidate["route"] = "none"
+        self.check(0, "Breaks that count: 0", "no caller (accepted risk): 1")
+
+    def test_only_real_new_breaks_count(self):
+        del self.candidate["control"]
+        self.candidate.update(status="broke", base="same")
+        self.check(1, "C8", "issue")
+        self.candidate["issue"] = "tasks/TASK-0001/jira-draft-settings.md"
+        self.check(0, "Breaks that count: 0", "Pre-existing, issue drafted: 1")
+        self.candidate["newly_reachable"] = "this change wires Apply to the old draft path"
+        self.check(1, "C8", "fix")
+        self.candidate.update(fix="keep the draft; settings owner", harm="cosmetic")
+        self.check(0, "Breaks that count: 0", "Minor (cosmetic): 1")
+
+    def test_fix_commit_reruns(self):
+        del self.candidate["control"]
+        self.candidate.update(status="broke", base="differs", fix="keep the draft", fixed_in="def5678")
+        self.check(1, "C8", "two F rows")
+        rerun = {**self.candidate, "id": "F1", "fixes": "C8", "revision": "def5678", "status": "broke"}
+        for key in ("fixed_in", "fix"):
+            rerun.pop(key)
+        rerun["fix"] = "fix the fix"
+        neighbor = {**rerun, "id": "F2", "reached": "stack", "status": "broke-below",
+                    "note": "server needed", "route": "none"}
+        self.extra = [rerun, neighbor]
+        self.check(0, "evidence complete", "Fix regressions: 1", "F1")
 
     def test_rare_hole_says_why(self):
         self.candidate["holes"] = [{"condition": "click lands on the padding", "freq": "rare"}]

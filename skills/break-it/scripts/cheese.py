@@ -10,7 +10,7 @@ so two agents triaging the same ledger put each candidate in the same bucket.
     cheese.py results ledger.json           # Markdown results table for the report
     cheese.py draft ledger.json C3 > c3.draft   # Swiss-cheese diagram for one candidate
     cheese.py check ledger.json             # permissive work-in-progress check
-    cheese.py finish ledger.json            # verify final receipts, entry-point reach, the fix list and coverage gaps
+    cheese.py finish ledger.json            # verify receipts, entry-point reach, fix-commit reruns; print breaks that count, fix list, gaps
 
 See references/example-ledger.json for a worked example.
 """
@@ -178,7 +178,7 @@ def finish(data: dict, run: Path) -> int:
     if not data.get("candidates"):
         errors.append("ledger needs at least one candidate")
     tested = reached_entry = 0
-    fixes = []
+    fixes, counted, minor, no_route, pre_existing = [], [], [], [], []
     for index, c in enumerate(data.get("candidates", [])):
         cid = c.get("id") or f"#{index}"
         status = c.get("status")
@@ -208,7 +208,28 @@ def finish(data: dict, run: Path) -> int:
                 errors.append(f"{cid}: broke-below needs a note saying what it would take to reach the entry point")
             if not str(c.get("user_sees", "")).strip():
                 errors.append(f"{cid}: missing user_sees, what the person in who sees, in their words")
-            if status == "broke" and c.get("base") in {"differs", "n/a"} and c.get("harm") != "cosmetic":
+            # A pre-existing hole this change makes reachable counts as new (SKILL.md, Verify).
+            new = c.get("base") in {"differs", "n/a"} or bool(str(c.get("newly_reachable", "")).strip())
+            if status in {"broke", "broke-below"}:
+                route = str(c.get("route", "")).strip()
+                line = f"- {cid} {c.get('title', '')}"
+                if status == "broke-below" and not route:
+                    errors.append(f"{cid}: broke-below needs route: the real caller or actor that reaches this hole "
+                                  "from the entry point, or \"none\" (then it is accepted risk, not a break)")
+                if c.get("harm") == "cosmetic":
+                    minor.append(line)
+                elif status == "broke-below" and route.lower() == "none":
+                    no_route.append(line)
+                elif c.get("base") == "same" and not new:
+                    issue = str(c.get("issue", "")).strip()
+                    if not issue:
+                        errors.append(f"{cid}: a pre-existing {c.get('harm')} break needs issue: a drafted issue path "
+                                      "or tracker key, or newly_reachable if this change opens the route to it")
+                    else:
+                        pre_existing.append(f"{line}: {issue}")
+                else:
+                    counted.append(line)
+            if status == "broke" and new and c.get("harm") != "cosmetic":
                 fix = str(c.get("fix", "")).strip()
                 if not fix:
                     errors.append(f"{cid}: a new {c.get('harm')} break needs fix: what closes it and who owns it")
@@ -235,6 +256,27 @@ def finish(data: dict, run: Path) -> int:
             if h.get("freq") == "rare" and not str(h.get("why", "")).lower().startswith(RARE_WHY):
                 errors.append(f"{c.get('id')}: rare hole {h.get('condition')!r} needs why starting "
                               "'odd action' or 'unlikely timing'")
+    # Fix commits get their own probes (SKILL.md, Verify): F rows rerun the fixed candidate's probe and one
+    # neighboring shape on the fix commit, because fixes for break-it findings are where regressions hid.
+    candidates = data.get("candidates", [])
+    ids = {c.get("id") for c in candidates}
+    regressions = []
+    for c in candidates:
+        cid = str(c.get("id", ""))
+        if cid.startswith("F"):
+            if c.get("fixes") not in ids:
+                errors.append(f"{cid}: an F row needs fixes: the id of the candidate whose fix it rechecks")
+            if c.get("status") == "broke":
+                regressions.append(f"- {cid} {c.get('title', '')} (fix for {c.get('fixes')})")
+        sha = str(c.get("fixed_in", "")).strip()
+        if not sha:
+            continue
+        reruns = [f for f in candidates if str(f.get("id", "")).startswith("F") and f.get("fixes") == cid]
+        if len(reruns) < 2:
+            errors.append(f"{cid}: fixed in {sha} needs two F rows with fixes={cid}, run on the fix commit: "
+                          "the same probe and one neighboring shape (SKILL.md, Verify)")
+        elif not any(f.get("reached") == "entry" and f.get("status") in {"held", "broke"} for f in reruns):
+            errors.append(f"{cid}: its F rows need one tested at the real entry point")
     for error in errors:
         print(f"error: {error}")
     if not errors:
@@ -242,6 +284,15 @@ def finish(data: dict, run: Path) -> int:
     print(f"Reached the real entry point: {reached_entry} of {tested} tested")
     if tested and not reached_entry:
         print("Not run against the app: say so first in the verdict line")
+    # The verdict counts only these; the lists below go in the report's Minor and Pre-existing sections.
+    print(f"Breaks that count: {len(counted)}")
+    for title, rows in (("Fix regressions", regressions), ("Minor (cosmetic)", minor),
+                        ("Below the entry point, no caller (accepted risk)", no_route),
+                        ("Pre-existing, issue drafted", pre_existing)):
+        if rows:
+            print(f"{title}: {len(rows)}")
+            for row in rows:
+                print(row)
     print(f"Fix list: {len(fixes)}")
     for fix in fixes:
         print(fix)

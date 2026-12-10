@@ -8,7 +8,7 @@ An illustrative example in the work-in-progress format is in [example-ledger.jso
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `id` | yes | `C1`, `C2` … stable for the run |
+| `id` | yes | `C1`, `C2` … stable for the run; `X1` … for Codex's candidates; `F1` … for reruns on a fix commit |
 | `title` | yes | The story in one line: who does what, and what goes wrong |
 | `who` | yes in practice | The real person and workflow that would hit it |
 | `trigger` | no | What starts it, for the diagram's first box (defaults to `who`) |
@@ -25,7 +25,12 @@ An illustrative example in the work-in-progress format is in [example-ledger.jso
 | `control` | for held | How you showed the probe can fail |
 | `bucket`, `bucket_reason` | no | Manual override; say why |
 | `subtitle` | for diagrams | What you found, about ten words |
-| `fix` | for a new break | For a `broke` with `base: differs` or `n/a` and harm worse than `cosmetic`: what closes it and who owns it. `cheese.py finish` prints these as the fix list |
+| `fix` | for a new break | For a `broke` with `base: differs` or `n/a` (or `newly_reachable`) and harm worse than `cosmetic`: what closes it and who owns it. `cheese.py finish` prints these as the fix list |
+| `route` | for broke-below | The real caller or actor that reaches the hole from the entry point. `"none"` makes the row accepted risk: it leaves the break count |
+| `newly_reachable` | no | For `base: same`: how this change opens the route to a hole that was already there. The row then counts as new and needs `fix` |
+| `issue` | for a pre-existing break | For `base: same` without `newly_reachable` and harm worse than `cosmetic`: the drafted issue's path in the task folder, or its tracker key |
+| `fixed_in` | once a fix lands | The fix commit. Needs two `F` rows naming this candidate in `fixes`, one at the entry point |
+| `fixes` | for an `F` row | The id of the candidate whose fix this row rechecks; `revision` is the fix commit |
 | `note` | no | Anything else the reader needs; for `broke-below`, what reaching the entry point would take; code references for the holes |
 
 ## Final receipts

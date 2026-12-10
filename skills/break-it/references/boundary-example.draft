@@ -13,18 +13,25 @@ node flag "import_v2 flag" color=slate in=selects
 group change "Changed in this PR"
 node importer "CSV importer\nretries on timeout" color=blue in=change
 
-group shows "Where it shows"
+group shows "Stored rows and the editor table"
 node rows "Stored rows" color=slate in=shows
 node table "Rows table\nin the editor" color=slate in=shows
+# Outcome boxes: one per break (red) and the held defense that is the point of the change (mint), beside where it showed.
+node o2 "C2 · broke\nthe table lists every row twice" color=red in=shows
+node o1 "C1 · held\na rerun of a stored file adds nothing" color=mint in=shows
 
 edge e1 editor -> importer "seam: retry"
 edge e2 nightly -> importer "rerun"
 edge e3 flag -> importer "selects" kind=async
 edge e4 importer -> rows "append"
 edge e5 rows -> table
+edge e6 table -> o2
+edge e7 rows -> o1
 
-legend slate "Who calls it, what selects it, and where it shows"
+legend slate "Callers, the import_v2 flag and outputs"
 legend blue "Changed in this PR"
+legend red "Broke: what the user sees"
+legend mint "Held: what the user sees instead"
 legend line dashed "Read at deploy"
 legend line solid "Calls or writes"
 layout root flow gap=48 fit=slide
