@@ -58,7 +58,9 @@ One line each for **note** candidates: the holes, who'd hit it, and why it's acc
 
 ## Test gaps
 
-Behavior that held but that the suite would not catch if it regressed: the mutation that still passes the tests, and the known-caught mutant that showed the harness can fail.
+First line, the denominator: `<n> changed functions, <m> swept by srcly (<k> mutants: <a> killed, <b> survived, <c> N/A); <d> defenses the change adds, <e> mutated by hand`.
+
+Then behavior that held but that the suite would not catch if it regressed: each surviving mutant (srcly ID, file:line, old → new) with its triage, and the test that now kills it (proved with `srcly mutate --replay`) when one was written. Weak kills, where only an unrelated test failed, go here too.
 
 ## Coverage gaps
 
