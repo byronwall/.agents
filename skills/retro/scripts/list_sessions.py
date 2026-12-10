@@ -18,6 +18,7 @@ Usage:
   list_sessions.py [--project PATH] [--days N | --since YYYY-MM-DD] [--source auto|claude|codex|all]
                    [--all-projects] [--limit N] [--json]
   list_sessions.py --scan [--section S]  # window-wide report; saves metrics on the default window
+  list_sessions.py --words [--days N | --since YYYY-MM-DD]  # what the user typed, all projects and both harnesses
   list_sessions.py --digest FILE         # one session: tools, failures, denials, slow and large calls
   list_sessions.py --last-retro          # previous retro's findings and whether their PRs reached main
   list_sessions.py --ledger              # other repos' findings, with their checks run against this repo
@@ -305,6 +306,143 @@ def digest(path):
     print(f"\n## User messages ({len(c['users'])})")
     for ts, text in c["users"]:
         print(f"--- {ts[:16]}{' STEER' if is_steer(text) else ''}\n{text}")
+
+
+# ---------- words ----------
+
+CMD_ARGS_RE = re.compile(r"<command-args>(.*?)</command-args>", re.S)
+QUOTE_RE = re.compile(r"(?:^>.*(?:\n|$))+", re.M)
+DESKTOP_DIR = HOME / "Library" / "Application Support" / "Claude" / "claude-code-sessions"
+
+
+def typed_text(raw):
+    """Only the user's words from one human message: no harness blocks; quoted agent text shrinks to a stub."""
+    args = CMD_ARGS_RE.findall(raw)
+    t = "\n".join(args) if "<command-name>" in raw else NOISE_RE.sub(" ", raw)
+    if "## My request for Codex:" in t:
+        t = t.split("## My request for Codex:", 1)[1]
+    t = PASTE_RE.sub(lambda m: "[pasted] " + m.group(1), t)  # dictation arrives as a paste
+    t = re.sub(r"<!-- reply[^>]*-->|\[Image[^\]]*\]|\[Request interrupted[^\]]*\]", " ", t)
+    t = QUOTE_RE.sub(lambda m: f"(replying to: {' '.join(m.group(0).replace('>', ' ').split())[:80]}) ", t)
+    t = " ".join(t.split())
+    return t if len(t) <= 4000 else t[:4000] + f"…[+{len(t) - 4000} chars]"
+
+
+def typed_messages(path, source):
+    """(ts, text) for messages a person typed. Agent briefs, peer messages, notices, tool results,
+    and whole non-interactive threads (codex exec, subagents, approval reviewers) are left out."""
+    old = []  # transcripts from before Claude Code marked who sent a message
+    marked = False
+    with open(path, errors="replace") as f:
+        for line in f:
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue
+            ts = rec.get("timestamp") or ""
+            if source == "codex":
+                p = rec.get("payload") or {}
+                if rec.get("type") == "session_meta":
+                    if (p.get("originator") == "codex_exec" or p.get("parent_thread_id")
+                            or p.get("source") not in ("vscode", "cli")):
+                        return
+                elif rec.get("type") == "response_item" and p.get("role") == "user":
+                    for c in p.get("content", []):
+                        text = c.get("text", "") if isinstance(c, dict) else ""
+                        if not text.lstrip().startswith(("<", "# AGENTS.md")):
+                            yield ts, text
+                continue
+            if rec.get("isSidechain") or str(rec.get("entrypoint", "")).startswith("sdk"):
+                continue
+            queued = rec.get("attachment") or {}
+            if queued.get("type") == "queued_command":
+                origin, content = queued.get("origin") or rec.get("origin"), queued.get("prompt")
+            elif rec.get("type") == "user":
+                origin, content = rec.get("origin"), (rec.get("message") or {}).get("content")
+            else:
+                continue
+            if isinstance(content, list):
+                content = "\n".join(c.get("text", "") for c in content if isinstance(c, dict) and c.get("type") == "text")
+            if not content:
+                continue
+            if origin:
+                if origin.get("kind") == "human":
+                    marked = True
+                    yield ts, content
+            elif not (rec.get("isMeta") or rec.get("isCompactSummary") or rec.get("turnOrigin")):
+                text = QUEUED_NOISE.sub("", content).strip()
+                if not text.startswith(("<", "Another Claude session", "Background (from the session",
+                                        "Base directory for this skill:", "This session is being continued")):
+                    old.append((ts, text))
+    if not marked:
+        yield from old
+
+
+def thread_info(path, source, codex_names):
+    """Title and a link the user can open."""
+    if source == "codex":
+        tid = path.stem[-36:]
+        return codex_names.get(tid, ""), f"codex://threads/{tid}"
+    title = ""
+    with open(path, errors="replace") as f:
+        for line in f:
+            if '"custom-title"' in line or '"ai-title"' in line:
+                try:
+                    rec = json.loads(line)
+                except ValueError:
+                    continue
+                title = rec.get("customTitle") or rec.get("aiTitle") or title
+    desktop = next((j for j in DESKTOP_DIR.glob("*/*/local_*.json") if path.stem in j.read_text(errors="replace")), None)
+    return title, f"claude://claude.ai/epitaxy/{desktop.stem}" if desktop else path.stem
+
+
+def words(since, source):
+    """Every thread's typed messages since `since`, for the domain-words pass (references/domain-words.md)."""
+    files = []
+    if source in ("claude", "all"):
+        files += [(p, "claude") for p in claude_files("", True)]
+    if source in ("codex", "all"):
+        files += [(p, "codex") for p in CODEX_DIR.glob("*/*/*/*.jsonl")]
+    names = {}
+    index = HOME / ".codex" / "session_index.jsonl"
+    if index.exists():
+        for line in index.read_text(errors="replace").splitlines():
+            try:
+                rec = json.loads(line)
+                names[rec["id"]] = rec["thread_name"]
+            except (ValueError, KeyError):
+                continue
+    cut = since.strftime("%Y-%m-%dT%H:%M:%S")
+    seen, threads, short = set(), [], 0
+    # Oldest file first: a forked thread copies its parent's messages, and the parent keeps them.
+    for p, src in sorted(files, key=lambda x: x[0].stat().st_birthtime if hasattr(x[0].stat(), "st_birthtime") else x[0].stat().st_mtime):
+        if datetime.fromtimestamp(p.stat().st_mtime, timezone.utc) < since:
+            continue
+        said = []
+        for ts, raw in typed_messages(p, src):
+            if ts < cut:
+                continue
+            text = typed_text(raw)
+            if not text or text in seen:
+                continue
+            seen.add(text)
+            if len(text.split()) < 5:  # "yes", "merge it": no room for a term
+                short += 1
+                continue
+            said.append((ts, text))
+        if said:
+            threads.append((said[0][0], p, src, said))
+    threads.sort(key=lambda x: x[0])
+    by_source = Counter(t[2] for t in threads)
+    print(f"# typed messages since {since.astimezone():%Y-%m-%d %H:%M}: {len(threads)} threads "
+          f"({', '.join(f'{n} {k}' for k, n in by_source.items())}), {sum(len(t[3]) for t in threads)} messages "
+          f"({short} under 5 words left out)")
+    for i, (_, p, src, said) in enumerate(threads, 1):
+        title, link = thread_info(p, src, names)
+        where = p.parent.name.split("-Projects-")[-1] if src == "claude" else "codex"
+        print(f"\n## T{i} · {title or '(untitled)'} · {where}\n{link}")
+        for n, (ts, text) in enumerate(said, 1):
+            print(f"[T{i}.{n} {ts[5:16].replace('T', ' ')}] {text}")
 
 
 # ---------- ledger ----------
@@ -826,6 +964,8 @@ def main():
     ap.add_argument("--last-retro", action="store_true", help="previous retro's findings and their landing status")
     ap.add_argument("--ledger", action="store_true", help="other repos' findings checked against this repo")
     ap.add_argument("--record", metavar="FILE", help="upsert findings into the ledger")
+    ap.add_argument("--words", action="store_true",
+                    help="what the user typed in every thread, all projects; default window 3 days, default source all")
     ap.add_argument("--reviews", action="store_true", help="codex-review rounds, probes, models and verdicts (--days, default 7)")
     a = ap.parse_args()
     if a.digest:
@@ -844,6 +984,8 @@ def main():
         a.days = (datetime.now(timezone.utc) - start).total_seconds() / 86400
     since_retro = a.days is None
 
+    if a.words:
+        return words(datetime.now(timezone.utc) - timedelta(days=a.days or 3), "all" if a.source == "auto" else a.source)
     if a.source == "auto":
         a.source = detect_harness()
     lookback = 30 if since_retro else a.days

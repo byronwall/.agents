@@ -37,4 +37,15 @@ t.write_text("\n".join(json.dumps(x) for x in [
 ]))
 said = [data for kind, _, data in ls.events(t, "claude") if kind == "user"]
 assert said == ["For the gnarly parts, have Codex review"], said
+
+# The domain-words pass reads only what a person typed: not agent briefs, peer messages or tool results.
+user = lambda kind, content: {"type": "user", "timestamp": "2026-11-23T04:03:53Z", "origin": {"kind": kind}, "message": {"content": content}}
+t.write_text("\n".join(json.dumps(x) for x in [
+    user("human", "<system-reminder>\nnote\n</system-reminder>\n<!-- reply 1 -->\n> agent question\n\nkeep the labels outside the frame"),
+    user("peer", "Another Claude session sent a message: rebase this"),
+    {"type": "user", "turnOrigin": "peer", "message": {"content": "Background (from the session that started this one)"}},
+    {"type": "user", "message": {"content": [{"type": "tool_result", "content": "output"}]}},
+]))
+typed = [ls.typed_text(raw) for _, raw in ls.typed_messages(t, "claude")]
+assert typed == ["(replying to: agent question) keep the labels outside the frame"], typed
 print("ok")
