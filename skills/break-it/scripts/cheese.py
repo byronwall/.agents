@@ -10,14 +10,20 @@ so two agents triaging the same ledger put each candidate in the same bucket.
     cheese.py results ledger.json           # Markdown results table for the report
     cheese.py draft ledger.json C3 > c3.draft   # Swiss-cheese diagram for one candidate
     cheese.py check ledger.json             # permissive work-in-progress check
-    cheese.py finish ledger.json            # verify receipts, entry-point reach, fix-commit reruns; print breaks that count, fix list, gaps
+    cheese.py finish ledger.json            # verify receipts, entry-point reach, fix-commit reruns, srcly receipts,
+                                            # survivor triage, proven tests and properties; print breaks that count,
+                                            # fix list, gaps and the mutation denominator
+    cheese.py corpus ledger.json [--to corpus.jsonl]   # after finish passes: add this gate's srcly rows and triage
+                                                        # labels to the mutation corpus (replaces this gate's old rows)
 
 See references/example-ledger.json for a worked example.
 """
 
 from __future__ import annotations
 
+import datetime
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -161,8 +167,311 @@ def artifact_errors(run: Path, paths: object, label: str) -> list[str]:
     return errors
 
 
+# ---------- srcly receipts, survivor triage, proven tests and properties (SKILL.md step 4) ----------
+
+LABELS = {"real", "equivalent", "noise"}
+# A property's seed must be fixed in the file itself (not in a comment), so a rerun tries the same inputs.
+FIXED_SEED = re.compile(r"derandomize\s*=\s*True|@seed\(\s*\d+|\bseed\s*[:=]\s*\d+")
+PROPERTY_CALL = re.compile(r"@given\(|\bfc\.(?:async)?[Pp]roperty\(")
+DEFAULT_CORPUS = Path.home() / "repos/daily-planning/reference/mutation-corpus/corpus.jsonl"
+RECEIPT_KEYS = ("srcly", "command", "started", "counts", "checkout")
+OUTCOMES = ("killed", "survived", "timeout", "not-a-kill")
+
+
+def read_receipt(run: Path, name: object, label: str) -> tuple[dict | None, list[str]]:
+    if not isinstance(name, str):
+        return None, [f"{label}: expected a run-relative receipt file, got {name!r}"]
+    errors = artifact_errors(run, [name], label)
+    if errors:
+        return None, errors
+    try:
+        receipt = json.loads((run / name).read_text())
+    except (OSError, ValueError) as exc:
+        return None, [f"{label}: {name!r} is not a srcly JSON receipt: {exc}"]
+    if not isinstance(receipt, dict) or receipt.get("schema") != 1 or not ("rows" in receipt or "na" in receipt):
+        return None, [f"{label}: {name!r} is not a srcly receipt (schema 1 with rows or na); "
+                      "write it with srcly mutate --receipt"]
+    missing = [k for k in RECEIPT_KEYS if k not in receipt]
+    if missing:
+        return None, [f"{label}: {name!r} lacks {', '.join(missing)}; keep srcly's --receipt file as it wrote it"]
+    tally = {k: 0 for k in OUTCOMES}
+    for row in mutant_rows(receipt):
+        tally[row.get("outcome")] = tally.get(row.get("outcome"), 0) + 1
+    counts = receipt.get("counts") if isinstance(receipt.get("counts"), dict) else {}
+    if any(tally.get(k, 0) != counts.get(k, 0) for k in OUTCOMES):
+        return None, [f"{label}: {name!r} counts {counts} do not match its rows {tally}; "
+                      "keep srcly's --receipt file as it wrote it"]
+    return receipt, []
+
+
+def mutant_rows(receipt: dict) -> list[dict]:
+    rows = receipt.get("rows")
+    return [r for r in rows if isinstance(r, dict) and r.get("kind") != "control"] if isinstance(rows, list) else []
+
+
+def row_ids(row: dict) -> set[str]:
+    return {str(row[k]) for k in ("id", "replay", "replayed_as") if row.get(k)}
+
+
+def head_of(receipt: dict) -> str:
+    return str((receipt.get("checkout") or {}).get("head", ""))
+
+
+def same_commit(a: str, b: str) -> bool:
+    return bool(a) and bool(b) and (a.startswith(b) or b.startswith(a))
+
+
+def test_file_of(node: str) -> str:
+    """The file part of a failing test name in any runner's words: pytest `a/b.py::t`, Vitest `a/b.ts > t`."""
+    return Path(re.split(r"::| > ", str(node), maxsplit=1)[0].strip()).name
+
+
+def kill_errors(run: Path, receipt_names: object, ids: list[str], test_file: str, head: str, label: str) -> list[str]:
+    """Proof receipts (one name or a list) must show each mutant killed by a failing test in test_file, after a
+    passing baseline and a killed control, on the commit the sweep ran on."""
+    names = [receipt_names] if isinstance(receipt_names, str) else receipt_names
+    if not isinstance(names, list) or not names:
+        return [f"{label}: needs receipt, the srcly receipt of the proof run, in the run folder"]
+    errors, rows, only_this = [], [], {}
+    for name in names:
+        receipt, errs = read_receipt(run, name, label)
+        errors += errs
+        if receipt is None:
+            continue
+        if receipt.get("na"):
+            errors.append(f"{label}: {name} is N/A ({receipt['na']}); the new test must pass on the original "
+                          "(srcly's baseline) before it can kill anything")
+            continue
+        if (receipt.get("control") or {}).get("outcome") != "killed":
+            errors.append(f"{label}: {name}'s control was not killed, so its verdicts mean nothing")
+        listed = [Path(t).name for t in receipt.get("tests", [])]
+        if Path(test_file).name not in listed:
+            errors.append(f"{label}: {name} did not run {Path(test_file).name} (tests: {sorted(listed)})")
+        if not same_commit(head_of(receipt), head):
+            errors.append(f"{label}: {name} ran on {head_of(receipt)[:10] or 'no commit'}, "
+                          f"but the sweep ran on {head[:10] or 'no commit'}")
+        # node --test names failures without their file; with only the new test listed, any failure is its own.
+        only_this[name] = listed == [Path(test_file).name]
+        rows += [(name, r) for r in mutant_rows(receipt)]
+    if errors:
+        return errors
+    for mid in ids:
+        found = [(n, r) for n, r in rows if mid in row_ids(r)]
+        if not found:
+            errors.append(f"{label}: no row for mutant {mid} in {', '.join(names)}; rerun that mutant with "
+                          "--tests <this file>")
+            continue
+        name, row = next(((n, r) for n, r in found if r.get("outcome") == "killed"), found[0])
+        if row.get("outcome") != "killed":
+            errors.append(f"{label}: mutant {mid} {row.get('outcome')} in {name}; the test must kill it")
+        elif not (only_this[name] and row.get("failed")) and \
+                not any(test_file_of(f) == Path(test_file).name for f in row.get("failed", [])):
+            errors.append(f"{label}: mutant {mid} was killed in {name}, but not by {Path(test_file).name} "
+                          f"(failed: {row.get('failed', [])[:3]})")
+    return errors
+
+
+def changed_functions(run: Path, name: object) -> tuple[list[dict], list[str]]:
+    """The changed code functions from a saved `srcly changes --json` file."""
+    if not isinstance(name, str):
+        return [], ["mutation: changes needs the saved `srcly changes ... --json` output, in the run folder, "
+                    "so finish can check every changed function was swept"]
+    errors = artifact_errors(run, [name], "mutation changes")
+    if errors:
+        return [], errors
+    try:
+        chunks = json.loads((run / name).read_text()).get("chunks", [])
+    except (OSError, ValueError, AttributeError) as exc:
+        return [], [f"mutation changes: {name!r} is not srcly changes --json output: {exc}"]
+    return [c for c in chunks if isinstance(c, dict) and c.get("kind") == "function"
+            and c.get("fileClass") == "code"], []
+
+
+def swept_by(fn: dict, receipt: dict) -> bool:
+    """A receipt sweeps a changed function when its file is the function's and its lines hold the function's start."""
+    f, lines = str(receipt.get("file", "")), receipt.get("lines")
+    if not f or not str(fn.get("path", "")).endswith(f):
+        return False
+    if isinstance(lines, list) and len(lines) == 2:
+        return lines[0] <= int(fn.get("startLine", -1)) <= lines[1]
+    return str(receipt.get("symbol", "")).split("@")[0].split(".")[-1] == str(fn.get("name", "")).split(".")[-1]
+
+
+def mutation(data: dict, run: Path) -> tuple[list[str], list[str], dict]:
+    """Check the ledger's `mutation` section against its srcly receipts. Returns (errors, summary lines, survivor rows
+    by id)."""
+    m = data.get("mutation")
+    if not isinstance(m, dict):
+        return ["ledger needs mutation: the srcly changes list, the sweep's receipts and each survivor's triage "
+                "(SKILL.md step 4)"], [], {}
+    fns, errors = changed_functions(run, m.get("changes"))
+    unswept = m.get("unswept") if isinstance(m.get("unswept"), dict) else {}
+    if m.get("skipped"):
+        if fns:
+            errors.append(f"mutation: skipped, but srcly changes lists {len(fns)} changed code function(s); sweep "
+                          "them, or name each in unswept with why")
+        if m.get("receipts"):
+            errors.append("mutation: skipped and receipts both set; keep one")
+        return errors, [f"Mutation: not swept: {m['skipped']}"], {}
+    names = m.get("receipts")
+    if not isinstance(names, list) or not names:
+        return errors + ["mutation: receipts needs the srcly --receipt files of the sweep and the defense mutants"], [], {}
+    proofs = set()
+    for t in m.get("survivors", []) if isinstance(m.get("survivors"), list) else []:
+        if isinstance(t, dict) and isinstance(t.get("test"), dict):
+            r = t["test"].get("receipt")
+            proofs |= {r} if isinstance(r, str) else set(r if isinstance(r, list) else [])
+    for p in m.get("properties", []) if isinstance(m.get("properties"), list) else []:
+        if isinstance(p, dict):
+            r = p.get("receipt")
+            proofs |= {r} if isinstance(r, str) else set(r if isinstance(r, list) else [])
+    receipts, heads, na = {}, set(), 0
+    for name in names:
+        if name in proofs:
+            errors.append(f"mutation receipt: {name} proves a test or property; keep proof receipts out of receipts, "
+                          "which hold only the sweep and the defense mutants")
+            continue
+        receipt, errs = read_receipt(run, name, "mutation receipt")
+        errors += errs
+        if receipt is None:
+            continue
+        receipts[name] = receipt
+        na += bool(receipt.get("na"))
+        heads.add(head_of(receipt))
+    target = data.get("target") if isinstance(data.get("target"), dict) else {}
+    head = str(target.get("head", "")) or (next(iter(heads)) if len(heads) == 1 else "")
+    if not all(same_commit(h, head) for h in heads):
+        errors.append(f"mutation: the receipts ran on {len(heads)} commits ({', '.join(sorted(h[:10] for h in heads))})"
+                      f"{f'; target.head is {head[:10]}' if target.get('head') else ''}; sweep the pinned head only")
+    for fn in fns:
+        key = f"{fn.get('path')}::{fn.get('name')}"
+        if not any(swept_by(fn, r) for r in receipts.values()):
+            if not str(unswept.get(key, "")).strip():
+                errors.append(f"mutation: changed function {key} has no receipt; sweep it, or give the reason in "
+                              f"unswept[{key!r}] (over the cap, no test runner reaches it)")
+    # One row per mutant run. srcly can give two mutants one id, so rows stay rows; an id is a survivor when any
+    # sweep row with it survived, so a later receipt cannot erase a survivor.
+    rows = [(n, r) for n, rec in receipts.items() for r in mutant_rows(rec)]
+    survivors = {}
+    for _, r in rows:
+        if r.get("outcome") == "survived":
+            survivors.setdefault(str(r.get("id")), r)
+    ids = {c.get("id") for c in data.get("candidates", []) if isinstance(c, dict)}
+    triage = m.get("survivors") if isinstance(m.get("survivors"), list) else []
+    labeled, counts, proven, owed, on_defense, off_defense, quiet_dead = set(), dict.fromkeys(LABELS, 0), 0, 0, 0, 0, 0
+    for t in triage:
+        if not isinstance(t, dict):
+            errors.append(f"mutation: survivors holds {t!r}, not an object")
+            continue
+        mid, label = str(t.get("id", "")), f"survivor {t.get('id')}"
+        if mid in labeled:
+            errors.append(f"{label}: triaged twice")
+        labeled.add(mid)
+        row = survivors.get(mid)
+        if row is None:
+            errors.append(f"{label}: no survived row with this id in the receipts")
+        if t.get("label") not in LABELS:
+            errors.append(f"{label}: label must be real, equivalent or noise")
+            continue
+        counts[t["label"]] += 1
+        if not str(t.get("reason", "")).strip():
+            errors.append(f"{label}: needs reason: for real, the input that tells it apart; for equivalent, why no "
+                          "input can; for noise, the only output it changes")
+        if row is not None and row.get("coverage") == "none" and t["label"] != "real":
+            quiet_dead += 1
+            if not str(t.get("dead_line", "")).strip():
+                errors.append(f"{label}: no test runs this line, so it is real unless dead_line shows no caller "
+                              "reaches it")
+        defense = t.get("defense")
+        if defense and defense not in ids:
+            errors.append(f"{label}: defense {defense!r} is not a candidate id")
+        if t["label"] == "real":
+            if row is not None and row.get("source") in {"patch", "replace"} and not defense:
+                errors.append(f"{label}: an agent-written mutant survived; it was written against a defense, so "
+                              "set defense to that candidate")
+            if defense:
+                on_defense += 1
+            elif str(t.get("not_defense", "")).strip():
+                off_defense += 1
+            else:
+                errors.append(f"{label}: a real survivor needs defense (the candidate whose defense it sits in) or "
+                              "not_defense (why the change claims nothing there)")
+        test = t.get("test")
+        if test is not None:
+            if t["label"] != "real":
+                errors.append(f"{label}: a test for a {t['label']} survivor; only a real one gets a test")
+            if not isinstance(test, dict) or not isinstance(test.get("file"), str):
+                errors.append(f"{label}: test needs file (the new test, kept in the run folder) and receipt "
+                              "(the srcly run that proves it)")
+                continue
+            errs = artifact_errors(run, [test["file"]], f"{label} test") + \
+                kill_errors(run, test.get("receipt"), [mid], test["file"], head, f"{label} test")
+            errors += errs
+            proven += not errs
+        elif t["label"] == "real" and defense:
+            owed += 1
+            if not str(t.get("no_test", "")).strip():
+                errors.append(f"{label}: a real survivor on defense {defense} needs test (proved with srcly) "
+                              "or no_test with the reason and who writes it")
+    missing = sorted(set(survivors) - labeled)
+    if missing:
+        errors.append(f"mutation: {len(missing)} survivor(s) not triaged: {', '.join(missing[:8])}"
+                      f"{' …' if len(missing) > 8 else ''} (real, equivalent or noise, with a reason)")
+    props = m.get("properties") if isinstance(m.get("properties"), list) else []
+    killing, counted = set(), 0
+    for i, p in enumerate(props):
+        if not isinstance(p, dict):
+            errors.append(f"mutation: properties holds {p!r}, not an object")
+            continue
+        label = f"property {i + 1}"
+        if not str(p.get("claim", "")).strip():
+            errors.append(f"{label}: needs claim, the law the change promises, quoted with where it is promised")
+        f = p.get("file")
+        if not isinstance(f, str) or artifact_errors(run, [f], label):
+            errors.append(f"{label}: file must be the property test, kept in the run folder")
+            continue
+        code = "\n".join(line for line in (run / f).read_text(errors="replace").splitlines()
+                         if not line.lstrip().startswith(("#", "//")))
+        if not PROPERTY_CALL.search(code):
+            errors.append(f"{label}: {f} has no @given( or fc.property(; a property generates its inputs")
+        if not FIXED_SEED.search(code):
+            errors.append(f"{label}: {f} has no fixed seed in code (Hypothesis @settings(derandomize=True) or "
+                          "@seed(N); fast-check fc.assert(prop, { seed: N }))")
+        oracle = str(p.get("oracle", "")).strip()
+        if not oracle or oracle not in code:
+            errors.append(f"{label}: oracle must name the reader on the other side of the boundary that the "
+                          f"property asserts through, as {f} calls it (got {oracle!r})")
+        kills = [str(k) for k in p.get("kills", [])] if isinstance(p.get("kills"), list) else []
+        if not any(k in survivors for k in kills):
+            errors.append(f"{label}: counts only when it kills a mutant the sweep left alive: list at least one "
+                          "survivor's id in kills, or drop it and say in the report that it held without killing one")
+            continue
+        errs = kill_errors(run, p.get("receipt"), kills, f, head, label)
+        errors += errs
+        if not errs:
+            killing |= set(kills)
+            counted += 1
+    outcomes = {}
+    for _, r in rows:
+        outcomes[r.get("outcome")] = outcomes.get(r.get("outcome"), 0) + 1
+    summary = [
+        f"Mutation: {len(fns)} changed function(s), {len(fns) - sum(1 for fn in fns if not any(swept_by(fn, r) for r in receipts.values()))} swept; "
+        f"{len(rows)} mutants in {len(receipts)} receipt(s): {outcomes.get('killed', 0)} killed, "
+        f"{outcomes.get('survived', 0)} survived, {outcomes.get('timeout', 0)} timeout, "
+        f"{outcomes.get('not-a-kill', 0)} not a kill; {na} N/A run(s)",
+        f"Survivors triaged: {counts['real']} real ({on_defense} on a defense, {off_defense} not), "
+        f"{counts['equivalent']} equivalent, {counts['noise']} noise; {quiet_dead} with no covering test called "
+        "not real",
+        f"Tests proven by srcly: {proven} ({owed} real survivor(s) on a defense left without one)",
+        f"Properties proven to kill a survivor: {counted} of {len(props)}, killing {len(killing)} mutant(s)",
+    ]
+    return errors, summary, {"rows": rows, "receipts": receipts, "head": head}
+
+
 def finish(data: dict, run: Path) -> int:
     errors = validate(data)
+    merrors, msummary, _ = mutation(data, run)
+    errors += merrors
     gaps = []
     # Diagrams are a required output (SKILL.md step 5): a boundary diagram plus one per serious break.
     # The run folder, then each folder above it up to the task folder (tasks/TASK-NNNN/), whose diagrams/ the review gate uses.
@@ -299,7 +608,86 @@ def finish(data: dict, run: Path) -> int:
     print(f"Coverage gaps: {len(gaps)}")
     for gap in gaps:
         print(gap)
+    for line in msummary:
+        print(line)
     return int(bool(errors))
+
+
+def gate_of(run: Path, data: dict) -> dict:
+    """Which gate a run folder belongs to: from the ledger's target, else from tasks/TASK-NNNN/gate-<pr>/ in its path,
+    else the run folder's own path (never a bare folder name, which two runs could share)."""
+    target = data.get("target") if isinstance(data.get("target"), dict) else {}
+    task = next((p for p in run.parts if re.fullmatch(r"TASK-\d+", p)), None)
+    gate = next((p for p in run.parts if re.fullmatch(r"gate-\d+", p)), None)
+    pr = target.get("pr") or (int(gate.split("-")[1]) if gate else None)
+    home = Path.home() / "repos/daily-planning"
+    fallback = str(run.relative_to(home)) if run.is_relative_to(home) else str(run)
+    name = target.get("gate") or ("/".join((task, gate)) if task and gate else fallback)
+    return {"gate": name, "pr": pr, "repo": target.get("repo")}
+
+
+def corpus(path: str, to: Path) -> int:
+    """Add the gate's srcly rows, one per mutant run, with the triage labels, tests and properties, to the corpus.
+    Refuses until finish passes, so the corpus holds only checked labels. Rerunning replaces this gate's rows."""
+    import contextlib
+    import fcntl
+    import io
+    import tempfile
+
+    data, run = json.loads(Path(path).read_text()), Path(path).parent.resolve()
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        failed = finish(data, run)
+    if failed:
+        print("\n".join(line for line in out.getvalue().splitlines() if line.startswith("error:")))
+        print("not added: cheese.py finish must pass first")
+        return 1
+    if (data.get("mutation") or {}).get("skipped"):
+        print("not added: this gate's mutation sweep was skipped")
+        return 0
+    if not to.parent.is_dir():
+        print(f"error: no corpus folder at {to.parent}; pass --to or set BREAK_IT_CORPUS")
+        return 1
+    _, _, found = mutation(data, run)
+    gate = gate_of(run, data)
+    triage = {str(t.get("id")): t for t in data["mutation"].get("survivors", [])}
+    kills = {}
+    for p in data["mutation"].get("properties", []):
+        for k in p.get("kills", []):
+            kills.setdefault(str(k), []).append(p.get("file"))
+    home = Path.home() / "repos/daily-planning"
+    today = datetime.date.today().isoformat()
+    new = []
+    for name, r in found["rows"]:
+        mid = str(r.get("id"))
+        t = triage.get(mid, {}) if r.get("outcome") == "survived" else {}
+        receipt_doc = found["receipts"][name]
+        top = Path(str((receipt_doc.get("checkout") or {}).get("top") or "."))
+        repo = gate["repo"] or (re.sub(r"\.worktrees$", "", top.parent.name) if top.parent.name.endswith(".worktrees")
+                                else top.name) or None
+        receipt = (run / name).resolve()
+        new.append({
+            "source": "gate", "gate": gate["gate"], "pr": gate["pr"], "repo": repo,
+            "head": head_of(receipt_doc)[:12], "srcly": receipt_doc.get("srcly"),
+            "receipt": str(receipt.relative_to(home)) if receipt.is_relative_to(home) else str(receipt),
+            "id": mid, "function": r.get("function"), "line": r.get("line"), "kind": r.get("kind"),
+            "origin": r.get("source"), "old": str(r.get("old", ""))[:120], "new": str(r.get("new", ""))[:120],
+            "outcome": r.get("outcome"), "runner": r.get("runner"), "coverage": r.get("coverage"),
+            "tests_run": r.get("tests_run"), "failed_n": len(r.get("failed") or []),
+            "label": t.get("label"), "reason": t.get("reason"), "defense": t.get("defense"),
+            "test": (t.get("test") or {}).get("file"), "properties": kills.get(mid), "added": today,
+        })
+    # Other agents append to the same corpus: hold a lock across read, rewrite and rename.
+    locks = Path(os.environ.get("BREAK_IT_LOCK_DIR") or Path.home() / ".cache/break-it")
+    locks.mkdir(parents=True, exist_ok=True)
+    with open(locks / (re.sub(r"[^\w.-]", "_", str(to.resolve())) + ".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        old = [json.loads(line) for line in to.read_text().splitlines() if line.strip()] if to.exists() else []
+        kept = [o for o in old if not (o.get("source") == "gate" and o.get("gate") == gate["gate"])]
+        with tempfile.NamedTemporaryFile("w", dir=to.parent, prefix=".corpus-", suffix=".tmp", delete=False) as tmp:
+            tmp.write("".join(json.dumps(o, ensure_ascii=False) + "\n" for o in kept + new))
+        Path(tmp.name).replace(to)
+    print(f"{gate['gate']}: {len(new)} rows added to {to} ({len(old) - len(kept)} old rows of this gate replaced)")
+    return 0
 
 
 def md_cell(s: str) -> str:
@@ -424,10 +812,16 @@ def draft(data: dict, cid: str) -> str:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) < 3 or argv[1] not in {"triage", "results", "draft", "check", "finish"}:
+    if len(argv) < 3 or argv[1] not in {"triage", "results", "draft", "check", "finish", "corpus"}:
         print(__doc__)
         return 2
     cmd, path = argv[1], argv[2]
+    if cmd == "corpus":
+        if "--to" in argv and argv.index("--to") + 1 >= len(argv):
+            sys.exit("--to needs the corpus file")
+        to = Path(argv[argv.index("--to") + 1]) if "--to" in argv else \
+            Path(os.environ.get("BREAK_IT_CORPUS") or DEFAULT_CORPUS)
+        return corpus(path, to)
     if cmd == "finish":
         return finish(json.loads(Path(path).read_text()), Path(path).parent.resolve())
     if cmd == "check":

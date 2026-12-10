@@ -60,7 +60,13 @@ One line each for **note** candidates: the holes, who'd hit it, and why it's acc
 
 First line, the denominator: `<n> changed functions, <m> swept by srcly (<k> mutants: <a> killed, <b> survived, <c> N/A); <d> defenses the change adds, <e> mutated by hand`.
 
-Then behavior that held but that the suite would not catch if it regressed: each surviving mutant (srcly ID, file:line, old → new) with its triage, and the test that now kills it (proved with `srcly mutate --replay`) when one was written. Weak kills, where only an unrelated test failed, go here too.
+Second line, from `cheese.py finish`: survivors triaged (real, equivalent, noise), tests proven, properties that kill a mutant.
+
+Then behavior that held but that the suite would not catch if it regressed: each surviving mutant (srcly ID, file:line, old → new) with its triage. Under each real survivor on a defense, the proven test as a suggestion, in full in a code block, with the replay receipt that shows it passes on the original and kills the mutant; or its `no_test` reason. Weak kills, where only an unrelated test failed, go here too.
+
+### Properties
+
+One per law-shaped claim that earned one: the claim quoted with where it is made, the property in full, its seed, and the mutants it kills (ids, file:line, old → new) with the receipt. Add the shrunk counterexample when it is an input the example tests don't build. A property that killed nothing gets one line: "held, proves nothing new", not shipped.
 
 ## Coverage gaps
 

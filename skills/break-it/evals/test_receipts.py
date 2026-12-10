@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -27,11 +28,16 @@ class ReceiptTests(unittest.TestCase):
         }
         (self.run_dir / "head.log").write_text("West")
         (self.run_dir / "control.log").write_text("East")
+        (self.run_dir / "changes.json").write_text(json.dumps({"chunks": [
+            {"kind": "function", "fileClass": "test", "path": "tests/test_adapter.py", "name": "t", "startLine": 1}]}))
+        self.mutation = {"skipped": "fixture: the change has no function to sweep", "changes": "changes.json"}
 
-    def check(self, code, *messages, mode="finish"):
+    def check(self, code, *messages, mode="finish", extra=()):
         ledger = self.run_dir / "ledger.json"
-        ledger.write_text(json.dumps({"candidates": [self.candidate, *getattr(self, "extra", [])]}))
-        proc = subprocess.run([sys.executable, SCRIPT, mode, ledger], capture_output=True, text=True)
+        ledger.write_text(json.dumps({"candidates": [self.candidate, *getattr(self, "extra", [])],
+                                      **({"mutation": self.mutation} if self.mutation is not None else {})}))
+        proc = subprocess.run([sys.executable, SCRIPT, mode, ledger, *extra], capture_output=True, text=True,
+                              env={**os.environ, "BREAK_IT_LOCK_DIR": str(self.run_dir)})
         self.assertEqual(proc.returncode, code, proc.stdout + proc.stderr)
         for message in messages:
             self.assertIn(message, proc.stdout)
@@ -133,6 +139,236 @@ class ReceiptTests(unittest.TestCase):
                 self.candidate["evidence"] = [name]
                 self.check(1, "C8 evidence", name)
 
+
+HEAD = "1613bb1bfd702f754e2a76670364b351e80cfcd0"
+FILE = "src/adapter.py"
+
+
+def receipt(rows, tests=("tests/test_adapter.py",), control="killed", na=None, head=HEAD, lines=(109, 119)):
+    """A srcly --receipt in schema 1, cut to the fields cheese.py reads."""
+    counts = {k: sum(r["outcome"] == k for r in rows) for k in ("killed", "survived", "timeout", "not-a-kill")}
+    body = {"schema": 1, "srcly": "1.20.0", "command": ["pytest"], "started": "2026-12-10T16:00:00-0500",
+            "checkout": {"top": "/r/modeler.worktrees/bwall-gate-2483", "head": head, "dirty": False},
+            "file": FILE, "symbol": "settings_entry@109", "lines": list(lines), "counts": counts,
+            "tests": list(tests), "control": {"kind": "control", "outcome": control},
+            "rows": [{"kind": "control", "id": "mctl", "outcome": control}, *rows]}
+    if na:
+        body = {**body, "na": na, "rows": [], "counts": dict.fromkeys(counts, 0)}
+    return body
+
+
+def row(mid, outcome, failed=(), kind="drop-guard", **extra):
+    return {"id": mid, "kind": kind, "line": 116, "old": "remote", "new": "remote[:2]", "outcome": outcome,
+            "failed": list(failed), "source": "srcly", "function": "settings_entry", **extra}
+
+
+PROPERTY = "@settings(derandomize=True, max_examples=200)\n@given(remote=logs)\ndef test_p(remote):\n" \
+           "    assert stored_model_settings(remote + edit(remote)) == stored_model_settings(remote)\n"
+
+
+class MutationTests(ReceiptTests):
+    """SKILL.md step 4: srcly receipts, survivor triage, tests proven by srcly, properties that kill."""
+
+    def setUp(self):
+        super().setUp()
+        (self.run_dir / "changes.json").write_text(json.dumps({"chunks": [
+            {"kind": "function", "fileClass": "code", "path": f"server/pkg/{FILE}", "name": "settings_entry",
+             "startLine": 109}]}))
+        self.write("mut-1.json", receipt([row("m1", "killed", ["tests/test_adapter.py::t_ok"]),
+                                          row("m2", "survived"), row("m3", "survived")]))
+        (self.run_dir / "test_settings_tail.py").write_text("def test_tail(): ...\n")
+        self.mutation = {"changes": "changes.json", "receipts": ["mut-1.json"], "survivors": [
+            {"id": "m2", "label": "real", "reason": "a settings entry past the second record", "defense": "C8",
+             "test": {"file": "test_settings_tail.py", "receipt": "replay-m2.json"}},
+            {"id": "m3", "label": "noise", "reason": "only the span label changes"}]}
+        self.write("replay-m2.json", receipt([row("m2", "killed", ["tests/test_settings_tail.py::test_tail"])],
+                                             tests=("tests/test_settings_tail.py",)))
+
+    def write(self, name, body):
+        (self.run_dir / name).write_text(json.dumps(body))
+
+    def test_proven_test_passes_and_prints_denominator(self):
+        self.check(0, "evidence complete", "Mutation: 1 changed function(s), 1 swept; 3 mutants in 1 receipt(s): "
+                   "1 killed, 2 survived", "1 real (1 on a defense, 0 not), 0 equivalent, 1 noise",
+                   "Tests proven by srcly: 1")
+
+    def test_mutation_section_required(self):
+        self.mutation = None
+        self.check(1, "ledger needs mutation")
+        self.mutation = {"skipped": "docs-only change", "changes": "changes.json"}
+        self.check(1, "skipped, but srcly changes lists 1 changed code function")
+        del self.mutation["changes"]
+        self.check(1, "changes needs the saved")
+
+    def test_every_changed_function_swept_or_explained(self):
+        self.write("mut-1.json", receipt([row("m2", "survived"), row("m3", "survived")], lines=(200, 220)))
+        self.check(1, "changed function server/pkg/src/adapter.py::settings_entry has no receipt")
+        self.mutation["unswept"] = {"server/pkg/src/adapter.py::settings_entry": "over the cap of 15"}
+        self.check(0, "1 changed function(s), 0 swept")
+
+    def test_receipts_on_one_commit(self):
+        self.write("mut-2.json", receipt([row("m4", "killed", ["tests/test_adapter.py::t"])], head="abcdef1234"))
+        self.mutation["receipts"].append("mut-2.json")
+        self.check(1, "the receipts ran on 2 commits")
+
+    def test_a_later_receipt_cannot_erase_a_survivor(self):
+        self.write("mut-2.json", receipt([row("m2", "killed", ["tests/test_adapter.py::t"]),
+                                          row("m3", "killed", ["tests/test_adapter.py::t"])]))
+        self.mutation["receipts"].append("mut-2.json")
+        self.mutation["survivors"].pop()
+        self.check(1, "survivor(s) not triaged: m3")
+
+    def test_proof_receipts_stay_out_of_receipts(self):
+        self.mutation["receipts"].append("replay-m2.json")
+        self.check(1, "keep proof receipts out of receipts")
+
+    def test_every_survivor_triaged_with_reason(self):
+        self.mutation["survivors"].pop()
+        self.check(1, "1 survivor(s) not triaged: m3")
+        self.mutation["survivors"].append({"id": "m3", "label": "noise", "reason": " "})
+        self.check(1, "survivor m3: needs reason")
+        self.mutation["survivors"][-1].update(label="fine", reason="x")
+        self.check(1, "label must be real, equivalent or noise")
+        self.mutation["survivors"][-1].update(id="m1", label="noise")
+        self.check(1, "survivor m1: no survived row")
+        self.mutation["survivors"][-1] = "m3 is noise"
+        self.check(1, "survivors holds 'm3 is noise'")
+
+    def test_real_survivor_says_whether_it_is_on_a_defense(self):
+        del self.mutation["survivors"][0]["defense"]
+        del self.mutation["survivors"][0]["test"]
+        self.check(1, "survivor m2: a real survivor needs defense")
+        self.mutation["survivors"][0]["not_defense"] = "the telemetry branch; the change claims nothing there"
+        self.check(0, "1 real (0 on a defense, 1 not)")
+
+    def test_agent_written_survivor_is_on_a_defense(self):
+        self.write("mut-1.json", receipt([row("m2", "survived", source="replace"), row("m3", "survived")]))
+        del self.mutation["survivors"][0]["defense"]
+        self.mutation["survivors"][0]["not_defense"] = "x"
+        self.check(1, "an agent-written mutant survived")
+
+    def test_uncovered_survivor_is_real_unless_dead(self):
+        self.write("mut-1.json", receipt([row("m2", "survived"), row("m3", "survived", coverage="none")]))
+        self.check(1, "survivor m3: no test runs this line")
+        self.mutation["survivors"][1]["dead_line"] = "only reachable when the gateway is None, which no caller passes"
+        self.check(0, "1 with no covering test called not real")
+
+    def test_test_claim_needs_proof_receipt(self):
+        (self.run_dir / "replay-m2.json").unlink()
+        self.check(1, "survivor m2 test", "replay-m2.json")
+        del self.mutation["survivors"][0]["test"]["receipt"]
+        self.check(1, "needs receipt")
+
+    def test_proof_must_kill_with_the_new_test(self):
+        self.write("replay-m2.json", receipt([row("m2", "survived")], tests=("tests/test_settings_tail.py",)))
+        self.check(1, "mutant m2 survived", "must kill it")
+        self.write("replay-m2.json", receipt([row("m2", "killed", ["tests/test_adapter.py::t_other"])],
+                                             tests=("tests/test_settings_tail.py", "tests/test_adapter.py")))
+        self.check(1, "not by test_settings_tail.py")
+        self.write("replay-m2.json", receipt([row("m9", "killed", ["tests/test_settings_tail.py::test_tail"])],
+                                             tests=("tests/test_settings_tail.py",)))
+        self.check(1, "no row for mutant m2")
+        self.write("replay-m2.json", receipt([row("m9", "killed", ["tests/test_settings_tail.py::test_tail"],
+                                                  replay="m2")], tests=("tests/test_settings_tail.py",)))
+        self.check(0, "Tests proven by srcly: 1")
+
+    def test_node_test_failures_name_no_file(self):
+        self.write("replay-m2.json", receipt([row("m2", "killed", ["restates the latest settings"])],
+                                             tests=("tests/test_settings_tail.py",)))
+        self.check(0, "Tests proven by srcly: 1")
+
+    def test_proof_must_pass_baseline_and_kill_control(self):
+        self.write("replay-m2.json", receipt([], tests=("tests/test_settings_tail.py",), na="the baseline failed"))
+        self.check(1, "is N/A", "pass on the original")
+        self.write("replay-m2.json", receipt([row("m2", "killed", ["tests/test_settings_tail.py::test_tail"])],
+                                             tests=("tests/test_settings_tail.py",), control="survived"))
+        self.check(1, "control was not killed")
+
+    def test_proof_on_another_commit(self):
+        self.write("replay-m2.json", receipt([row("m2", "killed", ["tests/test_settings_tail.py::test_tail"])],
+                                             tests=("tests/test_settings_tail.py",), head="abcdef1234"))
+        self.check(1, "ran on abcdef1234")
+
+    def test_receipt_must_be_srcly_json(self):
+        (self.run_dir / "mut-1.json").write_text("killed 3 of 3")
+        self.check(1, "not a srcly JSON receipt")
+        self.write("mut-1.json", {"schema": 1, "rows": []})
+        self.check(1, "lacks srcly")
+        forged = receipt([row("m2", "survived"), row("m3", "survived")])
+        forged["rows"][1]["outcome"] = "killed"
+        self.write("mut-1.json", forged)
+        self.check(1, "do not match its rows")
+        self.write("mut-1.json", {**receipt([]), "rows": None})
+        self.check(1, "survivor m2: no survived row")
+
+    def test_real_survivor_on_a_defense_needs_test_or_reason(self):
+        del self.mutation["survivors"][0]["test"]
+        self.check(1, "survivor m2: a real survivor on defense C8 needs test")
+        self.mutation["survivors"][0]["no_test"] = "needs a PyRel fixture; settings owner writes it"
+        self.check(0, "Tests proven by srcly: 0 (1 real survivor(s) on a defense left without one)")
+        self.mutation["survivors"][0]["defense"] = "C99"
+        self.check(1, "defense 'C99' is not a candidate id")
+
+    def test_only_real_survivors_get_tests(self):
+        self.mutation["survivors"][0]["label"] = "equivalent"
+        self.check(1, "a test for a equivalent survivor")
+
+    def test_property_must_kill_a_survivor_with_fixed_seed(self):
+        (self.run_dir / "prop_settings.py").write_text(PROPERTY.replace("derandomize=True, ", ""))
+        prop = {"claim": "newer settings keys win (docstring)", "file": "prop_settings.py", "kills": ["m2"],
+                "receipt": "prop-m2.json", "oracle": "stored_model_settings"}
+        self.mutation["properties"] = [prop]
+        self.write("prop-m2.json", receipt([row("m2", "killed", ["tests/prop_settings.py::test_p"]),
+                                            row("m1", "killed", ["tests/prop_settings.py::test_p"])],
+                                           tests=("tests/prop_settings.py",)))
+        self.check(1, "no fixed seed")
+        (self.run_dir / "prop_settings.py").write_text("# derandomize=True\n" + PROPERTY.replace("derandomize=True, ", ""))
+        self.check(1, "no fixed seed")
+        (self.run_dir / "prop_settings.py").write_text(PROPERTY)
+        self.check(0, "Properties proven to kill a survivor: 1 of 1, killing 1 mutant(s)")
+        prop["kills"] = ["m1"]
+        self.check(1, "counts only when it kills a mutant the sweep left alive")
+        prop["kills"] = ["m2", "m1"]
+        prop["oracle"] = "settings_entry"
+        self.check(1, "oracle must name the reader")
+        prop["oracle"] = "stored_model_settings"
+        (self.run_dir / "prop_settings.py").write_text("SEED = 1  # seed: 1\nfc.assert(prop, { seed: 42 })\n"
+                                                       "assert stored_model_settings(x)\n")
+        self.check(1, "no @given( or fc.property(")
+        (self.run_dir / "prop_settings.py").write_text(
+            "fc.assert(fc.property(logs, (r) => stored_model_settings(r)), { seed: 42, numRuns: 200 })\n")
+        self.check(0, "killing 2 mutant(s)")
+
+    def test_corpus_appends_and_replaces_this_gate(self):
+        gate = self.run_dir / "tasks/TASK-0232/gate-2483/break-it"
+        gate.mkdir(parents=True)
+        for f in self.run_dir.iterdir():
+            if f.is_file():
+                (gate / f.name).write_bytes(f.read_bytes())
+        corpus = self.run_dir / "corpus.jsonl"
+        corpus.write_text(json.dumps({"source": "bench", "gate": "2483", "id": "mold"}) + "\n")
+        ledger = gate / "ledger.json"
+        ledger.write_text(json.dumps({"candidates": [self.candidate], "mutation": self.mutation}))
+        for _ in range(2):
+            proc = subprocess.run([sys.executable, SCRIPT, "corpus", ledger, "--to", corpus], capture_output=True,
+                                  text=True, env={**os.environ, "BREAK_IT_LOCK_DIR": str(self.run_dir)})
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        rows = [json.loads(line) for line in corpus.read_text().splitlines()]
+        self.assertEqual(len(rows), 4, rows)
+        mine = {r["id"]: r for r in rows if r["source"] == "gate"}
+        self.assertEqual(mine["m2"]["label"], "real")
+        self.assertEqual(mine["m2"]["test"], "test_settings_tail.py")
+        self.assertEqual(mine["m2"]["gate"], "TASK-0232/gate-2483")
+        self.assertEqual(mine["m2"]["pr"], 2483)
+        self.assertEqual(mine["m2"]["repo"], "modeler")
+        self.assertIsNone(mine["m1"]["label"])
+        self.candidate["status"] = "bogus"
+        ledger.write_text(json.dumps({"candidates": [self.candidate], "mutation": self.mutation}))
+        proc = subprocess.run([sys.executable, SCRIPT, "corpus", ledger, "--to", corpus], capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("finish must pass first", proc.stdout)
+        proc = subprocess.run([sys.executable, SCRIPT, "corpus", ledger, "--to"], capture_output=True, text=True)
+        self.assertIn("--to needs the corpus file", proc.stderr)
 
 if __name__ == "__main__":
     unittest.main()

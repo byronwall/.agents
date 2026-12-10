@@ -83,6 +83,14 @@ A retro over 47 run ledgers (486 candidates) found the triage already picks user
 
 Changes: shared setup on head and base plus one plain-journey pass before edge cases; `reached` on every tested candidate, with `broke-below` for a failure seen only in-process; held needs a probe, never reading; a "defense with no live hole" check on claims; second actor run with two real clients; an owned `fix` per new break, printed as the fix list; `user_sees` in the user's words; `rare` holes say odd action or unlikely timing, and odd action scores one band closer; one palette, a verdict-first title and a pinned layout for every diagram.
 
+## Survivors become tests, claims become properties, labels become a corpus (TASK-0267 M5, M6)
+
+Before this, a srcly survivor usually ended as a line in Test gaps, break-it wrote no properties, and each gate's survivor labels were thrown away. Three changes, each checked by code where code can check it:
+
+- **A proven test, not a remark.** A real survivor on a defense the change claims needs a test proved by a srcly receipt (passes srcly's baseline, kills that mutant through a failure in the new test, on the sweep's commit), or a `no_test` reason. `cheese.py finish` reads the receipt; it does not trust the claim. srcly reads `--tests` only inside the checkout and break-it never writes there, so the proof runs in a scratch clone of the pinned head in the work folder.
+- **A property counts only when it kills.** One Hypothesis or fast-check property per law-shaped claim, with the seed fixed in the file and the consumer as the oracle. A property that kills no srcly mutant proves nothing a reviewer can use, so it is not shipped. On #2483 restate PyRel settings the one property killed 8 of 8 mutants of the restate function, the example test 5 (`tasks/TASK-0267/m5-proof` in the planning workspace).
+- **Every label is kept.** `cheese.py corpus` adds each gate's srcly rows and survivor labels to `reference/mutation-corpus/corpus.jsonl` in the planning workspace, seeded with the TASK-0267 benchmark's 613 labeled mutants. `scripts/tune.py report` turns them into operator yield, noise share and ranking signals, and suggests srcly changes. Code (the scripts) lives with the skill; the data lives with the planning work it came from.
+
 ## Receipt tests
 
 The receipt tests are documented in `evals/README.md`.
