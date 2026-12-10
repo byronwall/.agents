@@ -340,3 +340,10 @@ Example:
 > **Solution:** The TypeScript checker, which already knows what each name binds to, does that job instead. The ids stay the same, so links and the Imports graph do not change. If Node or the engine is missing, srcly uses today's index.
 >
 > **First step:** Measure whether the checker's walk is fast and small enough on a big repo before anything is built.
+
+## Words for next time
+
+- When Byron needed 3 or more messages to get one UI, diagram or code point across, end your final report for that work with **Say it faster:** lines.
+- Give at most 2 lines: the domain term, one sentence he could have typed, and a link.
+- Skip a term he already used. Skip the section when no term fits.
+- Check `~/.agents/skills/byron-ui-taste/references/vocabulary.md` for the term first. Add the row when it is new.
