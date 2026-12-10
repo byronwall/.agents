@@ -193,6 +193,7 @@ When Byron mentions another thread or session (an `@[...]` mention, a link, or a
 - A task is in scope when the brief, the branch, the PR, or the session that started you names it.
 - These files include break-it ledgers, probes, raw evidence, Codex review output, diagrams and reports. Byron reviews them there.
 - Use the session scratchpad or a repo `tmp/` folder only when no task is in scope, or for files nobody reviews (a throwaway parse check).
+- Keep working trees out of the task folder: a clone or copy of a repository, a fixture repository made with `git init`, installed dependencies, a generated input corpus. Put them in `~/Projects/planning/tmp/tasks/TASK-NNNN/<run>/`, which git ignores and the viewer never reads. In the task folder, say where each one is and the command that made it.
 - Do not commit in the planning workspace unless your task says so. Link the main report from the task file.
 
 ## Plans and retirement

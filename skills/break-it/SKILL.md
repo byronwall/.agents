@@ -9,13 +9,15 @@ Break the change on purpose, but spend the effort where a real person would get 
 
 Keep everything for the run in one folder, the **run folder**: the ledger, probe scripts, raw evidence, diagrams and the report (inside Byron's review gate the report and diagrams live elsewhere; see below). Budget about 45 minutes for a typical PR; the usual overruns are diagram fiddling and test-harness setup, so cap both (see steps 3 and 5). When a task ID (`TASK-NNNN`) is in scope, from any repository, that is the task's assets in the planning workspace (`~/Projects/planning/tasks/TASK-NNNN/gate-<pr>/break-it/`, see [Inside Byron's review gate](#inside-byrons-review-gate)); a task is in scope when the brief, branch, PR or starting session names it. Only with no task in scope use the session scratchpad or a git-ignored `tmp/break-it/<target>/`. Never write into an untracked folder of the repository under test.
 
+Copies of code go in a second folder, the **work folder**: the base copy, mutant copies, a cloned or copied repository to probe, fixture repositories made with `git init`, installed dependencies and generated input corpora. With a task in scope that is `~/Projects/planning/tmp/tasks/TASK-NNNN/gate-<pr>/break-it/`, which git ignores and the planning viewer never reads; a copied repository in the run folder floods the viewer's Documents, Activity and Diagrams pages with its files, and `planboard lint` fails on one that holds `.git`. With no task in scope the work folder is the run folder. Record in the ledger's `reproduce` field, or a `working-files.md` in the run folder, each work-folder tree and the command that made it, so the evidence still reads after `tmp/` is cleared. Keep in the run folder any small file the ledger cites as evidence, such as a config the probe read.
+
 ## 0. Pin the target
 
 Write down, at the top of the report: the change (PR, branch or commit range), its head SHA, the base it is compared with, and how you can run it (a dev server, a test harness, a CLI, a unit-level probe), including the working directory and config files it reads. Fetch the base first; a stale base makes pre-existing failures look new. For a stacked PR, the base is the commit this layer sits on: the parent of the PR's first commit (`gh pr view <n> --json commits --jq '.commits[0].oid'`, then `<oid>^`). Not `git merge-base origin/main`, which sweeps in every layer below, and not the parent branch's current tip, which may have moved since a restack. Say which commit you used.
 
 Test the pinned head. Commits pushed after it are not part of the target; look at them only in step 4, to say whether a break you already found is fixed there. If nothing can run the code at all, say so now: the run then ends at a triaged ledger and the report marks every candidate untested.
 
-Set up a way to run the **base** too, without touching the checkout, because step 4 needs it for every break: `git archive <base-ref> | tar -x -C <run>/base-src`, then run the same probe with that copy first on the path (for Python, `PYTHONPATH=<run>/base-src/<pkg-root>:<run>`; note that `python <run>/probe.py` puts the run folder, not the current directory, on the path, so set `PYTHONPATH` explicitly for both head and base).
+Set up a way to run the **base** too, without touching the checkout, because step 4 needs it for every break: `git archive <base-ref> | tar -x -C <work>/base-src`, then run the same probe with that copy first on the path (for Python, `PYTHONPATH=<work>/base-src/<pkg-root>:<run>`; note that `python <run>/probe.py` puts the run folder, not the current directory, on the path, so set `PYTHONPATH` explicitly for both head and base).
 
 ## 1. Inspect: find the boundary
 
@@ -98,7 +100,7 @@ For each `broke` and `broke-below`:
 - **If a fix is proposed or made,** rerun the probe on the fix and show it now holds, with the control still able to fail.
 - **Check that a test would catch it,** for every `broke` and for each `held` defense that is the point of the change. Mutate the defense (flip `all` to `any`, drop one condition, return early) in a copy, never in the checkout, and run the touched test files:
   ```bash
-  python3 ~/.agents/skills/break-it/scripts/mutate.py --src <checkout-subdir> --run <run> --name duplicate-import \
+  python3 ~/.agents/skills/break-it/scripts/mutate.py --src <checkout-subdir> --run <run> --work <work> --name duplicate-import \
       --file <path/in/src> --old "<exact text>" --new "<mutant>" -- <test command>
   ```
   For Python, verify the tested module's `__file__` resolves inside the copied mutant. A suite's pytest `pythonpath` setting can put the original checkout ahead of `PYTHONPATH`; disable that setting with `-o pythonpath=` when using the copy, or explicitly select the copy's source root. A passing run against the original is a setup failure, not a surviving mutant.

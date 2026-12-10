@@ -2,10 +2,10 @@
 """Run a test command against a copy of the code with one defense removed.
 
 Answers "would a test catch it?" without touching the checkout: copies a source
-tree into the run folder, applies one exact-text replacement (it must match once),
+tree into the work folder, applies one exact-text replacement (it must match once),
 runs the given command inside the copy and reports whether the tests still pass.
 
-    mutate.py --src <checkout>/server/app --run <run> --name duplicate-import \
+    mutate.py --src <checkout>/server/app --run <run> --work <work> --name duplicate-import \
         --file src/app/importer.py --old "row_id in imported" --new "False" \
         -- uv run pytest tests/test_importer.py -q
 
@@ -41,7 +41,8 @@ def main() -> int:
     i = sys.argv.index("--")
     p = argparse.ArgumentParser()
     p.add_argument("--src", required=True, help="source tree to copy (a checkout or a subfolder)")
-    p.add_argument("--run", required=True, help="the break-it run folder")
+    p.add_argument("--run", required=True, help="the break-it run folder, for the log")
+    p.add_argument("--work", help="the work folder, for the copy (default: --run); keep copies out of a planning task folder")
     p.add_argument("--name", required=True, help="short mutant name, used for the copy's folder")
     p.add_argument("--file", required=True, help="file to mutate, relative to --src")
     p.add_argument("--old", required=True)
@@ -53,7 +54,7 @@ def main() -> int:
         return 2
 
     src = Path(a.src).resolve()
-    dest = Path(a.run).resolve() / f"mut-{a.name}"
+    dest = Path(a.work or a.run).resolve() / f"mut-{a.name}"
     if dest.exists():
         shutil.rmtree(dest)
     shutil.copytree(src, dest, ignore=lambda d, names: [n for n in names if n in SKIP])
