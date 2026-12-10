@@ -26,6 +26,7 @@ A reader looks at several of these in a row. They must tell at a glance which ki
 One diagram per run. It answers "where does this change meet the outside, and where would a break show?"
 
 - **Groups, left to right:** who calls it (actors, including the unexpected ones), what selects the path (config, flags, deploy templates), the change itself, and where it shows (outputs at their destinations).
+- **Every box joins its group with `in=<group>`.** Indentation means nothing: a `node` indented under a `group` line with no `in=` sits outside it, the group draws as an empty frame, and `draftably check` still passes. Seven boundary diagrams shipped that way before anyone noticed. Look at the render before handing it over.
 - **Edges:** each actor to the entry it reaches; config to the code it selects (`kind=async` for deploy-time selection); the change to each output.
 - **Seams:** label the edge where a fault can be injected with `seam: <what>` ("seam: retry repeats the import"). Keep it to the seams that produced candidates.
 - **Colors:** from the run palette above: changed code in `blue`, everything else `slate`. Never `amber`, `orange`, `red` or `mint` in a boundary: those mean holes and outcomes.
