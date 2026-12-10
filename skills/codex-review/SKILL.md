@@ -5,7 +5,9 @@ description: "Codex as the second finder in a break-it review: one read of the c
 
 # Codex review: the second finder in a break-it pass
 
-A review of core logic is a `break-it` pass. Codex (`gpt-6.2-sol`, high effort, read-only) joins it as a second finder: it reads the change once and returns candidate breaks in the break-it ledger shape. It does not pass or fail the change. Only a break that you reproduce at the real entry point blocks the merge (break-it's fix list). [DESIGN.md](DESIGN.md) says why: the old verdict loop found about 6 new findings in every round and never converged.
+A review of core logic is a `break-it` pass. Codex (`gpt-6.2-sol`, high effort, told not to edit tracked files) joins it as a second finder: it reads the change once and returns candidate breaks in the break-it ledger shape. It does not pass or fail the change. Only a break that you reproduce at the real entry point blocks the merge (break-it's fix list). [DESIGN.md](DESIGN.md) says why: the old verdict loop found about 6 new findings in every round and never converged.
+
+Sandbox: Codex runs workspace-write, so the repository, `$TMPDIR` and tool caches (uv, Ruff, npm, pnpm, bun, pip) are writable and its probes and tests can run; the script reports any tracked file Codex changed. Network is off by default. Pass `--network` up front when the review needs it (a dependency download, a running app on localhost, a public URL), rather than waiting for a failure; `gh` still can't authenticate inside the sandbox, so hand PR comments in through `--focus`.
 
 The script owns the model (`MODEL`, passed as `-m`) and break-it's triage rule (it imports `cheese.py`). To change the model, edit `MODEL`.
 

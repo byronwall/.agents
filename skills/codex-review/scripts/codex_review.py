@@ -25,10 +25,12 @@ or loss: do not open the PR; ask Byron); 2 Codex could not run or bad arguments.
 """
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
 import tempfile
+import time
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -259,18 +261,71 @@ def merge(path: Path, target: str, rnd: int, cands: list[dict]) -> list[dict]:
     return rows
 
 
-def run_codex(repo: str, prompt: str, out: str | None) -> tuple[dict | None, str]:
+# Tool caches the sandbox can write. A read-only sandbox denied $TMPDIR and every cache, so
+# "run read-only probes and tests" failed on uv, pytest and Vitest (TASK-0269, 29 write-denial flags).
+CACHE_VARS = {
+    "UV_CACHE_DIR": "uv", "UV_TOOL_DIR": "uv-tools", "RUFF_CACHE_DIR": "ruff", "DPRINT_CACHE_DIR": "dprint",
+    "PIP_CACHE_DIR": "pip", "XDG_CACHE_HOME": "xdg", "npm_config_cache": "npm", "BUN_INSTALL_CACHE_DIR": "bun",
+    "npm_config_store_dir": "pnpm-store", "COREPACK_HOME": "corepack", "MYPY_CACHE_DIR": "mypy",
+}
+CA_KEYCHAINS = ["/Library/Keychains/System.keychain", "/System/Library/Keychains/SystemRootCertificates.keychain"]
+SCRATCH = Path(os.environ.get("TMPDIR", "/tmp")) / "codex-review"
+
+
+def sandbox_args(network: bool) -> list[str]:
+    """Workspace-write (the repo, $TMPDIR and caches writable); network only when the caller asks for it."""
+    args = ["--sandbox", "workspace-write"]
+    if network:
+        args += ["-c", "sandbox_workspace_write.network_access=true"]
+    return args
+
+
+def sandbox_env(env: dict, base: Path) -> dict:
+    """Caches under base; Node without the Keychain (NODE_USE_SYSTEM_CA crashes with SecItemCopyMatching -50)."""
+    new = dict(env)
+    for key, sub in CACHE_VARS.items():
+        if key not in env or key == "XDG_CACHE_HOME":
+            new[key] = str(base / "cache" / sub)
+    new["GIT_OPTIONAL_LOCKS"] = "0"
+    if new.pop("NODE_USE_SYSTEM_CA", None):
+        pem = base / "ca.pem"
+        if not (pem.exists() and time.time() - pem.stat().st_mtime < 86400):
+            got = subprocess.run(["security", "find-certificate", "-a", "-p", *CA_KEYCHAINS], capture_output=True, timeout=30)
+            if got.returncode == 0 and b"BEGIN CERTIFICATE" in got.stdout:
+                pem.write_bytes(got.stdout)
+        if pem.exists():
+            new["NODE_EXTRA_CA_CERTS"] = str(pem)
+    return new
+
+
+def tracked_changes(repo: str) -> set[str]:
+    """Tracked files modified in the working tree (untracked caches do not count)."""
+    out = subprocess.run(["git", "-c", "core.fsmonitor=false", "-C", repo, "status", "--porcelain", "--untracked-files=no"],
+                         capture_output=True, text=True)
+    return {line[3:] for line in out.stdout.splitlines()}
+
+
+def run_codex(repo: str, prompt: str, out: str | None, network: bool = False) -> tuple[dict | None, str]:
     """Codex's parsed JSON answer (None if it gave none) and its full log."""
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    for sub in CACHE_VARS.values():
+        (SCRATCH / "cache" / sub).mkdir(parents=True, exist_ok=True)
+    before = tracked_changes(repo)
     with tempfile.TemporaryDirectory() as tmp:
         schema = Path(tmp, "schema.json")
         schema.write_text(json.dumps(SCHEMA))
         last = Path(tmp, "last.json")
         run = subprocess.run(
-            ["codex", "exec", "-m", MODEL, "-c", f"model_reasoning_effort={EFFORT}", "--sandbox", "read-only",
+            ["codex", "exec", "-m", MODEL, "-c", f"model_reasoning_effort={EFFORT}", *sandbox_args(network),
              "-C", repo, "--output-schema", str(schema), "-o", str(last), prompt],
-            stdin=subprocess.DEVNULL, capture_output=True, text=True,
+            stdin=subprocess.DEVNULL, capture_output=True, text=True, env=sandbox_env(dict(os.environ), SCRATCH),
         )
         log = run.stdout + run.stderr
+        edited = sorted(tracked_changes(repo) - before)
+        if edited:
+            warning = "Codex changed tracked files it was told not to edit (review them, keep nothing): " + ", ".join(edited)
+            print(warning, file=sys.stderr)
+            log += "\n" + warning
         if out:
             Path(out).write_text(log)
         try:
@@ -302,7 +357,11 @@ def prompt_for(args, slug: str, fixes: str) -> str:
     classes = "\n".join(f"- {k}: {v}" for k, v in CLASSES.items())
     prevent = "\n".join(f"- {k}: {v}" for k, v in PREVENT.items())
     return (
-        f"Codex review · {slug} · r{args.round}\n\n{scope}\nRead-only: do not edit files. You may run read-only probes and tests.\n\n"
+        f"Codex review · {slug} · r{args.round}\n\n{scope}\nDo not edit tracked files. You may run probes and tests: "
+        "the repository, $TMPDIR and tool caches are writable. "
+        + ("Network is on for this review. " if args.network else
+           "Network is off (downloads, GitHub and localhost fail); name any check that needed it instead of retrying. ")
+        + "\n\n"
         f"{Path(args.focus).read_text()}{past}\n\n"
         "Your job: find the ways a real person would break this change, as candidates for a break-it pass. Claude triages "
         "your candidates with a fixed Swiss-cheese rule and reproduces the ones worth it at the real entry point. A "
@@ -333,6 +392,8 @@ def main() -> int:
     ap.add_argument("--ledger", help="the break-it run's ledger.json; Codex's candidates are merged into it")
     ap.add_argument("--round", type=int, default=1, help=f"1 is find; 2 to {MAX_ROUNDS} are verify rounds and need --since")
     ap.add_argument("--out", help="file for Codex's full log")
+    ap.add_argument("--network", action="store_true",
+                    help="give Codex network (package downloads, a localhost app, public URLs); off by default")
     ap.add_argument("--hazards", action="store_true", help="print this repo's most common finding classes and exit")
     ap.add_argument("--close", metavar="SLUG", help="print the guidance changes this review's findings call for and exit")
     args = ap.parse_args()
@@ -362,7 +423,7 @@ def main() -> int:
         rows = [c for c in json.loads(ledger.read_text())["candidates"] if c.get("fix")]
         fixes = "\n".join(f"- {c['id']}: {c['title']} Fix: {c['fix']}" for c in rows)
     slug = re.sub(r"^codex-focus-", "", Path(args.focus).stem)
-    ans, log = run_codex(args.repo, prompt_for(args, slug, fixes), args.out)
+    ans, log = run_codex(args.repo, prompt_for(args, slug, fixes), args.out, args.network)
     if ans is None:
         print(why_failed(log), file=sys.stderr)
         return 2
