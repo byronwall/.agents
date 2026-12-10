@@ -15,3 +15,14 @@ Byron's plain phrase, the term, and what to build when he uses the term. Use the
 | "it flashes between pages" | View transition | See "Advanced: page transitions". |
 | "label over the line is ugly" | Halo, or offset edge label | A background outline, or move the label off the line. |
 | "lines flying everywhere" | Hairball | Reorder to shorten edges, bundle, or dim the unconnected. |
+| "finish things, not 60% of all of them" | WIP limit | Cap the work in progress. Finish the most important item first. |
+| "garble the text but keep the layout" | Format-preserving pseudonymization | Swap each value for a consistent fake one with the same length, case and syntax. |
+| "pre-express a few tasks and see what breaks" | Cognitive walkthrough | List the user's tasks, do each one step by step, and record where it fails. |
+| "expand in place so I see the connected stuff" | Focus+context | Enlarge the selection and keep the rest visible and compact. |
+| "too many small items" | Long tail, Pareto | Rank by value. Detail the top ones and group the rest. |
+| "drag and click everything, no DSL typing" | Direct manipulation | Each property can be changed on the object, with undo. |
+| "review as you go, not at the very end" | Shift left | Review each layer before you stack the next. |
+| "the PNG data was being removed" | Metadata stripping | Do not trust PNG text chunks to survive. Also carry the data in the pixels. |
+| "get them to play nicely with the diagram stuff" | Composability | Text and layout primitives nest inside diagram nodes, and the reverse. |
+| "small blobs with width showing they're used in many areas" | Fan-in | Size a shared module by how many parts use it. |
+| "start with constraints, not arbitrary labels" | Controlled vocabulary | Start with a fixed list of a few labels. Open it later. |
