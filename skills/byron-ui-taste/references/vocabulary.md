@@ -1,6 +1,6 @@
 # Words that say it faster
 
-Byron's plain phrase, the term, and what to build when he uses the term. Use the term back to him when it fits. Add a row only for feedback that took him several rounds.
+Byron's plain phrase, the term, and what to build when he uses the term. Use the term back to him when it fits. Add a row for feedback that took him several rounds, or one he approved from the retro's [domain-words pass](../../retro/references/domain-words.md).
 
 | He says | Term | Build |
 | --- | --- | --- |

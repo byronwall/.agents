@@ -1,6 +1,6 @@
 ---
 name: retro
-description: "Conduct a retrospective on recent coding sessions in the current project and suggest improvements to the agent's environment; `/retro ledger` checks other repos' retro lessons against this repo. Use for `/retro`, `$retro`, \"a retro or retrospective\", or whether the retro log has items for this repo."
+description: "Conduct a retrospective on recent coding sessions in the current project and suggest improvements to the agent's environment, plus domain terms the user could have used; `/retro ledger` checks other repos' retro lessons against this repo, and `/retro words` runs the domain-words pass alone. Use for `/retro`, `$retro`, \"a retro or retrospective\", \"domain words\", or whether the retro log has items for this repo."
 disable-model-invocation: true
 ---
 
@@ -10,6 +10,7 @@ The user has asked for a **retrospective**. You suggest improvements to the codi
 
 - `/retro`: the full retro below.
 - `/retro ledger`: step 2 only. Check other repos' findings against this repo, present the ones that apply, and stop.
+- `/retro words`: step 6 only. Run the domain-words pass, present it, and stop. The default window is 3 days.
 
 ## Scope (defaults)
 
@@ -18,6 +19,7 @@ Unless the user says otherwise:
 - **Project**: the repo you are running in, worktrees included. Go broader only when asked.
 - **Harness**: the one you are running in (Claude Code transcripts or Codex rollouts). Read both only when asked.
 - **Window**: every session since the previous retro in this project (3 days if none in the last 30). A user-named session, time frame, or count wins.
+- **Exception**: the domain-words pass (step 6) uses the same window, but every project and both harnesses.
 
 State the scope in one line at the top of your reply.
 
@@ -33,6 +35,7 @@ python3 $R                     # sessions in the window (--days N, --source clau
 python3 $R --scan > $TMPDIR/retro-scan.txt   # window report; saves this retro's metrics
 python3 $R --scan --section users            # one section, full text (sessions|trend|fails|denials|slow|users)
 python3 $R --digest FILE       # one session plus its subagents
+python3 $R --words --days N    # what the user typed in every thread, all projects, both harnesses (--since DATE)
 python3 $R --reviews --all-projects --days 7   # codex-review rounds per worktree: model, minutes, tokens, verdicts
 python3 $R --record FILE       # upsert findings into ~/.agents/retro-ledger.jsonl
 ```
@@ -67,7 +70,8 @@ Subagent transcripts fold into their parent session: `S3.a2` is subagent 2 of se
    - its history: new, a repeat (with count), or from the ledger (with source repo).
 
    Then a short **What went well** list: patterns to keep, so a fix doesn't break them.
-6. **Record** every presented item with `--record`, status `proposed`. Use one JSON object per item:
+6. **Domain words.** Follow [references/domain-words.md](references/domain-words.md) for the retro's window. `--scan` prints the window start. Present it after the findings, under **Domain words**. It reads every thread, so run it even when there are no findings.
+7. **Record** every presented item with `--record`, status `proposed`. Use one JSON object per item:
 
    ```json
    {"key": "no-precommit-guardrail", "scope": "repo", "title": "No pre-commit hook runs lint and typecheck",
@@ -81,7 +85,7 @@ Subagent transcripts fold into their parent session: `S3.a2` is subagent 2 of se
    - `scope`: `repo` or `global`. Only `repo` items are offered to other repos.
    - `lesson`: one line that another repo can act on without this repo's context.
    - `check`: for mechanical items, a zsh command run at a repo root that exits 0 when the problem is present. Leave it out for judgement items.
-7. **Stop.** Don't start fixing until Byron picks items. When he picks:
+8. **Stop.** Don't start fixing until Byron picks items. Add `vocabulary.md` rows only after he approves them. When he picks:
    - For each item, compare a few options with `consider-contrast` and pick the best or a hybrid.
    - Repo changes go out as stacked PRs, one item or a tight group per PR.
    - Edit global skills in place under `~/.agents/skills/`, with no PR.
