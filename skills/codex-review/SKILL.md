@@ -68,4 +68,5 @@ The goal is fewer breaks next time. The script appends every candidate to `~/.ag
 
 - `model_not_found` or "Model metadata … not found": the CLI is too old for the pinned model. Run `brew upgrade --cask codex`. Do not change `MODEL` to get around it.
 - Never call `codex exec` without stdin closed (`< /dev/null`, or the script). It prints "Reading additional input from stdin..." and waits forever.
+- If Codex refuses the review, for example when OpenAI's safety filter stops a security-related change, finish the break-it pass without it. Do not reword the focus or the prompt to get past a filter.
 - If Codex cannot run at all, finish the break-it pass without it and say so in the PR body.

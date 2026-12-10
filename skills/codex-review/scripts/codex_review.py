@@ -335,9 +335,15 @@ def run_codex(repo: str, prompt: str, out: str | None, network: bool = False) ->
 
 
 def why_failed(log: str) -> str:
-    if "model_not_found" in log or "not supported when using Codex" in log or "Model metadata" in log:
+    # Codex's own errors start a line. Its transcript, in the same stream, can quote this skill's error text.
+    errors = [l for l in log.splitlines() if l.startswith(("ERROR:", "warning: Model metadata for"))]
+    said = "\n".join(errors)
+    if "model_not_found" in said or "not supported when using Codex" in said or "Model metadata" in said:
         version = subprocess.run(["codex", "--version"], stdin=subprocess.DEVNULL, capture_output=True, text=True).stdout.strip()
         return f"{version} cannot run {MODEL}. Run `brew upgrade --cask codex`, then retry."
+    if errors:
+        return ("Codex stopped with an error. If it refused the review (a safety or policy filter), finish the break-it "
+                "pass without Codex and say so; do not reword the input to get past it.\n" + "\n".join(dict.fromkeys(errors)))
     return "Codex gave no JSON answer:\n" + log[-3000:]
 
 
