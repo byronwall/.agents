@@ -79,7 +79,8 @@ def seed_bench(bench: Path, out: Path, corpus: Path) -> None:
                     continue
                 # A key may end in |r<row index>: srcly can give twin mutants one key, so each is labeled on its own
                 key = label_key(case_dir.name, meta.get("target", ""), r)
-                lab = (labels.get(f"{key}|r{i}") or labels.get(key, {})) if r.get("outcome") == "survived" else {}
+                lkey = f"{key}|r{i}" if f"{key}|r{i}" in labels else key
+                lab = labels.get(lkey, {}) if r.get("outcome") == "survived" else {}
                 book = sample.get(f"{case_dir.name}|{meta.get('target', '')}")
                 weight = sampled_out = None
                 if book and r.get("outcome") == "survived":
@@ -104,6 +105,7 @@ def seed_bench(bench: Path, out: Path, corpus: Path) -> None:
                     "label": lab.get("label"), "reason": lab.get("reason"), "recovers": lab.get("recovers"),
                     "confidence": lab.get("confidence"), "by": lab.get("by"),
                     "labels": lab.get("labels"), "agree": lab.get("agree"),
+                    **({"label_key": lkey} if lab else {}),
                     "added": (body.get("started") or "")[:10] or None,
                     **{k: ctx.get(k) for k in CONTEXT if k != "repo" and ctx.get(k) is not None},
                     **({"gt_fix": meta["gt"]} if meta.get("gt") else {}),

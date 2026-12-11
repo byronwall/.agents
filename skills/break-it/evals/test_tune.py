@@ -72,7 +72,9 @@ class TuneTests(unittest.TestCase):
         bench_rows = {r["id"]: r for r in rows if r["source"] == "bench"}
         self.assertEqual(bench_rows["m1"]["label"], "real")
         self.assertEqual(bench_rows["m1"]["gate"], "TASK-0232/gate-2483")
+        self.assertEqual(bench_rows["m1"]["label_key"], f"2483|{target}|116|drop-guard|False")
         self.assertIsNone(bench_rows["m2"]["label"])
+        self.assertNotIn("label_key", bench_rows["m2"])
 
     def test_report_by_context_slices_and_where_filters(self):
         rows = [{**row("regex", "survived", "real"), "fn_shape": "sql", "id": f"a{i}"} for i in range(10)]
