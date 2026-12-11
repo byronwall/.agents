@@ -159,7 +159,7 @@ def report(rows: list[dict], order: list[str], as_json: bool) -> str:
     # Operators ranked by real survivors per mutant: the order that spends a --limit where the gaps are.
     ranked = sorted(ops, key=lambda k: (-(ops[k]["real"] / ops[k]["mutants"]), -ops[k]["real"], k))
     signals = {
-        "coverage none (no test ran the line)": lambda r: r.get("coverage") == "none",
+        "coverage none (no test ran its lines; a drop-guard's are its body)": lambda r: r.get("coverage") == "none",
         "agent-written (--patch/--replace)": lambda r: r.get("origin") in {"patch", "replace"},
         "text looks like a log, span or message": lambda r: bool(SINKISH.search(f"{r.get('old')} {r.get('new')}")),
         "string-literal or swap-constant": lambda r: r.get("kind") in {"string-literal", "swap-constant"},
