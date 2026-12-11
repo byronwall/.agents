@@ -103,6 +103,26 @@ class TuneTests(unittest.TestCase):
         self.assertTrue(r["agree"])
         self.assertEqual(r["label"], "noise")
 
+    def test_seed_bench_weights_a_sampled_function(self):
+        # 4 regex survivors, 2 sampled and labeled real: each stands for 2, the other 2 are neither labeled nor unlabeled
+        bench, out = self.dir / "ev", self.dir / "ev/out"
+        (out / "p1-py").mkdir(parents=True)
+        (bench / "labeling").mkdir()
+        (bench / "cases.jsonl").write_text(json.dumps({"id": "p1-py", "pr": 1, "repo": "pyrel"}) + "\n")
+        keys = [f"p1-py|a.py:f|{n}|regex|x|r{n}" for n in range(4)]
+        (bench / "labels.jsonl").write_text("".join(json.dumps({"key": k, "label": "real"}) + "\n" for k in keys[:2]))
+        (bench / "labeling/sample.json").write_text(json.dumps({"p1-py|a.py:f": {"survived_by_op": {"regex": 4},
+                                                                                 "sampled": keys[:2]}}))
+        rows = [{"id": f"m{n}", "kind": "regex", "line": n, "new": "x", "outcome": "survived"} for n in range(4)]
+        (out / "p1-py/f.json").write_text(json.dumps({"meta": {"target": "a.py:f"}, "srcly": {"rows": rows}}))
+        self.assertEqual(self.run_tune("seed-bench", bench, out, "--corpus", self.corpus).returncode, 0)
+        got = [json.loads(l) for l in self.corpus.read_text().splitlines()]
+        self.assertEqual([r.get("weight") for r in got], [2.0, 2.0, None, None])
+        self.assertEqual([bool(r.get("sampled_out")) for r in got], [False, False, True, True])
+        rep = self.run_tune("report", "--corpus", self.corpus, "--srcly", self.dir).stdout
+        self.assertIn("4 real", rep)
+        self.assertIn("0 unlabeled", rep)
+
 
 if __name__ == "__main__":
     unittest.main()

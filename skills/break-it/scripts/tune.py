@@ -65,6 +65,10 @@ def seed_bench(bench: Path, out: Path, corpus: Path) -> None:
     home = Path.home() / "repos/daily-planning"
     tag = str(out.resolve().relative_to(home)) if out.resolve().is_relative_to(home) else str(out.resolve())
     new, unlabeled = [], 0
+    # A function too big to label whole is labeled on a per-operator sample (labeling/sample.json from the sweep):
+    # each sampled row stands for survived/sampled survivors of its operator, and the rest are left out of the
+    # label counts rather than counted as unlabeled.
+    sample = json.loads((bench / "labeling" / "sample.json").read_text()) if (bench / "labeling" / "sample.json").exists() else {}
     for case_dir in sorted(p for p in out.iterdir() if p.is_dir()):
         case = cases.get(case_dir.name, {})
         for f in sorted(case_dir.glob("*.json")):
@@ -76,7 +80,15 @@ def seed_bench(bench: Path, out: Path, corpus: Path) -> None:
                 # A key may end in |r<row index>: srcly can give twin mutants one key, so each is labeled on its own
                 key = label_key(case_dir.name, meta.get("target", ""), r)
                 lab = (labels.get(f"{key}|r{i}") or labels.get(key, {})) if r.get("outcome") == "survived" else {}
-                unlabeled += r.get("outcome") == "survived" and not lab
+                book = sample.get(f"{case_dir.name}|{meta.get('target', '')}")
+                weight = sampled_out = None
+                if book and r.get("outcome") == "survived":
+                    picked = [k for k in book["sampled"] if k.split("|")[3] == r.get("kind")]
+                    if f"{key}|r{i}" in book["sampled"]:
+                        weight = round(book["survived_by_op"].get(r.get("kind"), 1) / max(1, len(picked)), 3)
+                    else:
+                        sampled_out = True
+                unlabeled += r.get("outcome") == "survived" and not lab and not sampled_out
                 ctx = meta.get("context") or {}
                 new.append({
                     "source": "bench", "bench_out": tag, "gate": gate_name(case.get("gate"), case_dir.name),
@@ -95,6 +107,8 @@ def seed_bench(bench: Path, out: Path, corpus: Path) -> None:
                     "added": (body.get("started") or "")[:10] or None,
                     **{k: ctx.get(k) for k in CONTEXT if k != "repo" and ctx.get(k) is not None},
                     **({"gt_fix": meta["gt"]} if meta.get("gt") else {}),
+                    **({"weight": weight} if weight and weight != 1 else {}),
+                    **({"sampled_out": True} if sampled_out else {}),
                 })
     old = load(corpus)
     kept = [o for o in old if not (o.get("source") == "bench" and o.get("bench_out") == tag)]
@@ -147,8 +161,13 @@ def stats(rows: list[dict], key) -> dict:
         c = out[k]
         c["mutants"] += 1
         c[r.get("outcome") or "?"] += 1
-        if r.get("outcome") == "survived":
-            c[r.get("label") or "unlabeled"] += 1
+        if r.get("outcome") == "survived" and not r.get("sampled_out"):
+            c[r.get("label") or "unlabeled"] += r.get("weight", 1) if r.get("label") else 1
+            c["labels"] += bool(r.get("label"))  # labels actually given: what the trust thresholds count
+    for c in out.values():  # sampled rows carry fractional weights: report whole estimated counts
+        for lab in ("real", "equivalent", "noise"):
+            if lab in c:
+                c[lab] = round(c[lab])
     return out
 
 
@@ -193,10 +212,10 @@ def report(rows: list[dict], order: list[str], as_json: bool) -> str:
         lab = c["real"] + c["equivalent"] + c["noise"]
         if c["mutants"] >= 20 and c["real"] == 0 and not c["unlabeled"]:
             suggestions.append(f"{k}: 0 real survivors in {c['mutants']} mutants; run it last or only on request.")
-        if lab >= MIN_SURVIVORS and c["noise"] / lab > 0.3:
+        if c["labels"] >= MIN_SURVIVORS and c["noise"] / lab > 0.3:
             suggestions.append(f"{k}: {c['noise']} of {lab} labeled survivors are noise ({rate(c['noise'], lab)}); "
                                "find the sink they share (the noise reasons below) and tag or skip it.")
-        if lab >= MIN_SURVIVORS and c["equivalent"] / lab > 0.3:
+        if c["labels"] >= MIN_SURVIVORS and c["equivalent"] / lab > 0.3:
             suggestions.append(f"{k}: {c['equivalent']} of {lab} labeled survivors are equivalent "
                                f"({rate(c['equivalent'], lab)}); read their reasons for a context srcly can skip.")
     for name, s in sig.items():
@@ -238,7 +257,7 @@ def report(rows: list[dict], order: list[str], as_json: bool) -> str:
     for k in ranked:
         c = ops[k]
         lab = c["real"] + c["equivalent"] + c["noise"]
-        few = " (few)" if lab < MIN_SURVIVORS else ""
+        few = " (few)" if c["labels"] < MIN_SURVIVORS else ""
         pos = f" {order.index(k) + 1} |" if order and k in order else (" – |" if order else "")
         out.append(f"| {k} | {c['mutants']} | {c['survived']} | {c['real']} | {c['equivalent']} | {c['noise']} | "
                    f"{c['unlabeled']} | {rate(c['real'], c['mutants'])} | {rate(c['noise'], lab)}{few} |{pos}")
@@ -272,8 +291,9 @@ def slices(rows: list[dict], by: str, order: list[str]) -> str:
             if c["mutants"] < 10:
                 cells.append("")
                 continue
-            cells.append(f"{rate(c['real'], c['mutants'])} · {lab}" + ("" if lab >= MIN_TRUST else " ·thin")
-                         + (f", noise {rate(c['noise'], lab)}" if lab >= MIN_TRUST else ""))
+            n = c["labels"]
+            cells.append(f"{rate(c['real'], c['mutants'])} · {n}" + ("" if n >= MIN_TRUST else " ·thin")
+                         + (f", noise {rate(c['noise'], lab)}" if n >= MIN_TRUST else ""))
         out.append(f"| {k} | " + " | ".join(cells) + " |")
     for v, _ in vals.most_common():
         out += ["", f"## {by} = {v}", "", report(groups[v], order, False).split("## Ranking signals")[0].split(
