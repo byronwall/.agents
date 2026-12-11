@@ -1,7 +1,9 @@
-"""Render page 1 of a resume PDF for the markup artifact.
+"""Render a resume PDF for the markup artifact.
 
 Usage: <venv>/bin/python -I extract.py resume.pdf OUTDIR
 
+Stacks every page top to bottom into one tall image, with a gray band
+between pages, so notes can point at any page.
 Writes OUTDIR/page.png (2x, phone numbers and emails blanked) and
 OUTDIR/lines.json (page size, line boxes, redaction box, wraps).
 Prints every line with its index (notes point at these indices) and
@@ -15,44 +17,66 @@ EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 PHONE = re.compile(r"(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}")
 BULLETS = tuple("•●▪◦‣–-*")
 DANGLE = 3  # a last line with this many words or fewer dangles
+GAP = 24  # points of gray between stacked pages
 
 pdf, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 doc = pymupdf.open(pdf)
-if len(doc) > 1:
-    print(f"warning: {len(doc)} pages; the markup covers page 1 only")
-p = doc[0]
+tops, y = [], 0
+for p in doc:
+    tops.append(y)
+    y += p.rect.height + GAP
+W, H = max(p.rect.width for p in doc), y - GAP
 
-# Find contact strings before redaction, so their lines can be left out.
-text = p.get_text()
-secrets = set(EMAIL.findall(text)) | set(m.group(0) for m in PHONE.finditer(text))
-rects = [r for s in secrets for r in p.search_for(s)]
+# Find contact strings on every page before redaction, so their lines can be left out.
+secrets = set()
+for p in doc:
+    text = p.get_text()
+    secrets |= set(EMAIL.findall(text)) | set(m.group(0) for m in PHONE.finditer(text))
 
-lines = []
-for bi, b in enumerate(p.get_text("dict")["blocks"]):
-    for l in b.get("lines", []):
-        t = "".join(s["text"] for s in l["spans"]).strip()
-        if t and not any(s in t for s in secrets):
-            lines.append({"t": t, "b": [round(v, 1) for v in l["bbox"]], "blk": bi})
+# Collect lines in stacked coordinates, then blank the contact strings.
+lines, rects = [], []
+for pi, p in enumerate(doc):
+    dy = tops[pi]
+    for bi, b in enumerate(p.get_text("dict")["blocks"]):
+        for l in b.get("lines", []):
+            t = "".join(s["text"] for s in l["spans"]).strip()
+            if t and not any(s in t for s in secrets):
+                x0, y0, x1, y1 = l["bbox"]
+                sz = max(s["size"] for s in l["spans"] if s["text"].strip())
+                lines.append({"t": t, "b": [round(v, 1) for v in (x0, y0 + dy, x1, y1 + dy)], "blk": (pi, bi), "sz": sz})
+    found = [r for s in secrets for r in p.search_for(s)]
+    for r in found:
+        p.add_redact_annot(r, fill=(1, 1, 1))
+        rects.append(pymupdf.Rect(r.x0, r.y0 + dy, r.x1, r.y1 + dy))
+    if found:
+        p.apply_redactions()
 lines.sort(key=lambda l: (round(l["b"][1]), l["b"][0]))
 
 redact = None
 if rects:
-    for r in rects:
-        p.add_redact_annot(r, fill=(1, 1, 1))
-    p.apply_redactions()
     u = rects[0]
     for r in rects[1:]:
         u |= r
     redact = [round(v, 1) for v in u]
+
+# Stack the pages onto one tall page and render it.
+sheet = pymupdf.open()
+p = sheet.new_page(width=W, height=H)
+for pi, src in enumerate(doc):
+    dy = tops[pi]
+    if pi:
+        p.draw_rect(pymupdf.Rect(0, dy - GAP, W, dy), color=None, fill=(0.88, 0.88, 0.88))
+    p.show_pdf_page(pymupdf.Rect(0, dy, src.rect.width, dy + src.rect.height), doc, pi)
 
 scale = 2
 pix = p.get_pixmap(matrix=pymupdf.Matrix(scale, scale))
 pix.save(out / "page.png")
 
 # Wraps: a line continues the one above when it sits in the same block, just
-# below it, does not start a new bullet, and is either indented under a bullet
-# or follows a paragraph line that ran to the right edge.
+# below it, has the same type size (a smaller "Stack:" line is not a wrap),
+# does not start a new bullet, and is either indented under a bullet or
+# follows a paragraph line that ran to the right edge.
 right = max(l["b"][2] for l in lines)
 head_of = {}
 for i, l in enumerate(lines):
@@ -61,7 +85,8 @@ for i, l in enumerate(lines):
         continue
     j = above[-1]
     prev, head = lines[j], lines[head_of.get(j, j)]
-    if l["blk"] != prev["blk"] or l["t"].startswith(BULLETS) or l["b"][1] - prev["b"][3] > 4:
+    if (l["blk"] != prev["blk"] or l["t"].startswith(BULLETS) or l["b"][1] - prev["b"][3] > 4
+            or abs(l["sz"] - head["sz"]) > 0.5):
         continue
     indented = head["t"].startswith(BULLETS) and l["b"][0] > head["b"][0] + 2
     para = not head["t"].startswith(BULLETS) and prev["b"][2] > right - 70 and abs(l["b"][0] - prev["b"][0]) < 2
@@ -82,7 +107,7 @@ json.dump({
 
 for i, l in enumerate(lines):
     print(f"[{i:2}] y={l['b'][1]:5.1f} x={l['b'][0]:5.1f} | {l['t'][:100]}")
-print(f"\nredacted {len(rects)} contact strings")
+print(f"\n{len(doc)} page(s) stacked; redacted {len(rects)} contact strings")
 print(f"{len(wraps)} wrapped items:")
 for w in wraps:
     flag = "  DANGLING" if w["words"] <= DANGLE else ""

@@ -18,7 +18,7 @@ The markup artifact shows the review on top of the real resume page. Each review
    "$V/bin/python" -I ~/.agents/skills/review-resume/scripts/extract.py resume.pdf <scratch>/markup
    ```
 
-   The script blanks phone numbers and emails in the image and leaves their line out of `lines.json`. It prints every line with an index, and every wrapped item with the word count of its last line, marking `DANGLING` at 3 words or fewer. It covers page 1 only and warns when there are more pages.
+   The script blanks phone numbers and emails in the image and leaves their line out of `lines.json`. It prints every line with an index, and every wrapped item with the word count of its last line, marking `DANGLING` at 3 words or fewer. It stacks every page top to bottom into one tall image, with a gray band at each page break, so notes can point at any page. Line indices run through all pages. A smaller line under a bullet, such as `Stack: …`, does not count as a wrap.
 4. Do the review with the rubric, then write `<scratch>/markup/review.json` (format below). Point each note at line indices from step 3.
 5. Build and publish:
 
