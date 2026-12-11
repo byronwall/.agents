@@ -70,11 +70,12 @@ def seed_bench(bench: Path, out: Path, corpus: Path) -> None:
         for f in sorted(case_dir.glob("*.json")):
             run = json.loads(f.read_text())
             meta, body = run.get("meta", {}), run.get("srcly", {})
-            for r in body.get("rows", []):
+            for i, r in enumerate(body.get("rows", [])):
                 if r.get("kind") == "control":
                     continue
-                lab = labels.get(label_key(case_dir.name, meta.get("target", ""), r), {}) \
-                    if r.get("outcome") == "survived" else {}
+                # A key may end in |r<row index>: srcly can give twin mutants one key, so each is labeled on its own
+                key = label_key(case_dir.name, meta.get("target", ""), r)
+                lab = (labels.get(f"{key}|r{i}") or labels.get(key, {})) if r.get("outcome") == "survived" else {}
                 unlabeled += r.get("outcome") == "survived" and not lab
                 ctx = meta.get("context") or {}
                 new.append({
