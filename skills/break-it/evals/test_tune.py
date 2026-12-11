@@ -74,6 +74,35 @@ class TuneTests(unittest.TestCase):
         self.assertEqual(bench_rows["m1"]["gate"], "TASK-0232/gate-2483")
         self.assertIsNone(bench_rows["m2"]["label"])
 
+    def test_report_by_context_slices_and_where_filters(self):
+        rows = [{**row("regex", "survived", "real"), "fn_shape": "sql", "id": f"a{i}"} for i in range(10)]
+        rows += [{**row("regex", "killed"), "fn_shape": "branchy", "id": f"b{i}"} for i in range(10)]
+        rows += [{**row("negate", "killed"), "fn_shape": "branchy", "id": f"c{i}"} for i in range(4)]
+        self.corpus.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        out = self.run_tune("report", "--corpus", self.corpus, "--srcly", self.dir, "--by", "fn_shape").stdout
+        self.assertIn("| branchy (14) | sql (10) |", out)
+        self.assertIn("| regex | 0% · 0 ·thin | 100% · 10, noise 0% |", out)
+        self.assertIn("| negate |  |  |", out)  # under 10 mutants: no cell
+        self.assertIn("## fn_shape = sql", out)
+        out = self.run_tune("report", "--corpus", self.corpus, "--srcly", self.dir, "--where", "fn_shape=branchy").stdout
+        self.assertIn("Survivors: 0 of 14", out)
+
+    def test_seed_bench_carries_repo_and_context(self):
+        bench, out = self.dir / "ev", self.dir / "ev/out"
+        (out / "p1-py").mkdir(parents=True)
+        (bench / "cases.jsonl").write_text(json.dumps({"id": "p1-py", "pr": 1, "repo": "pyrel", "head": "abc"}) + "\n")
+        (bench / "labels.jsonl").write_text(json.dumps({"key": "p1-py|a.py:f|3|regex|x", "label": "noise",
+                                                        "labels": [{"by": "fable", "label": "noise"}], "agree": True}) + "\n")
+        meta = {"target": "a.py:f", "srcly": {"commit": "c"}, "gt": 9,
+                "context": {"lang": "python", "repo": "pyrel", "fn_shape": "sql", "change": "fix"}}
+        (out / "p1-py/f.json").write_text(json.dumps({"meta": meta, "srcly": {"rows": [
+            {"id": "m1", "kind": "regex", "line": 3, "new": "x", "outcome": "survived"}]}}))
+        self.assertEqual(self.run_tune("seed-bench", bench, out, "--corpus", self.corpus).returncode, 0)
+        r = json.loads(self.corpus.read_text().splitlines()[0])
+        self.assertEqual((r["repo"], r["lang"], r["fn_shape"], r["change"], r["gt_fix"]), ("pyrel", "python", "sql", "fix", 9))
+        self.assertTrue(r["agree"])
+        self.assertEqual(r["label"], "noise")
+
 
 if __name__ == "__main__":
     unittest.main()

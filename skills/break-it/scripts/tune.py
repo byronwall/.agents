@@ -5,6 +5,9 @@ Every gate adds its srcly rows and survivor labels with `cheese.py corpus`. This
 from the labels, which operators find real gaps, which make noise, and which signals tell a real survivor from noise.
 
     tune.py report [--corpus corpus.jsonl] [--since YYYY-MM-DD] [--source gate|bench] [--srcly <checkout>] [--json]
+                   [--where FIELD=VALUE ...] [--by FIELD]
+        # --by lang|repo|file_class|fn_shape|change|role (or any row field): one operator table per value, cells
+        # under MIN_TRUST labeled survivors marked thin; --where keeps only rows whose field has that value
     tune.py seed-bench <bench dir> <out dir> [--corpus corpus.jsonl]
         # add the TASK-0267 replay benchmark's rows (cases.jsonl, labels.jsonl, <out dir>/<case>/*.json) to the
         # corpus as source "bench"; rerunning replaces the rows from that out dir
@@ -24,6 +27,8 @@ from pathlib import Path
 DEFAULT_CORPUS = Path.home() / "repos/daily-planning/reference/mutation-corpus/corpus.jsonl"
 NOISE_TARGET = 0.10  # TASK-0267 10x target: at most 1 in 10 survivors a reader sees is noise
 MIN_SURVIVORS = 5    # fewer labeled survivors than this and a rate says nothing; the report marks it "few"
+MIN_TRUST = 10       # a context slice's operator cell is trusted from this many labeled survivors (TASK-0267 W3.14)
+CONTEXT = ("lang", "repo", "file_class", "fn_shape", "change", "role")  # context fields a receipt's meta may carry
 # Text that suggests a mutant only reaches a log, span or message: a ranking signal to test against the labels.
 SINKISH = re.compile(r"\b(log|logger|logging|warn|warning|span|trace|telemetry|metric|message|msg|detail|hint|"
                      r"outcome|label|reason)\b", re.I)
@@ -71,9 +76,10 @@ def seed_bench(bench: Path, out: Path, corpus: Path) -> None:
                 lab = labels.get(label_key(case_dir.name, meta.get("target", ""), r), {}) \
                     if r.get("outcome") == "survived" else {}
                 unlabeled += r.get("outcome") == "survived" and not lab
+                ctx = meta.get("context") or {}
                 new.append({
                     "source": "bench", "bench_out": tag, "gate": gate_name(case.get("gate"), case_dir.name),
-                    "pr": case.get("pr"), "repo": "modeler", "head": str(case.get("head", ""))[:12],
+                    "pr": case.get("pr"), "repo": case.get("repo", "modeler"), "head": str(case.get("head", ""))[:12],
                     "srcly_commit": (meta.get("srcly") or {}).get("commit"),
                     "receipt": str(f.resolve().relative_to(home)) if f.resolve().is_relative_to(home) else str(f),
                     "id": r.get("id"), "function": r.get("function"), "line": r.get("line"), "kind": r.get("kind"),
@@ -84,7 +90,10 @@ def seed_bench(bench: Path, out: Path, corpus: Path) -> None:
                     "rank": r.get("rank"), "lead": r.get("lead"),
                     "label": lab.get("label"), "reason": lab.get("reason"), "recovers": lab.get("recovers"),
                     "confidence": lab.get("confidence"), "by": lab.get("by"),
+                    "labels": lab.get("labels"), "agree": lab.get("agree"),
                     "added": (body.get("started") or "")[:10] or None,
+                    **{k: ctx.get(k) for k in CONTEXT if k != "repo" and ctx.get(k) is not None},
+                    **({"gt_fix": meta["gt"]} if meta.get("gt") else {}),
                 })
     old = load(corpus)
     kept = [o for o in old if not (o.get("source") == "bench" and o.get("bench_out") == tag)]
@@ -245,6 +254,32 @@ def report(rows: list[dict], order: list[str], as_json: bool) -> str:
     return "\n".join(out)
 
 
+def slices(rows: list[dict], by: str, order: list[str]) -> str:
+    """One operator table per value of `by`: the context → operator profile the TASK-0267 operator evals read."""
+    vals = Counter(str(r.get(by) if r.get(by) is not None else "(none)") for r in rows)
+    ops_all = sorted({r.get("kind") for r in rows if r.get("kind")}, key=lambda k: (order.index(k) if k in order else 99, k))
+    out = [f"# Operators by {by}", "", f"Cells: real survivors per mutant, then labeled survivors; a cell with fewer "
+           f"than {MIN_TRUST} labeled survivors is thin (·), one with fewer than 10 mutants is empty (blank).", "",
+           f"| Operator | " + " | ".join(f"{v} ({n})" for v, n in vals.most_common()) + " |",
+           "| --- |" + " ---: |" * len(vals)]
+    groups = {v: [r for r in rows if str(r.get(by) if r.get(by) is not None else "(none)") == v] for v in vals}
+    for k in ops_all:
+        cells = []
+        for v, _ in vals.most_common():
+            c = stats([r for r in groups[v] if r.get("kind") == k], lambda r: "x").get("x", Counter())
+            lab = c["real"] + c["equivalent"] + c["noise"]
+            if c["mutants"] < 10:
+                cells.append("")
+                continue
+            cells.append(f"{rate(c['real'], c['mutants'])} · {lab}" + ("" if lab >= MIN_TRUST else " ·thin")
+                         + (f", noise {rate(c['noise'], lab)}" if lab >= MIN_TRUST else ""))
+        out.append(f"| {k} | " + " | ".join(cells) + " |")
+    for v, _ in vals.most_common():
+        out += ["", f"## {by} = {v}", "", report(groups[v], order, False).split("## Ranking signals")[0].split(
+            "## Operators, by real survivors per mutant")[-1].strip()]
+    return "\n".join(out)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -256,6 +291,9 @@ def main() -> int:
     r.add_argument("--srcly", type=Path, default=Path.home() / "repos/srcly",
                    help="srcly checkout whose operator order to compare (default ~/repos/srcly)")
     r.add_argument("--json", action="store_true")
+    r.add_argument("--where", action="append", default=[], metavar="FIELD=VALUE",
+                   help="keep rows whose FIELD equals VALUE (repeatable; e.g. bench_out=tasks/TASK-0267/opeval/out)")
+    r.add_argument("--by", help="one operator table per value of this row field (lang, fn_shape, file_class, ...)")
     s = sub.add_parser("seed-bench")
     s.add_argument("bench", type=Path)
     s.add_argument("out", type=Path)
@@ -269,9 +307,15 @@ def main() -> int:
         rows = [x for x in rows if (x.get("added") or "") >= a.since]
     if a.source:
         rows = [x for x in rows if x.get("source") == a.source]
+    for w in a.where:
+        field, _, value = w.partition("=")
+        rows = [x for x in rows if str(x.get(field)) == value]
     if not rows:
-        print(f"no rows in {a.corpus}" + (" for that filter" if a.since or a.source else ""))
+        print(f"no rows in {a.corpus}" + (" for that filter" if a.since or a.source or a.where else ""))
         return 1
+    if a.by:
+        print(slices(rows, a.by, srcly_order(a.srcly)))
+        return 0
     print(report(rows, srcly_order(a.srcly), a.json))
     return 0
 
