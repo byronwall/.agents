@@ -39,6 +39,7 @@ class ReceiptTests(unittest.TestCase):
         proc = subprocess.run([sys.executable, SCRIPT, mode, ledger, *extra], capture_output=True, text=True,
                               env={**os.environ, "BREAK_IT_LOCK_DIR": str(self.run_dir)})
         self.assertEqual(proc.returncode, code, proc.stdout + proc.stderr)
+        self.last = proc.stdout
         for message in messages:
             self.assertIn(message, proc.stdout)
         if code:
@@ -282,7 +283,7 @@ class MutationTests(ReceiptTests):
         self.check(1, "is N/A", "pass on the original")
         self.write("replay-m2.json", receipt([row("m2", "killed", ["tests/test_settings_tail.py::test_tail"])],
                                              tests=("tests/test_settings_tail.py",), control="survived"))
-        self.check(1, "control was not killed")
+        self.check(1, "in replay-m2.json was not killed")
 
     def test_proof_on_another_commit(self):
         self.write("replay-m2.json", receipt([row("m2", "killed", ["tests/test_settings_tail.py::test_tail"])],
@@ -338,6 +339,30 @@ class MutationTests(ReceiptTests):
         (self.run_dir / "prop_settings.py").write_text(
             "fc.assert(fc.property(logs, (r) => stored_model_settings(r)), { seed: 42, numRuns: 200 })\n")
         self.check(0, "killing 2 mutant(s)")
+
+    def test_whole_diff_receipt_from_srcly_changed(self):
+        one = receipt([row("m1", "killed", ["tests/test_adapter.py::t_ok"]), row("m2", "survived"),
+                       row("m3", "survived")])
+        whole = {k: one[k] for k in ("schema", "srcly", "command", "started", "checkout", "tests", "counts")}
+        whole["changed"] = {"skipped": [{"file": "src/other.py", "symbol": "big", "why": "over --max-functions 1"}]}
+        whole["functions"] = [{k: one[k] for k in ("file", "symbol", "lines", "control", "rows", "counts")}]
+        self.write("mut-1.json", whole)
+        self.check(0, "1 changed function(s), 1 swept; 3 mutants")
+        (self.run_dir / "changes.json").write_text(json.dumps({"chunks": [
+            {"kind": "function", "fileClass": "code", "path": f"server/pkg/{FILE}", "name": "settings_entry",
+             "startLine": 109},
+            {"kind": "function", "fileClass": "code", "path": "server/pkg/src/other.py", "name": "big",
+             "startLine": 5},
+            {"kind": "function", "fileClass": "code", "path": "server/pkg/src/third.py", "name": "f", "startLine": 1}]}))
+        self.check(1, "changed function server/pkg/src/third.py::f has no receipt")
+        self.assertNotIn("other.py::big has no receipt", self.last)
+        proof = receipt([row("m2", "killed", ["tests/test_settings_tail.py::test_tail"])],
+                        tests=("tests/test_settings_tail.py",), control="survived")
+        whole_proof = {**{k: proof[k] for k in ("schema", "srcly", "command", "started", "checkout", "tests",
+                                                 "counts")},
+                       "functions": [{k: proof[k] for k in ("file", "symbol", "lines", "control", "rows")}]}
+        self.write("replay-m2.json", whole_proof)
+        self.check(1, "the control of settings_entry@109 in replay-m2.json was not killed")
 
     def test_corpus_appends_and_replaces_this_gate(self):
         gate = self.run_dir / "tasks/TASK-0232/gate-2483/break-it"

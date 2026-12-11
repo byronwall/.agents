@@ -188,7 +188,8 @@ def read_receipt(run: Path, name: object, label: str) -> tuple[dict | None, list
         receipt = json.loads((run / name).read_text())
     except (OSError, ValueError) as exc:
         return None, [f"{label}: {name!r} is not a srcly JSON receipt: {exc}"]
-    if not isinstance(receipt, dict) or receipt.get("schema") != 1 or not ("rows" in receipt or "na" in receipt):
+    if not isinstance(receipt, dict) or receipt.get("schema") != 1 or \
+            not ("rows" in receipt or "na" in receipt or isinstance(receipt.get("functions"), list)):
         return None, [f"{label}: {name!r} is not a srcly receipt (schema 1 with rows or na); "
                       "write it with srcly mutate --receipt"]
     missing = [k for k in RECEIPT_KEYS if k not in receipt]
@@ -204,9 +205,27 @@ def read_receipt(run: Path, name: object, label: str) -> tuple[dict | None, list
     return receipt, []
 
 
+def units(receipt: dict) -> list[dict]:
+    """The one-function receipts in a receipt: itself, or each of a whole-diff run's `functions` (srcly --changed or
+    several --at), which keep `checkout`, `command` and `tests` once at the top."""
+    fns = receipt.get("functions")
+    if not isinstance(fns, list):
+        return [receipt]
+    shared = {k: receipt[k] for k in ("checkout", "command", "tests") if k in receipt}
+    return [{**shared, **f} for f in fns if isinstance(f, dict)]
+
+
+def unit_rows(receipt: dict) -> list[tuple[dict, dict]]:
+    out = []
+    for unit in units(receipt):
+        rows = unit.get("rows")
+        out += [(unit, r) for r in rows if isinstance(r, dict) and r.get("kind") != "control"] \
+            if isinstance(rows, list) else []
+    return out
+
+
 def mutant_rows(receipt: dict) -> list[dict]:
-    rows = receipt.get("rows")
-    return [r for r in rows if isinstance(r, dict) and r.get("kind") != "control"] if isinstance(rows, list) else []
+    return [r for _, r in unit_rows(receipt)]
 
 
 def row_ids(row: dict) -> set[str]:
@@ -238,12 +257,10 @@ def kill_errors(run: Path, receipt_names: object, ids: list[str], test_file: str
         errors += errs
         if receipt is None:
             continue
-        if receipt.get("na"):
+        if receipt.get("na") and not isinstance(receipt.get("functions"), list):
             errors.append(f"{label}: {name} is N/A ({receipt['na']}); the new test must pass on the original "
                           "(srcly's baseline) before it can kill anything")
             continue
-        if (receipt.get("control") or {}).get("outcome") != "killed":
-            errors.append(f"{label}: {name}'s control was not killed, so its verdicts mean nothing")
         listed = [Path(t).name for t in receipt.get("tests", [])]
         if Path(test_file).name not in listed:
             errors.append(f"{label}: {name} did not run {Path(test_file).name} (tests: {sorted(listed)})")
@@ -252,17 +269,20 @@ def kill_errors(run: Path, receipt_names: object, ids: list[str], test_file: str
                           f"but the sweep ran on {head[:10] or 'no commit'}")
         # node --test names failures without their file; with only the new test listed, any failure is its own.
         only_this[name] = listed == [Path(test_file).name]
-        rows += [(name, r) for r in mutant_rows(receipt)]
+        rows += [(name, unit, r) for unit, r in unit_rows(receipt)]
     if errors:
         return errors
     for mid in ids:
-        found = [(n, r) for n, r in rows if mid in row_ids(r)]
+        found = [(n, u, r) for n, u, r in rows if mid in row_ids(r)]
         if not found:
             errors.append(f"{label}: no row for mutant {mid} in {', '.join(names)}; rerun that mutant with "
                           "--tests <this file>")
             continue
-        name, row = next(((n, r) for n, r in found if r.get("outcome") == "killed"), found[0])
-        if row.get("outcome") != "killed":
+        name, unit, row = next(((n, u, r) for n, u, r in found if r.get("outcome") == "killed"), found[0])
+        if (unit.get("control") or {}).get("outcome") != "killed":
+            errors.append(f"{label}: the control of {unit.get('symbol') or 'the function'} in {name} was not killed, "
+                          "so its verdicts mean nothing")
+        elif row.get("outcome") != "killed":
             errors.append(f"{label}: mutant {mid} {row.get('outcome')} in {name}; the test must kill it")
         elif not (only_this[name] and row.get("failed")) and \
                 not any(test_file_of(f) == Path(test_file).name for f in row.get("failed", [])):
@@ -287,14 +307,28 @@ def changed_functions(run: Path, name: object) -> tuple[list[dict], list[str]]:
             and c.get("fileClass") == "code"], []
 
 
-def swept_by(fn: dict, receipt: dict) -> bool:
-    """A receipt sweeps a changed function when its file is the function's and its lines hold the function's start."""
-    f, lines = str(receipt.get("file", "")), receipt.get("lines")
+def same_function(fn: dict, unit: dict) -> bool:
+    """A one-function receipt (or a srcly --changed skip) is the changed function's when its file is the function's
+    and its lines hold the function's start, or, with no lines, its symbol names the function."""
+    f, lines = str(unit.get("file", "")), unit.get("lines")
     if not f or not str(fn.get("path", "")).endswith(f):
         return False
     if isinstance(lines, list) and len(lines) == 2:
         return lines[0] <= int(fn.get("startLine", -1)) <= lines[1]
-    return str(receipt.get("symbol", "")).split("@")[0].split(".")[-1] == str(fn.get("name", "")).split(".")[-1]
+    return str(unit.get("symbol", "")).split("@")[0].split(".")[-1] == str(fn.get("name", "")).split(".")[-1]
+
+
+def swept_by(fn: dict, receipt: dict) -> bool:
+    return any(same_function(fn, unit) for unit in units(receipt))
+
+
+def srcly_skipped(fn: dict, receipt: dict) -> str:
+    """The reason a srcly --changed run gave for leaving this function out (its `changed.skipped`), if any."""
+    skipped = (receipt.get("changed") or {}).get("skipped") if isinstance(receipt.get("changed"), dict) else None
+    for s in skipped if isinstance(skipped, list) else []:
+        if isinstance(s, dict) and same_function(fn, s) and str(s.get("why", "")).strip():
+            return str(s["why"])
+    return ""
 
 
 def mutation(data: dict, run: Path) -> tuple[list[str], list[str], dict]:
@@ -336,7 +370,7 @@ def mutation(data: dict, run: Path) -> tuple[list[str], list[str], dict]:
         if receipt is None:
             continue
         receipts[name] = receipt
-        na += bool(receipt.get("na"))
+        na += sum(bool(u.get("na")) for u in units(receipt))
         heads.add(head_of(receipt))
     target = data.get("target") if isinstance(data.get("target"), dict) else {}
     head = str(target.get("head", "")) or (next(iter(heads)) if len(heads) == 1 else "")
@@ -346,7 +380,7 @@ def mutation(data: dict, run: Path) -> tuple[list[str], list[str], dict]:
     for fn in fns:
         key = f"{fn.get('path')}::{fn.get('name')}"
         if not any(swept_by(fn, r) for r in receipts.values()):
-            if not str(unswept.get(key, "")).strip():
+            if not str(unswept.get(key, "")).strip() and not any(srcly_skipped(fn, r) for r in receipts.values()):
                 errors.append(f"mutation: changed function {key} has no receipt; sweep it, or give the reason in "
                               f"unswept[{key!r}] (over the cap, no test runner reaches it)")
     # One row per mutant run. srcly can give two mutants one id, so rows stay rows; an id is a survivor when any
@@ -673,6 +707,8 @@ def corpus(path: str, to: Path) -> int:
             "origin": r.get("source"), "old": str(r.get("old", ""))[:120], "new": str(r.get("new", ""))[:120],
             "outcome": r.get("outcome"), "runner": r.get("runner"), "coverage": r.get("coverage"),
             "tests_run": r.get("tests_run"), "failed_n": len(r.get("failed") or []),
+            "strength": r.get("strength"), "claimed": r.get("claimed"), "tags": r.get("tags"),
+            "rank": r.get("rank"), "lead": r.get("lead"),
             "label": t.get("label"), "reason": t.get("reason"), "defense": t.get("defense"),
             "test": (t.get("test") or {}).get("file"), "properties": kills.get(mid), "added": today,
         })

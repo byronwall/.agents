@@ -43,6 +43,13 @@ class TuneTests(unittest.TestCase):
         self.assertEqual(report["ranked"][0], "regex")
         self.assertEqual(self.run_tune("report", "--corpus", self.corpus, "--since", "2027-01-01").returncode, 1)
 
+    def test_tag_on_a_real_survivor_is_flagged(self):
+        rows = [{**row("string-literal", "survived", "real"), "tags": ["message"]},
+                {**row("string-literal", "survived", "noise"), "tags": ["message"], "id": "m2"}]
+        self.corpus.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        out = self.run_tune("report", "--corpus", self.corpus, "--srcly", self.dir).stdout
+        self.assertIn("low-signal tag 'message' is on 1 survivor(s) labeled real", out)
+
     def test_seed_bench_labels_survivors_and_replaces_its_rows(self):
         bench, out = self.dir / "bench", self.dir / "bench/out"
         (out / "2483").mkdir(parents=True)

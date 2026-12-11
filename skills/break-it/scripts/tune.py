@@ -80,6 +80,8 @@ def seed_bench(bench: Path, out: Path, corpus: Path) -> None:
                     "origin": r.get("source"), "old": str(r.get("old", ""))[:120], "new": str(r.get("new", ""))[:120],
                     "outcome": r.get("outcome"), "runner": r.get("runner"), "coverage": r.get("coverage"),
                     "tests_run": r.get("tests_run"), "failed_n": len(r.get("failed") or []),
+                    "strength": r.get("strength"), "claimed": r.get("claimed"), "tags": r.get("tags"),
+                    "rank": r.get("rank"), "lead": r.get("lead"),
                     "label": lab.get("label"), "reason": lab.get("reason"), "recovers": lab.get("recovers"),
                     "confidence": lab.get("confidence"), "by": lab.get("by"),
                     "added": (body.get("started") or "")[:10] or None,
@@ -151,6 +153,8 @@ def report(rows: list[dict], order: list[str], as_json: bool) -> str:
         "agent-written (--patch/--replace)": lambda r: r.get("origin") in {"patch", "replace"},
         "text looks like a log, span or message": lambda r: bool(SINKISH.search(f"{r.get('old')} {r.get('new')}")),
         "string-literal or swap-constant": lambda r: r.get("kind") in {"string-literal", "swap-constant"},
+        "srcly tagged it low-signal (tags)": lambda r: bool(r.get("tags")),
+        "srcly ranked it first (rank 1 to 3)": lambda r: isinstance(r.get("rank"), int) and r["rank"] <= 3,
     }
     surv = [r for r in rows if r.get("outcome") == "survived" and r.get("label")]
     sig = {}
@@ -192,6 +196,9 @@ def report(rows: list[dict], order: list[str], as_json: bool) -> str:
                 suggestions.append(f"Rank signal '{name}': {rate(s['real_with'], s['with'])} real with it, "
                                    f"{rate(s['real_without'], s['without'])} without; "
                                    + ("rank these survivors higher." if a > b else "rank these survivors lower."))
+    mistagged = Counter(t for r in surv if r["label"] == "real" for t in (r.get("tags") or []))
+    for tag, n in mistagged.most_common():
+        suggestions.append(f"srcly's low-signal tag '{tag}' is on {n} survivor(s) labeled real: narrow that rule.")
     noise_share = total["noise"] / labeled if labeled else 0
     if labeled and noise_share > NOISE_TARGET:
         suggestions.append(f"Noise is {rate(total['noise'], labeled)} of labeled survivors against the "
