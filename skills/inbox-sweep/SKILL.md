@@ -78,8 +78,8 @@ Do this after sorting and before the report. Each write carries the Gmail thread
 
 - **Thread id and link:** take the id from the row (`span[data-thread-id]` or `[data-legacy-thread-id]`) or from the URL hash after opening it. Link: `https://mail.google.com/mail/u/0/#all/<id>`.
 - **Tasks** (one per "Needs me" item):
-  1. `tasks_query` with `list: "Inbox"`, `tag: "email"` and all statuses. If a task's `meta.gmail_thread` equals this thread id, skip it.
-  2. Otherwise `tasks_create`: `list: "Inbox"`, `description` = the next step, verb first ("Reply to Gabriel about Allison and Rolls-Royce intros"), `dueDate` only when the email gives a date, `tags: ["email"]`, `meta: { gmail_thread, gmail_url, from, subject, email_date }`. Put the draft reply, if any, in `meta.draft`.
+  1. `tasks_query` with `label: "email"` and all statuses. If a task's `meta.gmail_thread` equals this thread id, skip it.
+  2. Otherwise `tasks_create`: `title` = the next step, verb first, 60 characters or less ("Reply to Gabriel about Allison and Rolls-Royce intros"); `notes` = one or two lines of context; `dueDate` only when the email gives a date; `labels: ["email"]` plus any label from `tasks_list_labels` that fits; `importance` stays normal unless the email needs action today; `meta: { gmail_thread, gmail_url, message_id, from, subject, email_date }`, where `message_id` is the RFC 822 Message-ID if you can read it. Put the draft reply, if any, in `meta.draft`.
 - **People** (networking and professional contacts only). Skip family, kids' school and class parents, church and scouts staff, and service providers such as insurance agents. Byron does not keep those in People (Byron, 2026-12-04). Also skip lists, companies, and no-reply senders.
   1. `people_search` by email address, then by full name.
   2. Exactly one match:
