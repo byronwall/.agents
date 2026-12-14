@@ -1,4 +1,5 @@
-// Gate: every interactive element has a visible hover, a pressed state, a focus ring, and the pointer cursor.
+// Gate: every interactive element has a visible hover, a pressed state and the pointer cursor, and keyboard focus
+// never shows the browser's native focus ring (Byron, Dec 2026: "we basically never want to do it").
 // usage: node audit-states.mjs <url> [<url> ...] [--ready css] [--within css] [--open css]... [--shots dir|none] [--width 1440] [--sample 3]
 //
 // It hovers each control with the real mouse and compares computed styles on the control, its children, and
@@ -284,6 +285,8 @@ function install({ stateRe, within }) {
       state: d.props.length ? "ok" : "no ring",
       shown: visible(e),
       clipped: d.props.length ? ring(e) : null,
+      // Chromium and Safari draw their default focus ring as `outline-style: auto`.
+      native: cs.outlineStyle === "auto",
       shift: shifted(b0, box(e)),
       style: d.props.length && cs.outlineStyle !== "none" ? `outline: ${cs.outlineWidth} ${cs.outlineStyle} ${token(cs.outlineColor)}; outline-offset: ${cs.outlineOffset}` : null,
     };
@@ -436,9 +439,8 @@ for (const url of urls) {
     if (most((r) => BAD_CURSOR.includes(r.cursor))) why.push(`cursor (${live[0].cursor})`);
     if (most((r) => !r.pressed)) why.push("pressed");
     if (most((r) => r.shift)) why.push("hover changes size or moves neighbors");
-    if (most((r) => r.focus.state === "no ring", res)) why.push("focus ring");
+    if (most((r) => r.focus.native, res)) why.push("native browser focus ring (set outline: none on the control)");
     if (most((r) => r.focus.state === "not focusable", res)) why.push("keyboard (not focusable)");
-    if (most((r) => r.focus.clipped, res)) why.push(`focus ring clipped by ${res.find((r) => r.focus.clipped).focus.clipped}`);
     if (most((r) => r.focus.shift, res)) why.push("focus changes size or moves neighbors");
     if (hidden && most((r) => r.focus.state === "ok" && !r.focus.shown, res)) why.push("hidden on keyboard focus (show it on :focus-visible or :focus-within)");
     if (hidden) revealedFull.push({ k: k.replace(" (hidden)", ""), full: ex.full, i: ex.i });
@@ -522,7 +524,7 @@ for (const url of urls) {
     for (const u of unchecked.sort((a, b) => b.count - a.count).slice(0, 5)) console.log(`    ${u.k.slice(0, 80)}${u.count > 1 ? ` ×${u.count}` : ""}`);
   }
   if (skipped.length) console.log(`  skipped (covered by another element): ${skipped.map((s) => s.k.slice(0, 50)).join(", ")}`);
-  if (!bad.length) console.log("  PASS: every checked control has hover, pressed, focus ring, and pointer cursor");
+  if (!bad.length) console.log("  PASS: every checked control has hover, pressed and pointer cursor, and no native focus ring");
   else {
     fail += bad.length;
     console.log(`  FAIL: ${bad.length} components miss a state (${Object.entries(tally).map(([w, c]) => `${w} ${c}`).join(", ")})`);

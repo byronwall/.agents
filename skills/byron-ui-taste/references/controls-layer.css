@@ -39,11 +39,6 @@
   --veil-hover: rgb(23 32 48 / 0.045);     /* quiet neutral controls */
   --veil-press: rgb(23 32 48 / 0.085);
 
-  /* Focus */
-  --focus: var(--blue-500);
-  --focus-width: 2px;
-  --focus-offset: 2px;
-  --focus-halo: 0 0 0 3px rgb(47 91 211 / 0.14);
 
   /* Type */
   --fs-2xs: 10px; --fs-xs: 11px; --fs-sm: 12px; --fs-md: 13px; --fs-lg: 15px; --fs-xl: 20px; --fs-2xl: 24px;
@@ -71,7 +66,7 @@
 
 /* ===== Controls =====
    hover = one step stronger (pointer devices only) · press = two steps + scale, snaps in
-   selected = accent tint, no fade · focus = keyboard only · disabled = 45%, not-allowed
+   selected = accent tint, no fade · focus = hover fill, never a ring · disabled = 45%, not-allowed
    Selection never changes weight, border width, or padding: the control must not change size. */
 
 .btn, .text-btn, .icon-btn, .seg, .tab, .tag, .row, .field {
@@ -89,15 +84,10 @@
   transition-duration: var(--dur-instant);
 }
 
-/* Focus: keyboard only. Outside ring on compact controls, inset on rows (scrollers clip outside rings). */
-:focus { outline: none; }
-:focus-visible {
-  outline: var(--focus-width) solid var(--focus);
-  outline-offset: var(--focus-offset);
-  border-radius: var(--r-xs);
-}
-:is(.row, .tab, .nav-item):focus-visible {
-  outline-offset: calc(-1 * var(--focus-width));
+/* Focus: no ring, native or custom (Byron, Dec 2026). Keyboard focus borrows the hover fill instead. */
+:focus, :focus-visible { outline: none; }
+:is(.btn, .text-btn, .icon-btn, .seg, .tag, .row, .tab, .nav-item):focus-visible {
+  background: var(--hover);
 }
 
 :is(button, .field):disabled, [aria-disabled="true"] {
@@ -150,7 +140,6 @@
   .btn.danger:hover { background: var(--bad-tint); border-color: var(--bad-line); color: var(--bad-ink); }
 }
 .btn.danger:active { background: var(--red-100); color: var(--bad-ink); }
-.btn.danger:focus-visible { outline-color: var(--bad); }
 
 /* Children follow the control's state: key hints and icons use currentColor */
 .btn kbd {
@@ -238,7 +227,7 @@
 }
 .sidebar .row.selected { background: var(--panel); box-shadow: 0 0 0 1px var(--ring), var(--shadow-1); }
 
-/* Fields: hover darkens the border; focus is border + halo, not an outline. */
+/* Fields: hover darkens the border; focus keeps that border and adds nothing else. */
 .field {
   height: var(--ctl-md);
   padding: 0 var(--s2);
@@ -252,8 +241,7 @@
 }
 .field:focus, .field:focus-within {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: var(--focus-halo);
+  border-color: var(--line-hover);
 }
 ::placeholder { color: var(--faint); opacity: 1; }
 select.field {
@@ -297,7 +285,7 @@ input[type="checkbox"]:checked::after { transform: scale(1); }
 
 /* Switch: never display:none the input, or the keyboard can't reach it */
 .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
-.switch input:focus-visible + .track { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+.switch input:focus-visible + .track { background: var(--hover); }
 
 /* Touch screens have no hover: show anything that hover reveals */
 @media (hover: none) {

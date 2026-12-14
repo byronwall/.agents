@@ -26,7 +26,7 @@ Byron reviews UI on a large monitor and works through it quickly. He wants calm,
 5. **I can read state and order at a glance.** Show the facts he scans for on every row: who (an avatar), how big (`+120 −40`), and the state he acts on (draft or ready, failing, approved), with the same icon everywhere the item appears. When a list has a direction, show its anchor, such as the base branch at the top of a commit list, so nobody has to guess which end is newest. Why: "I can't tell which direction these go"; "something can be reviewed but still a draft" (Dec 2026). Check: a newcomer can answer "which is newest?" and "is this ready?" without hovering.
 6. **One thing, one look.** The same entity (a commit, a PR, a task) renders through one shared component everywhere it appears, with the same icons, facts and actions. Why: he asked for commits to be "consistent across everywhere that we display commits" (Dec 2026). Check: search the code for every place the entity renders, and confirm they share the component.
 7. **Keep my place.** Opening something from a peek, hover card or link lands on the exact section, not the top of the page, and a refresh keeps the selection (put it in the URL). An investigatory click opens a peek over the page instead of navigating. Why: "I lose the section reference, and so I have to go scroll again" (Dec 2026). Check: open a deep item from each entry point (click, Enter, the Open button) and confirm it lands on the section.
-8. **Every control shows its states.** Hover, pressed, focus ring and pointer cursor on every interactive element. Why: "table stakes" (Nov 2026). Check: `audit-states.mjs` exits 0 (see "Interaction" and "Working method").
+8. **Every control shows its states, and never a focus ring.** Hover, pressed and pointer cursor on every interactive element. Never the browser's native focus ring, and don't add focus rings of your own: "we absolutely do not like the native browser focus. Putting a blue focus ring around things is just terrible, and we basically never want to do it" (Dec 2026). He knows rings serve accessibility and will handle that separately; don't reintroduce them to meet it. Why: hover and press are "table stakes" (Nov 2026). Check: `audit-states.mjs` exits 0 (see "Interaction" and "Working method").
 9. **A click answers in about 100ms.** Why: a 2–3s click is "terrible" (Nov 2026). Check: measure click to paint (see "Speed").
 10. **Clean structure and type.** Each region has one clear hierarchy: one row per entity, a title, then one muted meta line. No grab-bag of mixed sizes, weights and pills. Why: a list he called "messy… poorly structured and the typography is kind of gross" (Dec 2026). Check: at most 3–4 type sizes and 2 weights in a view, and each row in a list has the same shape.
 
@@ -177,16 +177,16 @@ Byron called the result of these rules "really nice" (Nov 2026, on a master/deta
 - Interactive states are a must-have, not polish. A UI that lacks them is not complete; do not report it as done. ("Table stakes", Nov 2026.) Every interactive element (button, link, clickable row, tile, toggle, chip, tab, menu item, icon button) has all four:
   - A visible hover under `@media (hover: hover)`. A one-shade text color shift on small text does not count. Fill the row or the control, or change the color clearly. (Nov 2026: Srcly file links went blue-600 to blue-700 on hover, and Byron saw no hover.)
   - A pressed state (`:active`).
-  - A `:focus-visible` ring.
+  - No focus ring, native or custom. Set `outline: none` on focusable controls so the browser's blue ring never shows. Keyboard focus may show the hover fill instead, but no outline or halo.
   - The pointer cursor, or a cursor that names the action (`zoom-in`, `grab`, `move`).
 - Tailwind 4 gives `button` `cursor: default`. Every button then looks inert. In a Tailwind 4 app, add `button:not(:disabled) { cursor: pointer; }` to the base layer.
 - When a link sits in a row, the whole row is the hover target and gets the fill. A small standalone text link gets an underline instead.
 - The current tab or radio does nothing on click, so it needs no hover, pressed state, or pointer.
-- A control that appears on row hover also shows on `:focus-within` and under `@media (hover: none)`. Otherwise keyboard and touch users never see it.
+- A control that appears on row hover also shows on `:focus-within` and under `@media (hover: none)`. Otherwise keyboard and touch users never see it. Showing it is not a ring: reveal the control, don't outline it.
 - Write the states once, on the shared component, in the app's own system:
   - Raw CSS: in the "Controls" section. Start from [references/controls-layer.css](references/controls-layer.css).
-  - Tailwind 4: `cursor-pointer hover:bg-(--hover) active:bg-(--press) active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2` on the component, not on each use. Tailwind 4 `hover:` already applies only under `@media (hover: hover)`.
-  - Panda: `_hover`, `_active`, `_focusVisible`, and `cursor: "pointer"` in the recipe base, and in each variant whose fill differs. A variant with `_hover` but no `_active` is the usual miss.
+  - Tailwind 4: `cursor-pointer outline-none hover:bg-(--hover) active:bg-(--press) active:scale-[0.97]` on the component, not on each use. Tailwind 4 `hover:` already applies only under `@media (hover: hover)`.
+  - Panda: `_hover`, `_active`, `outline: "none"`, and `cursor: "pointer"` in the recipe base, and in each variant whose fill differs. A variant with `_hover` but no `_active` is the usual miss.
 - Prove the states with `audit-states.mjs` (see "Working method"), not by eye.
 - Use `emil-design-eng` motion: short color fades of 120–160ms, no `transition: all`, respect reduced motion. Rows and menu items that the pointer sweeps across get no hover fade; their hover fill switches at once.
 - A dialog containing typed text does not close on a backdrop click; require Cancel. An empty dialog may close on any outside click.
@@ -205,12 +205,12 @@ Byron called the result of these rules "really nice" (Nov 2026, on a master/deta
 Byron called the result of a controls pass with these rules much better than before (Nov 2026). [references/controls-layer.css](references/controls-layer.css) is a copyable template of the tokens and state model.
 
 - Build states as one system. Put one `:root` token block at the top of the stylesheet. Put one "Controls" section at the end that sets every state for every control family. Delete the scattered `:hover`, `:active`, and `:focus` rules that it replaces. Several `:root` blocks in one file mean earlier passes added patches instead of fixing the system.
-- Tokens cover color scales and semantic names, type, space, control heights, radius, elevation, focus, durations, and easings. Keep the app's colors. Organize them; don't rebrand.
+- Tokens cover color scales and semantic names, type, space, control heights, radius, elevation, durations, and easings. Keep the app's colors. Organize them; don't rebrand.
 - Use one state model everywhere:
   - Hover is one step stronger, and only under `@media (hover: hover)`.
   - Press is two steps stronger, plus `scale(0.97)` on compact controls. It snaps in at the instant duration.
   - Selected uses the accent tint and switches at once. Only hover fades, and not on rows or menu items.
-  - Focus shows only for the keyboard (`:focus-visible`). Compact controls get a 2px ring outside. Rows get the ring inside, because scroll containers clip an outside ring. Fields get a border and a soft halo.
+  - Focus draws no ring. `outline: none` on every control and row; a field shows focus by its caret and, at most, the same border color change it uses on hover. Moving focus in code (opening a dialog, returning focus after an edit) must not bring up the browser's ring either.
   - Disabled is 45% opacity with a not-allowed cursor.
 - A state must never change a control's size. Selected tabs, tags, segments, and buttons keep the rest font weight, border width, and padding. Bold selection made controls 1–5px wider and reflowed tag rows.
 - All controls in one toolbar row share a height token. A segmented control's well is exactly one control height, not the segment height plus padding.
@@ -309,7 +309,7 @@ Add these details (adapted from `make-interfaces-feel-better` by Jakub Krehel, M
 - Get the change working end to end in the UI first, then simplify. Prefer the least new code.
 - After a fix lands, offer the sweep. Search for the other places the same pattern lives (the same component, class, markup or behavior on other pages) and end with one line naming them and asking whether to fix them all the same way. Byron often asks for this himself ("is this solved across the app in a durable way?"), but he decides when to widen the change, so offer it rather than doing it unasked.
 - Verify in the browser at Byron's wide-monitor size before reporting.
-- Gate interactive states with a script. Run `node ~/.agents/skills/byron-ui-taste/scripts/audit-states.mjs <url> [<url> ...]` on every screen you changed. It hovers each control with the real mouse and compares computed styles. Per component, it reports: no visible hover (or a weak text-only one), no pointer cursor, no `:active` rule, no focus ring or a clipped one, no keyboard access, a hover or focus that moves layout, and a row-hover control that stays hidden on focus or touch. Each miss has a selector and a hovered screenshot in `tmp/audit-states/`. Exit 0 is the gate. It works on raw CSS, Tailwind, and Panda.
+- Gate interactive states with a script. Run `node ~/.agents/skills/byron-ui-taste/scripts/audit-states.mjs <url> [<url> ...]` on every screen you changed. It hovers each control with the real mouse and compares computed styles. Per component, it reports: no visible hover (or a weak text-only one), no pointer cursor, no `:active` rule, a native browser focus ring, no keyboard access, a hover or focus that moves layout, and a row-hover control that stays hidden on focus or touch. Each miss has a selector and a hovered screenshot in `tmp/audit-states/`. Exit 0 is the gate. It works on raw CSS, Tailwind, and Panda.
   - Read "NOT CHECKED" first. It lists controls in closed menus, dialogs, and tabs. Open each with `--open '<css>'` (or `--open 'text=Label'`) and run again. A pass does not cover what it did not check.
   - Apply "root cause" lines first. One base rule can fix many misses.
   - "suggested fix" uses the app's own tokens and syntax: CSS rules, Tailwind classes, or a Panda recipe change. Move it into the shared component or the Controls section, look at it, then run again.
