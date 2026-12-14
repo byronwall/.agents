@@ -210,6 +210,8 @@ Each layer above the bottom gets a short block:
 
 A layer needs its own proof. Do not point all layers at one screenshot in the top PR.
 
+Before `gh pr ready` on a layer, every layer below it must already be ready, and reviewers are requested only on ready layers ([Stacked PR layers](/Users/byronwall/repos/daily-planning/reference/orchestration.md#stacked-pr-layers), step 6).
+
 ## Reference
 
 Byron's requests that this skill comes from:
