@@ -66,7 +66,7 @@
 
 /* ===== Controls =====
    hover = one step stronger (pointer devices only) · press = two steps + scale, snaps in
-   selected = accent tint, no fade · focus = hover fill, never a ring · disabled = 45%, not-allowed
+   selected = accent tint, no fade · focus = the selection or hover look, never a ring · disabled = 45%, not-allowed
    Selection never changes weight, border width, or padding: the control must not change size. */
 
 .btn, .text-btn, .icon-btn, .seg, .tab, .tag, .row, .field {
@@ -84,7 +84,8 @@
   transition-duration: var(--dur-instant);
 }
 
-/* Focus: no ring, native or custom (Byron, Dec 2026). Keyboard focus borrows the hover fill instead. */
+/* Focus: no ring, native or custom (Byron, Dec 2026). Focus is selection: in lists, arrow keys move the
+   selection itself. A lone control with no selection model borrows its hover fill. */
 :focus, :focus-visible { outline: none; }
 :is(.btn, .text-btn, .icon-btn, .seg, .tag, .row, .tab, .nav-item):focus-visible {
   background: var(--hover);
