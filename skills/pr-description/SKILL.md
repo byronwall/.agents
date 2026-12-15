@@ -13,7 +13,7 @@ Byron reviews PRs on GitHub, often without opening the app. A PR body must let h
 ## Steps
 
 1. Choose one type from the table. If a PR does two things, use the type of the larger part. If the parts are separable, split the PR.
-2. Collect the proof before you write the body. Capture it on this branch.
+2. Collect the proof before you write the body. Capture it on this branch. For a change a user can see, build the side-by-side images described in [Before and after images](#before-and-after-images).
 3. Write the body from the template, into `tmp/pr-<slug>.md`. Remove the template notes and any optional section with no content.
 4. If the PR is in a stack, add the stack block.
 5. Create or edit the PR with `--body-file` and `--attach`. The global GitHub rules give the upload steps.
@@ -46,8 +46,8 @@ Use the strongest proof that fits. Show more than one kind when it helps.
 
 | The change is | Show |
 | --- | --- |
-| Visible UI | Screenshots of each changed state. Screenshots are the default. Add more, not fewer. |
-| Fixed visual bug | Before and after screenshots at the same size and of the same state, labeled. |
+| Visible UI | One side-by-side before and after image for each change (see [Before and after images](#before-and-after-images)). A new screen with no before gets a screenshot of each state. Add more, not fewer. |
+| Fixed visual bug | One side-by-side before and after image for each fix. |
 | Faster or smaller | A table with before, after, and change, plus the command, the input, the machine, and the run count. |
 | Performance detail | A trace, a flame chart, or a timing breakdown. Name the part that changed. |
 | CLI or tool | The real command and its output in a fenced block. Trim the output to the lines that matter. |
@@ -64,6 +64,23 @@ Rules for proof:
 - "Tests pass" alone is weak proof. Use it only for the Refactor, config, CI row, with the reason line.
 - If you did not view your own screenshots, start the body with this line: `> **Visuals unverified:** I couldn't view these screenshots. Please check them.`
 - If you cannot capture proof that the change needs, say what is missing and why at the top of `## Proof`. Do not leave this out.
+
+## Before and after images
+
+This is the default for every PR that changes what a user sees. Byron reads a PR by its pictures. A body with one large "after" image and one "before" image further down is hard to follow. Getting the images right is worth the extra time and tokens.
+
+- **One image for each change.** Build each as one PNG that shows the same state twice:
+  - a title line that names the change in plain words;
+  - a left panel labeled `Before: <base> <short sha>`;
+  - a right panel labeled `After: #<PR> <short sha>`.
+  Don't pair two separate images in a Markdown table: GitHub shrinks them unevenly.
+- **The base is what this PR changes.** That is `main`, or the layer below for a stack layer, so each layer shows only its own change. Say "(layer below)" in that panel's label.
+- **Crop to the change.** Give both panels the same width. Each panel holds the rows or region that change plus one row of context, not the whole page. Render at 2x device scale so the image is readable at GitHub's body width (about 900 px). A light highlight on the changed rows is fine.
+- **Render the real UI.** Use the real component or app on fixtures the tests already use: a temporary Storybook story, or a Playwright page in a scratch `git archive <sha>` copy of each commit. Use a live screenshot when the change shows on a running app. Never use a mock. Never commit the harness to the PR branch; keep it with the task's other artifacts. Compose the two panels with Playwright HTML or ImageMagick.
+- **View every image yourself before you post it.** Check that it shows the change.
+- **Describe a change too small to see.** A 2 px gap is one example. Describe it in a sentence instead of posting a picture where before and after look the same.
+
+Body shape: after the opening sentences, a `## What changes` section lists each change as a bold one-line statement followed directly by its image. Then come a short `## Proof` (the checks, tests and runs not shown in the images), `## Limits` and `## Open findings`. For a UI change, the images are the main proof, and `## Proof` lists only what they don't show.
 
 ## Templates
 
@@ -105,13 +122,17 @@ Replace each `<...>` note. Keep the section names, so that all of Byron's PRs re
 
 <One or two sentences.>
 
+## What changes
+
+**<One line: the change, in the words the user sees.>**
+
+![<change>: before on the left, after on the right](tmp/<change>-side-by-side.png)
+
+<Repeat for each change.>
+
 ## Proof
 
-| Before | After |
-| --- | --- |
-| ![before](tmp/<before>.png) | ![after](tmp/<after>.png) |
-
-<What this shows. Name the regression test if there is one.>
+<The checks the images don't show. Name the regression test if there is one.>
 
 ## Limits
 
@@ -216,6 +237,7 @@ Before `gh pr ready` on a layer, every layer below it must already be ready, and
 
 Byron's requests that this skill comes from:
 
+- "Get the before and after images side by side in the table. Or if we cannot do that easily, create a single image, which is the side by side." The images landed in Lizi Vermaas-Viola's rule-view stack (RelationalAI/modeler #2432 to #2437, Dec 15 2026). Byron: "These look much better... taking a couple extra tokens to get the images to be just right is well worth it."
 - "Add screenshots so I can review without opening the app."
 - "Ensure each PR has an image for verification."
 - "Get screenshots and CLI output into the PRs."
