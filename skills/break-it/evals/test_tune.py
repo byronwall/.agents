@@ -126,5 +126,79 @@ class TuneTests(unittest.TestCase):
         self.assertIn("0 unlabeled", rep)
 
 
+def gate(name, **kw):
+    base = {"gate": name, "pr": 1, "pilot": True, "status": "ran", "added": "2026-12-15", "sweep_s": None, "mutants": None,
+            "survivors": None, "digest_n": None, "items_from_mutation": None, "items_outside_digest": None,
+            "tests_proven": 0, "tests_landed": 0, "reviewer_minutes": None, "gate_delay_min": None,
+            "confirmed_killed": None}
+    return {**base, **kw}
+
+
+class PilotBlockTests(unittest.TestCase):
+    """`report --source gate` leads with the srcly pilot block (TASK-0289) and stops printing operator suggestions."""
+
+    setUp = TuneTests.setUp
+    run_tune = TuneTests.run_tune
+
+    def write_gates(self, *gates):
+        (self.dir / "gates.jsonl").write_text("".join(json.dumps(g) + "\n" for g in gates))
+
+    def test_pilot_block_leads_the_gate_report(self):
+        rows = [row("negate", "killed") for _ in range(20)]
+        rows += [{**row("regex", "survived", "real", "none"), "id": f"r{i}", "audit": True} for i in range(3)]
+        rows += [{**row("regex", "survived", "noise"), "id": "n1", "audit": True}]
+        self.corpus.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        self.write_gates(
+            gate("TASK-1/gate-1", sweep_s=240, mutants=40, survivors=10, digest_n=4, items_from_mutation=2,
+                 items_outside_digest=0, tests_proven=2, tests_landed=1, reviewer_minutes=60, gate_delay_min=8),
+            gate("TASK-2/gate-2", sweep_s=480, mutants=20, survivors=6, digest_n=2, items_from_mutation=0,
+                 items_outside_digest=0, tests_proven=0, tests_landed=1, reviewer_minutes=60, gate_delay_min=10),
+            gate("TASK-3/gate-3", status="skipped", reason="docs only"),
+            gate("TASK-4/gate-4", status="abandoned", reason="no receipt"),
+            gate("TASK-0/gate-0", pilot=False, sweep_s=999, mutants=100, survivors=20, reviewer_minutes=None))
+        proc = self.run_tune("report", "--corpus", self.corpus, "--srcly", self.dir, "--source", "gate")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        out = proc.stdout
+        self.assertTrue(out.startswith("```text\nsrcly pilot: 2 of 10 gates (1 skipped with a reason, 1 abandoned)\n"), out[:200])
+        self.assertIn("Items from mutation: 2 in 1 gates; 0 from outside the digest", out)
+        # 4 accepted tests (3 proven, 1 landed) over 2 reviewer-hours
+        self.assertIn("Accepted tests per reviewer-hour: 2 (proven 2, landed 2; 2 h over 2 gates)", out)
+        self.assertIn("Sweep minutes: median 6, total 12; gate delay from the reveal: median 9 min", out)
+        self.assertIn("Digest: 3 survivors per gate read, of 8; audit sample real rate 75% of 4", out)
+        self.assertIn("Before the pilot (backfilled): 1 gates, 100 mutants, 20 survivors, 16.6 sweep minutes", out)
+        self.assertLess(out.index("srcly pilot:"), out.index("# Mutation corpus"))
+        self.assertLess(out.index("## Operators"), out.index("not printed for gate rows"))
+        self.assertNotIn("Suggested srcly changes", out)
+        self.assertNotIn("0 real survivors in 20 mutants", out)  # the operator-order suggestions are off for gates
+        # the same rows without --source still suggest, with no pilot block
+        plain = self.run_tune("report", "--corpus", self.corpus, "--srcly", self.dir).stdout
+        self.assertIn("Suggested srcly changes", plain)
+        self.assertNotIn("srcly pilot:", plain)
+        report = json.loads(self.run_tune("report", "--corpus", self.corpus, "--srcly", self.dir, "--source", "gate",
+                                          "--json").stdout)
+        self.assertEqual(report["pilot"]["tests_per_hour"], 2.0)
+        self.assertEqual(report["suggestions"], [])
+
+    def test_unrecorded_inputs_read_as_unknown_not_zero(self):
+        self.corpus.write_text(json.dumps(row("negate", "killed")) + "\n")
+        self.write_gates(gate("TASK-1/gate-1"))
+        out = self.run_tune("report", "--corpus", self.corpus, "--srcly", self.dir, "--source", "gate").stdout
+        self.assertIn("srcly pilot: 1 of 10 gates", out)
+        self.assertIn("Items from mutation: none recorded yet", out)
+        self.assertIn("Accepted tests per reviewer-hour: n/a (no gate recorded reviewer_minutes)", out)
+        self.assertIn("Sweep minutes: no receipts yet", out)
+        self.assertIn("Digest: no gate wrote a digest.md yet", out)
+
+    def test_gates_option_and_a_register_with_no_corpus_rows(self):
+        self.corpus.write_text("")
+        other = self.dir / "elsewhere.jsonl"
+        other.write_text(json.dumps(gate("TASK-1/gate-1", status="skipped", reason="lockfile only")) + "\n")
+        proc = self.run_tune("report", "--corpus", self.corpus, "--source", "gate", "--gates", other)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("srcly pilot: 0 of 10 gates (1 skipped with a reason, 0 abandoned)", proc.stdout)
+        self.assertEqual(self.run_tune("report", "--corpus", self.corpus, "--source", "gate",
+                                       "--gates", self.dir / "none.jsonl").returncode, 1)
+
+
 if __name__ == "__main__":
     unittest.main()

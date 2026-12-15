@@ -15,6 +15,14 @@ so two agents triaging the same ledger put each candidate in the same bucket.
                                             # fix list, gaps and the mutation denominator
     cheese.py corpus ledger.json [--to corpus.jsonl]   # after finish passes: add this gate's srcly rows and triage
                                                         # labels to the mutation corpus (replaces this gate's old rows)
+                                                        # and the gate's row to gates.jsonl beside it (the pilot register)
+    cheese.py register --gate TASK-NNNN/gate-<pr> --skipped "<reason>" [--to gates.jsonl]
+                                            # a gate that did not sweep: one register row with its reason
+                                            # (also --abandoned "<reason>" for a sweep with no receipt, --na "<reason>")
+    cheese.py register ledger.json [--receipt mut-sweep.json ...] [--pre-pilot] [--to gates.jsonl]
+                                            # the register row of a gate from its ledger and receipts, without finish
+                                            # passing (backfills gates run before the pilot; --receipt names the sweep
+                                            # when the ledger has no mutation block)
 
 See references/example-ledger.json for a worked example.
 """
@@ -174,6 +182,12 @@ LABELS = {"real", "equivalent", "noise"}
 FIXED_SEED = re.compile(r"derandomize\s*=\s*True|@seed\(\s*\d+|\bseed\s*[:=]\s*\d+")
 PROPERTY_CALL = re.compile(r"@given\(|\bfc\.(?:async)?[Pp]roperty\(")
 DEFAULT_CORPUS = Path.home() / "repos/daily-planning/reference/mutation-corpus/corpus.jsonl"
+# The gate register sits beside the corpus unless BREAK_IT_GATES names another file (TASK-0289 pilot scoreboard).
+DEFAULT_GATES_NAME = "gates.jsonl"
+CONFIRMED = {"killed-by-wider"}  # a survivor the wider test run killed: dropped from triage, kept in the corpus
+# What a survivor produced in the review, strongest last: a review item, a test srcly proved, a test that landed.
+ACTED = ("review-item", "proven-test", "landed-test")
+REGISTER_STATUS = {"ran", "skipped", "abandoned", "na"}
 RECEIPT_KEYS = ("srcly", "command", "started", "counts", "checkout")
 OUTCOMES = ("killed", "survived", "timeout", "not-a-kill")
 
@@ -331,6 +345,75 @@ def srcly_skipped(fn: dict, receipt: dict) -> str:
     return ""
 
 
+def wider_kill_errors(run: Path, names: object, mid: str, head: str, label: str) -> list[str]:
+    """A `confirmed` survivor needs the receipt of the wider rerun, on the sweep's commit, showing the mutant killed."""
+    names = [names] if isinstance(names, str) else names
+    if not isinstance(names, list) or not names:
+        return [f"{label}: confirmed needs receipt, the srcly run with the wider test list that killed it"]
+    errors, killed = [], False
+    for name in names:
+        receipt, errs = read_receipt(run, name, label)
+        errors += errs
+        if receipt is None:
+            continue
+        if not same_commit(head_of(receipt), head):
+            errors.append(f"{label}: {name} ran on {head_of(receipt)[:10] or 'no commit'}, but the sweep ran on "
+                          f"{head[:10] or 'no commit'}")
+        killed |= any(mid in row_ids(r) and r.get("outcome") == "killed" for r in mutant_rows(receipt))
+    if not errors and not killed:
+        errors.append(f"{label}: no killed row for {mid} in {', '.join(map(str, names))}")
+    return errors
+
+
+def parse_time(text: object) -> datetime.datetime | None:
+    try:
+        when = datetime.datetime.fromisoformat(str(text).strip())
+    except ValueError:
+        return None
+    return when if when.tzinfo else None
+
+
+def pilot_field_errors(m: dict, run: Path, survivors: dict, head: str) -> list[str]:
+    """The pilot's ledger fields (TASK-0289 pilot plan): srcly_commit, digest, acted, frozen_at, receipt_read_at,
+    items_frozen, reviewer_minutes. All optional, so older ledgers pass; when present they must be well formed."""
+    errors = []
+    commit = m.get("srcly_commit")
+    if commit is not None and not re.fullmatch(r"[0-9a-fA-F]{7,40}", str(commit)):
+        errors.append(f"mutation: srcly_commit {commit!r} is not a commit SHA (git rev-parse --short HEAD in srcly)")
+    if m.get("digest") is not None:
+        errors += artifact_errors(run, [m["digest"]], "mutation digest")
+    for key in ("frozen_at", "receipt_read_at"):
+        if m.get(key) is not None and parse_time(m[key]) is None:
+            errors.append(f"mutation: {key} {m[key]!r} must be an ISO time with its offset, like 2026-12-15T09:30:00-05:00")
+    for key in ("items_frozen", "reviewer_minutes"):
+        if m.get(key) is not None and (isinstance(m[key], bool) or not isinstance(m[key], (int, float)) or m[key] < 0):
+            errors.append(f"mutation: {key} must be a number, not {m[key]!r}")
+    acted = m.get("acted")
+    if acted is None:
+        return errors
+    if not isinstance(acted, list):
+        return errors + ["mutation: acted must be a list of {ids, kind, item} entries"]
+    for i, a in enumerate(acted):
+        label = f"acted[{i}]"
+        if not isinstance(a, dict):
+            errors.append(f"{label}: expected an object, got {a!r}")
+            continue
+        if a.get("kind") not in ACTED:
+            errors.append(f"{label}: kind must be one of {', '.join(ACTED)}")
+        ids = a.get("ids")
+        if not isinstance(ids, list) or not ids or not all(isinstance(x, str) for x in ids):
+            errors.append(f"{label}: ids needs the survivor ids the item came from")
+        else:
+            errors += [f"{label}: {x} is not a survivor in the receipts" for x in ids if x not in survivors]
+        if not str(a.get("item", "")).strip():
+            errors.append(f"{label}: item needs the review item, test or fix, in a sentence")
+        if a.get("in_digest") not in (None, True, False):
+            errors.append(f"{label}: in_digest must be true or false")
+        if a.get("at") is not None and parse_time(a["at"]) is None:
+            errors.append(f"{label}: at {a['at']!r} must be an ISO time with its offset")
+    return errors
+
+
 def mutation(data: dict, run: Path) -> tuple[list[str], list[str], dict]:
     """Check the ledger's `mutation` section against its srcly receipts. Returns (errors, summary lines, survivor rows
     by id)."""
@@ -393,6 +476,8 @@ def mutation(data: dict, run: Path) -> tuple[list[str], list[str], dict]:
     ids = {c.get("id") for c in data.get("candidates", []) if isinstance(c, dict)}
     triage = m.get("survivors") if isinstance(m.get("survivors"), list) else []
     labeled, counts, proven, owed, on_defense, off_defense, quiet_dead = set(), dict.fromkeys(LABELS, 0), 0, 0, 0, 0, 0
+    confirmed_n = 0
+    errors += pilot_field_errors(m, run, survivors, head)
     for t in triage:
         if not isinstance(t, dict):
             errors.append(f"mutation: survivors holds {t!r}, not an object")
@@ -404,6 +489,16 @@ def mutation(data: dict, run: Path) -> tuple[list[str], list[str], dict]:
         row = survivors.get(mid)
         if row is None:
             errors.append(f"{label}: no survived row with this id in the receipts")
+        if t.get("audit") not in (None, True, False):
+            errors.append(f"{label}: audit must be true (the survivor was in the audit sample) or left out")
+        if t.get("confirmed"):
+            # The wider test run killed it, so it is not a gap: no label, no test. The proof is the rerun's receipt.
+            if t["confirmed"] not in CONFIRMED:
+                errors.append(f"{label}: confirmed must be {', '.join(sorted(CONFIRMED))}")
+            elif row is not None:
+                errors += wider_kill_errors(run, t.get("receipt"), mid, head, label)
+                confirmed_n += 1
+            continue
         if t.get("label") not in LABELS:
             errors.append(f"{label}: label must be real, equivalent or noise")
             continue
@@ -499,6 +594,8 @@ def mutation(data: dict, run: Path) -> tuple[list[str], list[str], dict]:
         f"Tests proven by srcly: {proven} ({owed} real survivor(s) on a defense left without one)",
         f"Properties proven to kill a survivor: {counted} of {len(props)}, killing {len(killing)} mutant(s)",
     ]
+    if confirmed_n:
+        summary.append(f"Survivors killed by the wider test run, dropped from triage: {confirmed_n}")
     return errors, summary, {"rows": rows, "receipts": receipts, "head": head}
 
 
@@ -660,9 +757,155 @@ def gate_of(run: Path, data: dict) -> dict:
     return {"gate": name, "pr": pr, "repo": target.get("repo")}
 
 
+def gates_path(to: Path) -> Path:
+    """The gate register: BREAK_IT_GATES, else gates.jsonl beside the corpus file."""
+    return Path(os.environ.get("BREAK_IT_GATES") or to.parent / DEFAULT_GATES_NAME)
+
+
+def repo_of(gate: dict, receipt: dict) -> str | None:
+    """The gate's repository: its ledger target's, else the checkout the receipt ran in (a worktree of `modeler` is
+    `modeler`)."""
+    top = Path(str((receipt.get("checkout") or {}).get("top") or "."))
+    return gate["repo"] or (re.sub(r"\.worktrees$", "", top.parent.name) if top.parent.name.endswith(".worktrees")
+                            else top.name) or None
+
+
+def digest_ids(run: Path, m: dict, survivors: set[str]) -> set[str] | None:
+    """The survivors `<run>/digest.md` (or mutation.digest) lists, by id; None when the gate wrote no digest, so
+    whether a survivor was in it is unknown rather than false."""
+    path = run / str(m.get("digest") or "digest.md")
+    if not path.is_file():
+        return None
+    text = path.read_text(errors="replace")
+    return {sid for sid in survivors if re.search(rf"(?<![0-9A-Za-z]){re.escape(sid)}(?![0-9A-Za-z])", text)}
+
+
+def in_ranges(line: object, ranges: object) -> bool | None:
+    """Whether a mutant's line is inside the function's changed_lines ([[a, b], ...]); None when the receipt has none."""
+    if not isinstance(ranges, list) or not isinstance(line, int):
+        return None
+    return any(isinstance(r, list) and len(r) == 2 and r[0] <= line <= r[1] for r in ranges)
+
+
+def frozen_time(run: Path, m: dict) -> str | None:
+    """When the gate froze its review: mutation.frozen_at, else the first ISO time in review-frozen.md (in the run
+    folder or the gate folder above it)."""
+    if m.get("frozen_at"):
+        return str(m["frozen_at"])
+    for folder in (run, run.parent):
+        f = folder / "review-frozen.md"
+        if f.is_file():
+            hit = re.search(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2})?(?:[+-]\d{2}:?\d{2}|Z)", f.read_text(errors="replace"))
+            if hit:
+                return hit.group(0).replace(" ", "T", 1)
+    return None
+
+
+def pilot_facts(data: dict, run: Path, found: dict) -> dict:
+    """What the pilot scoreboard reads from a gate: per-survivor digest, audit, confirm and acted marks, and the
+    gate-level counts. Anything the files don't say stays None."""
+    m = data.get("mutation") or {}
+    surv = {str(r.get("id")) for _, r in found.get("rows", []) if r.get("outcome") == "survived"}
+    digest = digest_ids(run, m, surv)
+    triage = {str(t.get("id")): t for t in m.get("survivors", []) if isinstance(t, dict)}
+    acted = [a for a in m.get("acted", []) if isinstance(a, dict)] if isinstance(m.get("acted"), list) else []
+    by_id = {}
+    for a in acted:
+        kind = a.get("kind")
+        for i in a.get("ids", []) if isinstance(a.get("ids"), list) else []:
+            if kind in ACTED and ACTED.index(kind) >= ACTED.index(by_id.get(str(i), ACTED[0])):
+                by_id[str(i)] = kind
+    proven_files = {(t.get("test") or {}).get("file") for t in triage.values() if isinstance(t.get("test"), dict)}
+    proven_files.discard(None)
+    proven_ids = {i for i, t in triage.items() if isinstance(t.get("test"), dict)}
+    landed = [a for a in acted if a.get("kind") == "landed-test" and not proven_ids & set(map(str, a.get("ids") or []))]
+
+    def outside(a: dict) -> bool | None:
+        if a.get("in_digest") is not None:
+            return not a["in_digest"]
+        if digest is None:
+            return None
+        return not digest & set(map(str, a.get("ids") or []))
+
+    times = sorted(t for t in (parse_time(a.get("at")) for a in acted) if t)
+    read_at = m.get("receipt_read_at") or (times[0].isoformat() if times else None)
+    frozen = frozen_time(run, m)
+    delay = None
+    if parse_time(frozen) and parse_time(read_at):
+        delay = round((parse_time(read_at) - parse_time(frozen)).total_seconds() / 60, 1)
+    labeled = [t for t in triage.values() if t.get("label") in LABELS]
+    return {
+        "digest": digest, "triage": triage, "by_id": by_id,
+        "frozen_at": frozen, "receipt_read_at": read_at, "gate_delay_min": delay,
+        "digest_n": len(digest) if digest is not None else None,
+        "labeled_n": len(labeled) if triage or surv else None,
+        "audit_n": sum(t.get("audit") is True for t in triage.values()) if digest is not None else None,
+        "confirmed_killed": sum(bool(t.get("confirmed")) for t in triage.values()),
+        "items_from_mutation": len(acted) if isinstance(m.get("acted"), list) else None,
+        "items_outside_digest": sum(bool(outside(a)) for a in acted) if isinstance(m.get("acted"), list) else None,
+        "tests_proven": len(proven_files), "tests_landed": len(landed),
+    }
+
+
+def gate_register_row(data: dict, run: Path, gate: dict, found: dict, pilot: bool, today: str) -> dict:
+    """One register row for a gate that swept (TASK-0289 pilot plan, Scoreboard). `ran` unless every run was N/A."""
+    m = data.get("mutation") or {}
+    facts = pilot_facts(data, run, found)
+    receipts = found.get("receipts", {})
+    rows = found.get("rows", [])
+    nas = [str(u.get("na")) for rec in receipts.values() for u in units(rec) if u.get("na")]
+    secs = [rec["total_s"] for rec in receipts.values() if isinstance(rec.get("total_s"), (int, float))]
+    surv = {str(r.get("id")) for _, r in rows if r.get("outcome") == "survived"}
+    status, reason = ("na", nas[0]) if nas and not rows else ("ran", None)
+    return {
+        "gate": gate["gate"], "pr": gate["pr"], "head": found.get("head", "")[:12],
+        "repo": repo_of(gate, next(iter(receipts.values()), {})),
+        "srcly": next((rec.get("srcly") for rec in receipts.values()), None),
+        "srcly_commit": m.get("srcly_commit"), "pilot": pilot,
+        "status": status, "reason": reason,
+        "receipts": len(receipts), "na_runs": len(nas),
+        "sweep_s": round(sum(secs), 1) if secs else None, "mutants": len(rows), "survivors": len(surv),
+        "confirmed_killed": facts["confirmed_killed"], "digest_n": facts["digest_n"],
+        "labeled_n": facts["labeled_n"], "audit_n": facts["audit_n"],
+        "frozen_at": facts["frozen_at"], "receipt_read_at": facts["receipt_read_at"],
+        "gate_delay_min": facts["gate_delay_min"], "items_frozen": m.get("items_frozen"),
+        "items_from_mutation": facts["items_from_mutation"], "items_outside_digest": facts["items_outside_digest"],
+        "tests_proven": facts["tests_proven"], "tests_landed": facts["tests_landed"],
+        "reviewer_minutes": m.get("reviewer_minutes"), "added": today,
+    }
+
+
+def skipped_register_row(gate: dict, status: str, reason: str, pilot: bool, today: str,
+                         head: str | None = None, srcly_commit: str | None = None) -> dict:
+    blank = ("srcly", "receipts", "na_runs", "sweep_s", "mutants", "survivors", "confirmed_killed", "digest_n",
+             "labeled_n", "audit_n", "frozen_at", "receipt_read_at", "gate_delay_min", "items_frozen",
+             "items_from_mutation", "items_outside_digest", "tests_proven", "tests_landed", "reviewer_minutes")
+    return {"gate": gate["gate"], "pr": gate["pr"], "repo": gate["repo"], "head": (head or "")[:12],
+            "srcly_commit": srcly_commit, "pilot": pilot, "status": status, "reason": reason,
+            **dict.fromkeys(blank), "added": today}
+
+
+def write_register(to: Path, row: dict) -> int:
+    """Replace the gate's row in the register (a delta re-gate updates its parent's row), under the corpus lock."""
+    import fcntl
+    import tempfile
+
+    locks = Path(os.environ.get("BREAK_IT_LOCK_DIR") or Path.home() / ".cache/break-it")
+    locks.mkdir(parents=True, exist_ok=True)
+    with open(locks / (re.sub(r"[^\w.-]", "_", str(to.resolve())) + ".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        old = [json.loads(line) for line in to.read_text().splitlines() if line.strip()] if to.exists() else []
+        kept = [o for o in old if o.get("gate") != row["gate"]]
+        with tempfile.NamedTemporaryFile("w", dir=to.parent, prefix=".gates-", suffix=".tmp", delete=False) as tmp:
+            tmp.write("".join(json.dumps(o, ensure_ascii=False) + "\n" for o in kept + [row]))
+        Path(tmp.name).replace(to)
+    return len(old) - len(kept)
+
+
 def corpus(path: str, to: Path) -> int:
-    """Add the gate's srcly rows, one per mutant run, with the triage labels, tests and properties, to the corpus.
-    Refuses until finish passes, so the corpus holds only checked labels. Rerunning replaces this gate's rows."""
+    """Add the gate's srcly rows, one per mutant run, with the triage labels, tests and properties, to the corpus, and
+    the gate's row to the register. Refuses until finish passes, so the corpus holds only checked labels. Rerunning
+    replaces this gate's rows."""
     import contextlib
     import fcntl
     import io
@@ -675,43 +918,56 @@ def corpus(path: str, to: Path) -> int:
         print("\n".join(line for line in out.getvalue().splitlines() if line.startswith("error:")))
         print("not added: cheese.py finish must pass first")
         return 1
-    if (data.get("mutation") or {}).get("skipped"):
-        print("not added: this gate's mutation sweep was skipped")
-        return 0
     if not to.parent.is_dir():
         print(f"error: no corpus folder at {to.parent}; pass --to or set BREAK_IT_CORPUS")
         return 1
-    _, _, found = mutation(data, run)
+    today = datetime.date.today().isoformat()
     gate = gate_of(run, data)
-    triage = {str(t.get("id")): t for t in data["mutation"].get("survivors", [])}
+    skipped = (data.get("mutation") or {}).get("skipped")
+    if skipped:
+        write_register(gates_path(to), skipped_register_row(gate, "skipped", str(skipped), True, today,
+                                                            (data.get("target") or {}).get("head") if isinstance(
+                                                                data.get("target"), dict) else None,
+                                                            data["mutation"].get("srcly_commit")))
+        print("not added to the corpus: this gate's mutation sweep was skipped; registered as skipped")
+        return 0
+    _, _, found = mutation(data, run)
+    facts = pilot_facts(data, run, found)
+    triage = facts["triage"]
     kills = {}
     for p in data["mutation"].get("properties", []):
         for k in p.get("kills", []):
             kills.setdefault(str(k), []).append(p.get("file"))
     home = Path.home() / "repos/daily-planning"
-    today = datetime.date.today().isoformat()
+    commit = data["mutation"].get("srcly_commit")
     new = []
-    for name, r in found["rows"]:
-        mid = str(r.get("id"))
-        t = triage.get(mid, {}) if r.get("outcome") == "survived" else {}
-        receipt_doc = found["receipts"][name]
-        top = Path(str((receipt_doc.get("checkout") or {}).get("top") or "."))
-        repo = gate["repo"] or (re.sub(r"\.worktrees$", "", top.parent.name) if top.parent.name.endswith(".worktrees")
-                                else top.name) or None
+    for name, rec in found["receipts"].items():
+        receipt_doc = rec
+        repo = repo_of(gate, receipt_doc)
         receipt = (run / name).resolve()
-        new.append({
-            "source": "gate", "gate": gate["gate"], "pr": gate["pr"], "repo": repo,
-            "head": head_of(receipt_doc)[:12], "srcly": receipt_doc.get("srcly"),
-            "receipt": str(receipt.relative_to(home)) if receipt.is_relative_to(home) else str(receipt),
-            "id": mid, "function": r.get("function"), "line": r.get("line"), "kind": r.get("kind"),
-            "origin": r.get("source"), "old": str(r.get("old", ""))[:120], "new": str(r.get("new", ""))[:120],
-            "outcome": r.get("outcome"), "runner": r.get("runner"), "coverage": r.get("coverage"),
-            "tests_run": r.get("tests_run"), "failed_n": len(r.get("failed") or []),
-            "strength": r.get("strength"), "claimed": r.get("claimed"), "tags": r.get("tags"),
-            "rank": r.get("rank"), "lead": r.get("lead"),
-            "label": t.get("label"), "reason": t.get("reason"), "defense": t.get("defense"),
-            "test": (t.get("test") or {}).get("file"), "properties": kills.get(mid), "added": today,
-        })
+        for unit, r in unit_rows(rec):
+            mid = str(r.get("id"))
+            survived = r.get("outcome") == "survived"
+            t = triage.get(mid, {}) if survived else {}
+            new.append({
+                "source": "gate", "gate": gate["gate"], "pr": gate["pr"], "repo": repo,
+                "head": head_of(receipt_doc)[:12], "srcly": receipt_doc.get("srcly"),
+                "receipt": str(receipt.relative_to(home)) if receipt.is_relative_to(home) else str(receipt),
+                "id": mid, "function": r.get("function"), "line": r.get("line"), "kind": r.get("kind"),
+                "origin": r.get("source"), "old": str(r.get("old", ""))[:120], "new": str(r.get("new", ""))[:120],
+                "outcome": r.get("outcome"), "runner": r.get("runner"), "coverage": r.get("coverage"),
+                "tests_run": r.get("tests_run"), "failed_n": len(r.get("failed") or []),
+                "strength": r.get("strength"), "claimed": r.get("claimed"), "tags": r.get("tags"),
+                "rank": r.get("rank"), "lead": r.get("lead"),
+                "label": t.get("label"), "reason": t.get("reason"), "defense": t.get("defense"),
+                "test": (t.get("test") or {}).get("file"), "properties": kills.get(mid), "added": today,
+                # The pilot scoreboard's fields: empty where the files don't say.
+                "on_change": in_ranges(r.get("line"), unit.get("changed_lines")),
+                "in_digest": (mid in facts["digest"]) if survived and facts["digest"] is not None else None,
+                "audit": True if t.get("audit") is True else None,
+                "confirmed": t.get("confirmed") or None,
+                "acted": facts["by_id"].get(mid), "srcly_commit": commit,
+            })
     # Other agents append to the same corpus: hold a lock across read, rewrite and rename.
     locks = Path(os.environ.get("BREAK_IT_LOCK_DIR") or Path.home() / ".cache/break-it")
     locks.mkdir(parents=True, exist_ok=True)
@@ -722,7 +978,72 @@ def corpus(path: str, to: Path) -> int:
         with tempfile.NamedTemporaryFile("w", dir=to.parent, prefix=".corpus-", suffix=".tmp", delete=False) as tmp:
             tmp.write("".join(json.dumps(o, ensure_ascii=False) + "\n" for o in kept + new))
         Path(tmp.name).replace(to)
-    print(f"{gate['gate']}: {len(new)} rows added to {to} ({len(old) - len(kept)} old rows of this gate replaced)")
+    pilot = bool(facts["frozen_at"]) or bool(data["mutation"].get("pilot"))
+    write_register(gates_path(to), gate_register_row(data, run, gate, found, pilot, today))
+    print(f"{gate['gate']}: {len(new)} rows added to {to} ({len(old) - len(kept)} old rows of this gate replaced); "
+          f"register row in {gates_path(to)}")
+    return 0
+
+
+def register(argv: list[str]) -> int:
+    """`cheese.py register`: a gate's row in the pilot register, without touching the corpus."""
+    import argparse
+
+    ap = argparse.ArgumentParser(prog="cheese.py register")
+    ap.add_argument("ledger", nargs="?", help="the gate's ledger.json (omit for a gate that never swept)")
+    ap.add_argument("--gate", help="TASK-NNNN/gate-<pr> for a gate with no ledger")
+    ap.add_argument("--pr", type=int)
+    ap.add_argument("--head")
+    ap.add_argument("--repo", help="the gate's repository (default: the ledger target's, else modeler)")
+    ap.add_argument("--skipped", metavar="REASON", help="the gate did not sweep: docs-only, config-only, no code function")
+    ap.add_argument("--abandoned", metavar="REASON", help="a sweep was started and left no receipt")
+    ap.add_argument("--na", metavar="REASON", help="the baseline failed or a control survived, so no verdict means anything")
+    ap.add_argument("--receipt", action="append", default=[], help="run-relative sweep receipt, for a ledger with no mutation block")
+    ap.add_argument("--pre-pilot", action="store_true", help="a gate run before the pilot (a backfill)")
+    ap.add_argument("--to", type=Path, help="the register file (default gates.jsonl beside the corpus)")
+    a = ap.parse_args(argv)
+    corpus_file = Path(os.environ.get("BREAK_IT_CORPUS") or DEFAULT_CORPUS)
+    to = a.to or gates_path(corpus_file)
+    if not to.parent.is_dir():
+        print(f"error: no folder at {to.parent}; pass --to or set BREAK_IT_GATES")
+        return 1
+    today = datetime.date.today().isoformat()
+    reasons = [(k, getattr(a, k)) for k in ("skipped", "abandoned", "na") if getattr(a, k)]
+    if len(reasons) > 1 or (reasons and any(not str(v).strip() for _, v in reasons)):
+        print("error: give one of --skipped, --abandoned, --na, with its reason")
+        return 1
+    if not a.ledger:
+        if not (a.gate and reasons):
+            print("error: with no ledger, give --gate TASK-NNNN/gate-<pr> and --skipped, --abandoned or --na with a reason")
+            return 1
+        pr = a.pr or (int(m.group(1)) if (m := re.search(r"gate-(\d+)", a.gate)) else None)
+        gate = {"gate": a.gate, "pr": pr, "repo": a.repo or "modeler"}
+        status, reason = reasons[0]
+        replaced = write_register(to, skipped_register_row(gate, status, reason, not a.pre_pilot, today, a.head))
+        print(f"{a.gate}: registered as {status} in {to}" + (" (replaced its old row)" if replaced else ""))
+        return 0
+    data, run = json.loads(Path(a.ledger).read_text()), Path(a.ledger).parent.resolve()
+    if a.receipt:
+        data = {**data, "mutation": {**(data.get("mutation") or {}), "receipts": a.receipt}}
+    gate = gate_of(run, data)
+    gate = {**gate, **({"gate": a.gate} if a.gate else {}), **({"pr": a.pr} if a.pr else {}), **({"repo": a.repo} if a.repo else {})}
+    m = data.get("mutation") or {}
+    if reasons or m.get("skipped"):
+        status, reason = reasons[0] if reasons else ("skipped", str(m["skipped"]))
+        row = skipped_register_row(gate, status, reason, not a.pre_pilot, today,
+                                   a.head or ((data.get("target") or {}).get("head") if isinstance(
+                                       data.get("target"), dict) else None), m.get("srcly_commit"))
+    else:
+        errors, _, found = mutation(data, run)
+        if not found:
+            print("error: no sweep receipts to read; pass --receipt, or --abandoned with a reason")
+            return 1
+        row = gate_register_row(data, run, gate, found, False, today)
+        row["pilot"] = (not a.pre_pilot) and (bool(row["frozen_at"]) or bool(m.get("pilot")))
+        if errors:
+            print(f"note: finish would report {len(errors)} error(s); the register row uses what the files hold")
+    replaced = write_register(to, row)
+    print(f"{gate['gate']}: registered as {row['status']} in {to}" + (" (replaced its old row)" if replaced else ""))
     return 0
 
 
@@ -848,6 +1169,8 @@ def draft(data: dict, cid: str) -> str:
 
 
 def main(argv: list[str]) -> int:
+    if len(argv) >= 2 and argv[1] == "register":
+        return register(argv[2:])
     if len(argv) < 3 or argv[1] not in {"triage", "results", "draft", "check", "finish", "corpus"}:
         print(__doc__)
         return 2

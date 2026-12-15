@@ -395,5 +395,182 @@ class MutationTests(ReceiptTests):
         proc = subprocess.run([sys.executable, SCRIPT, "corpus", ledger, "--to"], capture_output=True, text=True)
         self.assertIn("--to needs the corpus file", proc.stderr)
 
+    # ---------- the srcly pilot scoreboard (TASK-0289): corpus fields, gate register ----------
+
+    def gate_folder(self):
+        """The ledger's run folder under tasks/TASK-0232/gate-2483/break-it, with a copy of every fixture file."""
+        gate = self.run_dir / "tasks/TASK-0232/gate-2483/break-it"
+        gate.mkdir(parents=True)
+        for f in self.run_dir.iterdir():
+            if f.is_file():
+                (gate / f.name).write_bytes(f.read_bytes())
+        return gate
+
+    def corpus_cmd(self, gate, *args, cmd="corpus"):
+        ledger = gate / "ledger.json"
+        ledger.write_text(json.dumps({"candidates": [self.candidate], "mutation": self.mutation}))
+        target = self.run_dir / "corpus.jsonl"
+        extra = ["--to", target] if cmd == "corpus" else ["--to", self.run_dir / "gates.jsonl"]
+        return subprocess.run([sys.executable, SCRIPT, cmd, ledger, *args, *extra], capture_output=True, text=True,
+                              env={**os.environ, "BREAK_IT_LOCK_DIR": str(self.run_dir)})
+
+    def pilot_ledger(self):
+        """m2 real with a proven test, m3 noise in the audit sample; the digest lists m2 only; mutation acted on m2."""
+        one = receipt([row("m1", "killed", ["tests/test_adapter.py::t_ok"]), row("m2", "survived"),
+                       row("m3", "survived", line=300)])
+        self.write("mut-1.json", {**one, "changed_lines": [[115, 117]]})
+        (self.run_dir / "digest.md").write_text("One gap: `m2` (the settings entry past the second record)\n")
+        self.mutation = {**self.mutation, "srcly_commit": "4460cb08", "items_frozen": 4, "reviewer_minutes": 30,
+                         "acted": [{"ids": ["m2"], "kind": "proven-test", "item": "test_tail pins the second record",
+                                    "in_digest": True, "at": "2026-12-15T09:09:00-05:00"}]}
+        self.mutation["survivors"] = [{**self.mutation["survivors"][0]}, {**self.mutation["survivors"][1], "audit": True}]
+        (self.run_dir / "review-frozen.md").write_text("Frozen at 2026-12-15T09:00:00-05:00 on 1613bb1bfd\n")
+
+    def test_corpus_rows_carry_the_pilot_fields(self):
+        self.pilot_ledger()
+        gate = self.gate_folder()
+        (gate.parent / "review-frozen.md").write_text((self.run_dir / "review-frozen.md").read_text())
+        (gate / "review-frozen.md").unlink(missing_ok=True)
+        proc = self.corpus_cmd(gate)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        rows = {r["id"]: r for r in map(json.loads, (self.run_dir / "corpus.jsonl").read_text().splitlines())}
+        self.assertEqual((rows["m2"]["on_change"], rows["m3"]["on_change"]), (True, False))  # line 116 in, 300 out
+        self.assertEqual((rows["m2"]["in_digest"], rows["m3"]["in_digest"]), (True, False))
+        self.assertIsNone(rows["m1"]["in_digest"])  # only survivors are in or out of a digest
+        self.assertEqual((rows["m2"]["audit"], rows["m3"]["audit"]), (None, True))
+        self.assertEqual(rows["m2"]["acted"], "proven-test")
+        self.assertIsNone(rows["m3"]["acted"])
+        self.assertEqual(rows["m2"]["srcly_commit"], "4460cb08")
+        reg = [json.loads(line) for line in (self.run_dir / "gates.jsonl").read_text().splitlines()]
+        self.assertEqual(len(reg), 1)
+        g = reg[0]
+        self.assertEqual((g["gate"], g["pr"], g["status"], g["pilot"]), ("TASK-0232/gate-2483", 2483, "ran", True))
+        self.assertEqual((g["mutants"], g["survivors"], g["digest_n"], g["labeled_n"], g["audit_n"]), (3, 2, 1, 2, 1))
+        self.assertEqual((g["items_frozen"], g["items_from_mutation"], g["items_outside_digest"]), (4, 1, 0))
+        self.assertEqual((g["tests_proven"], g["tests_landed"], g["reviewer_minutes"]), (1, 0, 30))
+        self.assertEqual(g["gate_delay_min"], 9.0)  # frozen 09:00, receipt read 09:09
+        self.assertEqual(g["srcly_commit"], "4460cb08")
+        self.assertEqual(g["sweep_s"], None)  # the fixture receipt records no total_s: unknown, not zero
+        self.assertEqual(self.corpus_cmd(gate).returncode, 0)  # a rerun replaces the gate's row
+        self.assertEqual(len((self.run_dir / "gates.jsonl").read_text().splitlines()), 1)
+
+    def test_gate_without_a_digest_leaves_digest_fields_empty(self):
+        gate = self.gate_folder()
+        self.assertEqual(self.corpus_cmd(gate).returncode, 0)
+        rows = {r["id"]: r for r in map(json.loads, (self.run_dir / "corpus.jsonl").read_text().splitlines())}
+        self.assertIsNone(rows["m2"]["in_digest"])
+        self.assertIsNone(rows["m2"]["on_change"])  # no changed_lines in the receipt
+        g = json.loads((self.run_dir / "gates.jsonl").read_text())
+        self.assertEqual((g["pilot"], g["digest_n"], g["audit_n"], g["frozen_at"], g["items_from_mutation"]),
+                         (False, None, None, None, None))
+
+    def test_an_item_from_a_survivor_outside_the_digest_is_counted(self):
+        self.pilot_ledger()
+        self.mutation["acted"] = [{"ids": ["m3"], "kind": "review-item", "item": "a span label is pinned"}]
+        gate = self.gate_folder()
+        self.assertEqual(self.corpus_cmd(gate).returncode, 0)
+        g = json.loads((self.run_dir / "gates.jsonl").read_text())
+        self.assertEqual((g["items_from_mutation"], g["items_outside_digest"]), (1, 1))
+        rows = {r["id"]: r for r in map(json.loads, (self.run_dir / "corpus.jsonl").read_text().splitlines())}
+        self.assertEqual(rows["m3"]["acted"], "review-item")
+
+    def test_a_landed_test_for_a_proven_survivor_counts_once(self):
+        self.pilot_ledger()
+        self.mutation["acted"] = [
+            {"ids": ["m2"], "kind": "landed-test", "item": "the author kept test_tail"},
+            {"ids": ["m3"], "kind": "landed-test", "item": "the author also pinned the span label"}]
+        gate = self.gate_folder()
+        self.assertEqual(self.corpus_cmd(gate).returncode, 0)
+        g = json.loads((self.run_dir / "gates.jsonl").read_text())
+        self.assertEqual((g["tests_proven"], g["tests_landed"]), (1, 1))  # m2's landed test is the proven one
+
+    def test_pilot_fields_are_checked(self):
+        self.pilot_ledger()
+        self.mutation["acted"] = [{"ids": ["mnope"], "kind": "fixed", "item": ""}]
+        self.mutation["srcly_commit"] = "main"
+        self.mutation["frozen_at"] = "yesterday"
+        self.mutation["reviewer_minutes"] = "half an hour"
+        self.mutation["survivors"][1]["audit"] = "yes"
+        self.check(1, "srcly_commit 'main' is not a commit SHA", "frozen_at 'yesterday' must be an ISO time",
+                   "reviewer_minutes must be a number", "acted[0]: kind must be one of review-item, proven-test",
+                   "mnope is not a survivor in the receipts", "acted[0]: item needs", "survivor m3: audit must be true")
+
+    def test_a_survivor_the_wider_run_kills_needs_its_receipt(self):
+        self.mutation["survivors"][1] = {"id": "m3", "confirmed": "killed-by-wider"}
+        self.check(1, "survivor m3: confirmed needs receipt")
+        self.write("wider.json", receipt([row("m3", "killed", ["tests/test_other.py::t"])], tests=("tests/test_other.py",)))
+        self.mutation["survivors"][1] = {"id": "m3", "confirmed": "killed-by-wider", "receipt": "wider.json"}
+        self.check(0, "Survivors killed by the wider test run, dropped from triage: 1", "1 real (1 on a defense, 0 not)")
+        self.write("wider.json", receipt([row("m3", "survived")], tests=("tests/test_other.py",)))
+        self.check(1, "no killed row for m3 in wider.json")
+        self.write("wider.json", receipt([row("m3", "killed", ["tests/test_other.py::t"])], head="f" * 40,
+                                         tests=("tests/test_other.py",)))
+        self.check(1, "wider.json ran on ffffffffff, but the sweep ran on 1613bb1bfd")
+        self.mutation["survivors"][1] = {"id": "m3", "confirmed": "sometimes"}
+        self.check(1, "confirmed must be killed-by-wider")
+
+    def test_confirmed_survivors_reach_the_corpus_and_the_register(self):
+        self.write("wider.json", receipt([row("m3", "killed", ["tests/test_other.py::t"])], tests=("tests/test_other.py",)))
+        self.mutation["survivors"][1] = {"id": "m3", "confirmed": "killed-by-wider", "receipt": "wider.json"}
+        gate = self.gate_folder()
+        self.assertEqual(self.corpus_cmd(gate).returncode, 0)
+        rows = {r["id"]: r for r in map(json.loads, (self.run_dir / "corpus.jsonl").read_text().splitlines())}
+        self.assertEqual(rows["m3"]["confirmed"], "killed-by-wider")
+        self.assertIsNone(rows["m3"]["label"])
+        self.assertEqual(json.loads((self.run_dir / "gates.jsonl").read_text())["confirmed_killed"], 1)
+
+    def test_skipped_gate_is_registered_with_its_reason(self):
+        gates = self.run_dir / "gates.jsonl"
+
+        def register(*args):
+            return subprocess.run([sys.executable, SCRIPT, "register", *args, "--to", gates], capture_output=True,
+                                  text=True, env={**os.environ, "BREAK_IT_LOCK_DIR": str(self.run_dir)})
+
+        proc = register("--gate", "TASK-0300/gate-2601", "--skipped", "docs-only change")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        register("--gate", "TASK-0300/gate-2601", "--skipped", "docs and config only")  # replaces
+        register("--gate", "TASK-0301/gate-2602", "--abandoned", "the sweep left no receipt")
+        rows = [json.loads(line) for line in gates.read_text().splitlines()]
+        self.assertEqual([(r["gate"], r["pr"], r["status"], r["reason"], r["pilot"]) for r in rows],
+                         [("TASK-0300/gate-2601", 2601, "skipped", "docs and config only", True),
+                          ("TASK-0301/gate-2602", 2602, "abandoned", "the sweep left no receipt", True)])
+        self.assertIsNone(rows[0]["mutants"])
+        for args in (("--gate", "TASK-0300/gate-2601"), ("--skipped", "x"), ("--gate", "G/gate-1", "--skipped", " "),
+                     ("--gate", "G/gate-1", "--skipped", "a", "--na", "b")):
+            self.assertEqual(register(*args).returncode, 1, args)
+
+    def test_register_reads_a_ledger_that_never_finished(self):
+        gate = self.gate_folder()
+        ledger = gate / "ledger.json"
+        ledger.write_text(json.dumps({"candidates": [self.candidate]}))  # no mutation block
+        gates = self.run_dir / "gates.jsonl"
+        proc = subprocess.run([sys.executable, SCRIPT, "register", ledger, "--receipt", "mut-1.json", "--pre-pilot",
+                               "--to", gates], capture_output=True, text=True,
+                              env={**os.environ, "BREAK_IT_LOCK_DIR": str(self.run_dir)})
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        g = json.loads(gates.read_text())
+        self.assertEqual((g["gate"], g["status"], g["pilot"], g["mutants"], g["survivors"], g["labeled_n"]),
+                         ("TASK-0232/gate-2483", "ran", False, 3, 2, 0))
+
+    def test_a_sweep_that_was_not_applicable_is_registered_na(self):
+        self.write("mut-1.json", receipt([], na="baseline failed: 2 tests"))
+        self.mutation["survivors"] = []
+        gate = self.gate_folder()
+        proc = self.corpus_cmd(gate, cmd="register")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        g = json.loads((self.run_dir / "gates.jsonl").read_text())
+        self.assertEqual((g["status"], g["reason"], g["mutants"]), ("na", "baseline failed: 2 tests", 0))
+
+    def test_a_skipped_sweep_registers_as_skipped_through_corpus(self):
+        self.mutation = {"skipped": "docs-only change", "changes": "changes.json"}
+        (self.run_dir / "changes.json").write_text(json.dumps({"chunks": []}))
+        gate = self.gate_folder()
+        proc = self.corpus_cmd(gate)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertFalse((self.run_dir / "corpus.jsonl").exists())
+        g = json.loads((self.run_dir / "gates.jsonl").read_text())
+        self.assertEqual((g["gate"], g["status"], g["reason"], g["pilot"]), ("TASK-0232/gate-2483", "skipped", "docs-only change", True))
+
+
 if __name__ == "__main__":
     unittest.main()

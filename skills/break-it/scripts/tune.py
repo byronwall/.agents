@@ -8,6 +8,9 @@ from the labels, which operators find real gaps, which make noise, and which sig
                    [--where FIELD=VALUE ...] [--by FIELD]
         # --by lang|repo|file_class|fn_shape|change|role (or any row field): one operator table per value, cells
         # under MIN_TRUST labeled survivors marked thin; --where keeps only rows whose field has that value
+        # --source gate leads with the srcly pilot block (TASK-0289) read from the gate register, gates.jsonl beside
+        # the corpus (--gates, or $BREAK_IT_GATES): gates, items from mutation, accepted tests per reviewer-hour,
+        # sweep minutes, digest size and the audit sample; operator-order suggestions are not printed for it
     tune.py seed-bench <bench dir> <out dir> [--corpus corpus.jsonl]
         # add the TASK-0267 replay benchmark's rows (cases.jsonl, labels.jsonl, <out dir>/<case>/*.json) to the
         # corpus as source "bench"; rerunning replaces the rows from that out dir
@@ -21,10 +24,12 @@ import argparse
 import json
 import os
 import re
+import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
 
 DEFAULT_CORPUS = Path.home() / "repos/daily-planning/reference/mutation-corpus/corpus.jsonl"
+PILOT_GATES = 10     # the srcly pilot runs on this many code gates (TASK-0289 pilot plan)
 NOISE_TARGET = 0.10  # TASK-0267 10x target: at most 1 in 10 survivors a reader sees is noise
 MIN_SURVIVORS = 5    # fewer labeled survivors than this and a rate says nothing; the report marks it "few"
 MIN_TRUST = 10       # a context slice's operator cell is trusted from this many labeled survivors (TASK-0267 W3.14)
@@ -173,7 +178,85 @@ def stats(rows: list[dict], key) -> dict:
     return out
 
 
-def report(rows: list[dict], order: list[str], as_json: bool) -> str:
+# ---------- the srcly pilot scoreboard ----------
+
+def fmt(x: float) -> str:
+    return f"{round(x, 1):g}"
+
+
+def pilot_summary(gates: list[dict], rows: list[dict]) -> dict:
+    """The pilot's figures from the gate register (cheese.py corpus and register write it) and the corpus's audit
+    rows. A figure with no recorded input is None, never zero."""
+    pilot = [g for g in gates if g.get("pilot")]
+    ran = [g for g in pilot if g.get("status") == "ran"]
+    count = lambda status: sum(g.get("status") == status for g in pilot)  # noqa: E731
+    known = lambda key, of=ran: [g[key] for g in of if isinstance(g.get(key), (int, float))]  # noqa: E731
+    timed = [g for g in ran if isinstance(g.get("reviewer_minutes"), (int, float)) and g["reviewer_minutes"] > 0]
+    accepted = sum((g.get("tests_proven") or 0) + (g.get("tests_landed") or 0) for g in timed)
+    hours = sum(g["reviewer_minutes"] for g in timed) / 60
+    items = known("items_from_mutation")
+    digested = [g for g in ran if isinstance(g.get("digest_n"), int) and isinstance(g.get("survivors"), int)]
+    audit = [r for r in rows if r.get("audit") is True and r.get("label")]
+    pre = [g for g in gates if not g.get("pilot") and g.get("status") == "ran"]
+    sweeps, delays = known("sweep_s"), known("gate_delay_min")
+    return {
+        "gates": len(ran), "of": PILOT_GATES, "skipped": count("skipped"), "abandoned": count("abandoned"),
+        "na": count("na"),
+        "items": sum(items) if items else None, "items_gates": sum(1 for n in items if n),
+        "items_outside_digest": sum(known("items_outside_digest")) if known("items_outside_digest") else None,
+        "accepted_tests": accepted if timed else None,
+        "tests_proven": sum(g.get("tests_proven") or 0 for g in timed), "tests_landed": sum(g.get("tests_landed") or 0 for g in timed),
+        "reviewer_hours": round(hours, 2) if timed else None, "timed_gates": len(timed),
+        "tests_per_hour": round(accepted / hours, 2) if timed and hours else None,
+        "sweep_min_median": round(statistics.median(sweeps) / 60, 1) if sweeps else None,
+        "sweep_min_total": round(sum(sweeps) / 60, 1) if sweeps else None,
+        "delay_min_median": round(statistics.median(delays), 1) if delays else None,
+        "digest_read_mean": round(statistics.mean(g["digest_n"] for g in digested), 1) if digested else None,
+        "survivors_mean": round(statistics.mean(g["survivors"] for g in digested), 1) if digested else None,
+        "audit_n": len(audit), "audit_real_rate": (sum(r["label"] == "real" for r in audit) / len(audit)) if audit else None,
+        "confirmed_killed": sum(known("confirmed_killed")) if known("confirmed_killed") else None,
+        "pre_pilot": {"gates": len(pre), "mutants": sum(g.get("mutants") or 0 for g in pre),
+                      "survivors": sum(g.get("survivors") or 0 for g in pre),
+                      "sweep_min": round(sum(g.get("sweep_s") or 0 for g in pre) / 60, 1)} if pre else None,
+    }
+
+
+def pilot_block(p: dict) -> list[str]:
+    """The block `report --source gate` leads with. Lines whose inputs no gate recorded say so instead of printing 0."""
+    skipped = f"{p['skipped']} skipped with a reason, {p['abandoned']} abandoned" + (f", {p['na']} n/a" if p["na"] else "")
+    out = [f"srcly pilot: {p['gates']} of {p['of']} gates ({skipped})"]
+    if p["items"] is None:
+        out.append("Items from mutation: none recorded yet (no gate has a mutation.acted list)")
+    else:
+        outside = "unknown" if p["items_outside_digest"] is None else p["items_outside_digest"]
+        out.append(f"Items from mutation: {p['items']} in {p['items_gates']} gates; {outside} from outside the digest")
+    if p["tests_per_hour"] is None:
+        out.append("Accepted tests per reviewer-hour: n/a (no gate recorded reviewer_minutes)")
+    else:
+        out.append(f"Accepted tests per reviewer-hour: {fmt(p['tests_per_hour'])} (proven {p['tests_proven']}, landed "
+                   f"{p['tests_landed']}; {fmt(p['reviewer_hours'])} h over {p['timed_gates']} gates)")
+    if p["sweep_min_total"] is None:
+        out.append("Sweep minutes: no receipts yet")
+    else:
+        delay = f"{fmt(p['delay_min_median'])} min" if p["delay_min_median"] is not None else "not recorded"
+        out.append(f"Sweep minutes: median {fmt(p['sweep_min_median'])}, total {fmt(p['sweep_min_total'])}; gate delay "
+                   f"from the reveal: median {delay}")
+    if p["digest_read_mean"] is None:
+        out.append("Digest: no gate wrote a digest.md yet")
+    else:
+        audit = f"audit sample real rate {p['audit_real_rate']:.0%} of {p['audit_n']}" if p["audit_n"] else \
+            "no audit sample labeled yet"
+        out.append(f"Digest: {fmt(p['digest_read_mean'])} survivors per gate read, of {fmt(p['survivors_mean'])}; {audit}")
+    if p["confirmed_killed"]:
+        out.append(f"Confirm rerun: {p['confirmed_killed']} survivors killed by the wider test run, dropped from triage")
+    if p["pre_pilot"]:
+        b = p["pre_pilot"]
+        out.append(f"Before the pilot (backfilled): {b['gates']} gates, {b['mutants']} mutants, {b['survivors']} "
+                   f"survivors, {fmt(b['sweep_min'])} sweep minutes; reviewer minutes were not recorded")
+    return out
+
+
+def report(rows: list[dict], order: list[str], as_json: bool, pilot: dict | None = None) -> str:
     total = stats(rows, lambda r: "all")["all"]
     ops = stats(rows, lambda r: r.get("kind"))
     labeled = total["real"] + total["equivalent"] + total["noise"]
@@ -238,13 +321,15 @@ def report(rows: list[dict], order: list[str], as_json: bool) -> str:
         suggestions.append(f"{total['unlabeled']} survivors have no label: rates above undercount them.")
     if as_json:
         return json.dumps({"total": total, "operators": ops, "ranked": ranked, "signals": sig,
-                           "noise_words": noise_words, "suggestions": suggestions}, indent=1, default=dict)
+                           "noise_words": noise_words, "suggestions": [] if pilot is not None else suggestions,
+                           **({"pilot": pilot} if pilot is not None else {})}, indent=1, default=dict)
 
     sources = Counter(r.get("source") for r in rows)
     gates = len({r.get("gate") for r in rows})
     tests = sum(1 for r in rows if r.get("test"))
     props = len({p for r in rows for p in (r.get("properties") or [])})
-    out = [f"# Mutation corpus: {len(rows)} mutants from {gates} gate(s) "
+    out = (["```text", *pilot_block(pilot), "```", ""] if pilot is not None else []) + \
+          [f"# Mutation corpus: {len(rows)} mutants from {gates} gate(s) "
            f"({', '.join(f'{n} rows from {s}' for s, n in sources.items())})", "",
            f"- Survivors: {total['survived']} of {total['mutants']}; labeled {labeled}: {total['real']} real, "
            f"{total['equivalent']} equivalent, {total['noise']} noise (noise {rate(total['noise'], labeled)}, "
@@ -271,6 +356,9 @@ def report(rows: list[dict], order: list[str], as_json: bool) -> str:
                    f"| {s['without']} | {rate(s['real_without'], s['without'])} |")
     if noise_words:
         out += ["", "Words in noise reasons: " + ", ".join(f"{w} {n}" for w, n in noise_words.most_common(8))]
+    if pilot is not None:  # the pilot measures first; operator tuning waits for its exit rule (TASK-0289)
+        out += ["", "Operator-order suggestions are not printed for gate rows during the srcly pilot."]
+        return "\n".join(out)
     out += ["", "## Suggested srcly changes", ""]
     out += [f"- {s}" for s in suggestions] or ["- None: the corpus agrees with srcly's order and filters."]
     return "\n".join(out)
@@ -313,6 +401,8 @@ def main() -> int:
     r.add_argument("--source", choices=["gate", "bench"])
     r.add_argument("--srcly", type=Path, default=Path.home() / "repos/srcly",
                    help="srcly checkout whose operator order to compare (default ~/repos/srcly)")
+    r.add_argument("--gates", type=Path, help="the gate register for the pilot block (default gates.jsonl beside the "
+                   "corpus, or $BREAK_IT_GATES)")
     r.add_argument("--json", action="store_true")
     r.add_argument("--where", action="append", default=[], metavar="FIELD=VALUE",
                    help="keep rows whose FIELD equals VALUE (repeatable; e.g. bench_out=tasks/TASK-0267/opeval/out)")
@@ -333,13 +423,22 @@ def main() -> int:
     for w in a.where:
         field, _, value = w.partition("=")
         rows = [x for x in rows if str(x.get(field)) == value]
+    gates = []
+    if a.source == "gate":
+        gates = load(a.gates or Path(os.environ.get("BREAK_IT_GATES") or a.corpus.parent / "gates.jsonl"))
+        if a.since:
+            gates = [g for g in gates if (g.get("added") or "") >= a.since]
+    pilot = pilot_summary(gates, rows) if a.source == "gate" else None
+    if not rows and pilot is not None and gates:
+        print(report([], [], False, pilot) if not a.json else json.dumps({"pilot": pilot}, indent=1))
+        return 0
     if not rows:
         print(f"no rows in {a.corpus}" + (" for that filter" if a.since or a.source or a.where else ""))
         return 1
     if a.by:
         print(slices(rows, a.by, srcly_order(a.srcly)))
         return 0
-    print(report(rows, srcly_order(a.srcly), a.json))
+    print(report(rows, srcly_order(a.srcly), a.json, pilot))
     return 0
 
 
