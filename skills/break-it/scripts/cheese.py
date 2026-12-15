@@ -320,9 +320,9 @@ def changed_functions(run: Path, name: object) -> tuple[list[dict], list[str]]:
     except (OSError, ValueError, AttributeError) as exc:
         return [], [f"mutation changes: {name!r} is not srcly changes --json output: {exc}"]
     fns = [c for c in chunks if isinstance(c, dict) and c.get("kind") == "function" and c.get("fileClass") == "code"]
-    # srcly 1.22.0's net mode can list chunks from files a merged-in branch touched that `git diff base head` does
-    # not (TASK-0289: 133 functions in 44 files for 12 changed files on #2509). Its own changedPaths.rows is right,
-    # so keep only functions in those paths.
+    # srcly 1.22.0's net mode could list chunks from files a merged-in branch touched that `git diff base head` does
+    # not (TASK-0289: 133 functions in 44 files for 12 changed files on #2509; fixed in srcly 1.22.1, #830). Its own
+    # changedPaths.rows was right, so keep only functions in those paths, for changes.json files 1.22.0 wrote.
     rows = (payload.get("changedPaths") or {}).get("rows") if isinstance(payload.get("changedPaths"), dict) else None
     paths = {r.get("path") for r in rows if isinstance(r, dict)} if isinstance(rows, list) else set()
     return ([f for f in fns if f.get("path") in paths] if paths else fns), []
