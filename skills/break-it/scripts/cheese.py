@@ -185,6 +185,7 @@ DEFAULT_CORPUS = Path.home() / "repos/daily-planning/reference/mutation-corpus/c
 # The gate register sits beside the corpus unless BREAK_IT_GATES names another file (TASK-0289 pilot scoreboard).
 DEFAULT_GATES_NAME = "gates.jsonl"
 CONFIRMED = {"killed-by-wider"}  # a survivor the wider test run killed: dropped from triage, kept in the corpus
+AUDIT_SAMPLE = 10  # a pilot gate labels this many survivors outside its digest, or all of them when fewer remain
 # What a survivor produced in the review, strongest last: a review item, a test srcly proved, a test that landed.
 ACTED = ("review-item", "proven-test", "landed-test")
 REGISTER_STATUS = {"ran", "skipped", "abandoned", "na"}
@@ -431,6 +432,11 @@ def mutation(data: dict, run: Path) -> tuple[list[str], list[str], dict]:
             errors.append("mutation: skipped and receipts both set; keep one")
         return errors, [f"Mutation: not swept: {m['skipped']}"], {}
     names = m.get("receipts")
+    if isinstance(names, list) and not names and fns and all(
+            str(unswept.get(f"{fn.get('path')}::{fn.get('name')}", "")).strip() for fn in fns):
+        # No function could be swept (no srcly runner reaches the package, say), and each one says why.
+        reasons = sorted({str(unswept[f"{fn.get('path')}::{fn.get('name')}"]).strip() for fn in fns})
+        return errors, [f"Mutation: {len(fns)} changed function(s), none swept: {'; '.join(reasons[:3])}"], {}
     if not isinstance(names, list) or not names:
         return errors + ["mutation: receipts needs the srcly --receipt files of the sweep and the defense mutants"], [], {}
     proofs = set()
@@ -542,7 +548,32 @@ def mutation(data: dict, run: Path) -> tuple[list[str], list[str], dict]:
             if not str(t.get("no_test", "")).strip():
                 errors.append(f"{label}: a real survivor on defense {defense} needs test (proved with srcly) "
                               "or no_test with the reason and who writes it")
-    missing = sorted(set(survivors) - labeled)
+    # A pilot gate (TASK-0289 pilot plan) labels only what its digest lists plus an audit sample; the rest is
+    # counted as unread, not refused. It is a pilot gate when it froze its review (frozen_at or review-frozen.md)
+    # or sets mutation.pilot.
+    unread: list[str] = []
+    pilot = bool(m.get("pilot")) or frozen_time(run, m) is not None
+    if pilot:
+        if frozen_time(run, m) is None:
+            errors.append("mutation: a pilot gate needs review-frozen.md (or frozen_at), written with its time "
+                          "before the srcly receipt was read")
+        if not isinstance(m.get("acted"), list):
+            errors.append("mutation: a pilot gate needs acted, the review items mutation added ([] when none)")
+        digest = digest_ids(run, m, set(survivors))
+        if digest is None:
+            errors.append("mutation: a pilot gate needs digest.md listing the id of every survivor the reviewer read")
+            digest = set()
+        confirmed = {str(t.get("id")) for t in triage if isinstance(t, dict) and t.get("confirmed")}
+        audited = {str(t.get("id")) for t in triage if isinstance(t, dict) and t.get("audit") is True}
+        missing = sorted((digest | audited) - labeled)
+        unread = sorted(set(survivors) - labeled)
+        pool = set(survivors) - digest - confirmed
+        want = min(AUDIT_SAMPLE, len(pool))
+        if len(audited & pool) < want:
+            errors.append(f"mutation: the audit sample holds {len(audited & pool)} survivor(s) outside the digest; "
+                          f"label {want} chosen with random.Random(<pr number>) and mark each audit: true")
+    else:
+        missing = sorted(set(survivors) - labeled)
     if missing:
         errors.append(f"mutation: {len(missing)} survivor(s) not triaged: {', '.join(missing[:8])}"
                       f"{' …' if len(missing) > 8 else ''} (real, equivalent or noise, with a reason)")
@@ -596,6 +627,8 @@ def mutation(data: dict, run: Path) -> tuple[list[str], list[str], dict]:
     ]
     if confirmed_n:
         summary.append(f"Survivors killed by the wider test run, dropped from triage: {confirmed_n}")
+    if pilot:
+        summary.append(f"Pilot gate: {len(unread)} survivor(s) outside the digest and audit sample left unread")
     return errors, summary, {"rows": rows, "receipts": receipts, "head": head}
 
 

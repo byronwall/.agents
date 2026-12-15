@@ -207,6 +207,13 @@ class MutationTests(ReceiptTests):
         self.mutation["unswept"] = {"server/pkg/src/adapter.py::settings_entry": "over the cap of 15"}
         self.check(0, "1 changed function(s), 0 swept")
 
+    def test_no_receipts_when_every_changed_function_is_unswept(self):
+        self.mutation = {"changes": "changes.json", "receipts": [],
+                         "unswept": {"server/pkg/src/adapter.py::settings_entry": "no srcly runner reaches it"}}
+        self.check(0, "1 changed function(s), none swept: no srcly runner reaches it")
+        self.mutation["unswept"] = {}
+        self.check(1, "receipts needs the srcly --receipt files")
+
     def test_receipts_on_one_commit(self):
         self.write("mut-2.json", receipt([row("m4", "killed", ["tests/test_adapter.py::t"])], head="abcdef1234"))
         self.mutation["receipts"].append("mut-2.json")
@@ -494,6 +501,39 @@ class MutationTests(ReceiptTests):
         self.check(1, "srcly_commit 'main' is not a commit SHA", "frozen_at 'yesterday' must be an ISO time",
                    "reviewer_minutes must be a number", "acted[0]: kind must be one of review-item, proven-test",
                    "mnope is not a survivor in the receipts", "acted[0]: item needs", "survivor m3: audit must be true")
+
+    def pilot_with_extra_survivors(self, n):
+        """The pilot ledger plus n unlabeled survivors outside the digest (m10, m11, ...)."""
+        self.pilot_ledger()
+        extra = [row(f"m{10 + i}", "survived", line=300 + i) for i in range(n)]
+        one = receipt([row("m1", "killed", ["tests/test_adapter.py::t_ok"]), row("m2", "survived"),
+                       row("m3", "survived", line=300), *extra])
+        self.write("mut-1.json", {**one, "changed_lines": [[115, 117]]})
+        return [f"m{10 + i}" for i in range(n)]
+
+    def test_pilot_gate_leaves_survivors_past_the_audit_sample_unread(self):
+        ids = self.pilot_with_extra_survivors(12)
+        for mid in ids[:9]:  # with m3, 10 audited outside the digest
+            self.mutation["survivors"].append({"id": mid, "label": "noise", "reason": "only a log line", "audit": True})
+        self.check(0, "evidence complete", "Pilot gate: 3 survivor(s) outside the digest and audit sample left unread")
+
+    def test_pilot_gate_needs_a_full_audit_sample(self):
+        self.pilot_with_extra_survivors(12)
+        self.check(1, "the audit sample holds 1 survivor(s) outside the digest; label 10")
+
+    def test_pilot_gate_still_labels_what_the_digest_lists(self):
+        self.pilot_ledger()
+        self.mutation["survivors"] = self.mutation["survivors"][1:]  # m2 is in digest.md but unlabeled
+        self.check(1, "1 survivor(s) not triaged: m2")
+
+    def test_pilot_gate_needs_frozen_review_digest_and_acted(self):
+        self.pilot_ledger()
+        self.mutation["pilot"] = True
+        (self.run_dir / "review-frozen.md").unlink()
+        (self.run_dir / "digest.md").unlink()
+        del self.mutation["acted"]
+        self.check(1, "a pilot gate needs review-frozen.md", "a pilot gate needs acted",
+                   "a pilot gate needs digest.md")
 
     def test_a_survivor_the_wider_run_kills_needs_its_receipt(self):
         self.mutation["survivors"][1] = {"id": "m3", "confirmed": "killed-by-wider"}
