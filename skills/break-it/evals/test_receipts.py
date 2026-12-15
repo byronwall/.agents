@@ -214,6 +214,15 @@ class MutationTests(ReceiptTests):
         self.mutation["unswept"] = {}
         self.check(1, "receipts needs the srcly --receipt files")
 
+    def test_functions_outside_changed_paths_are_ignored(self):
+        (self.run_dir / "changes.json").write_text(json.dumps({
+            "changedPaths": {"rows": [{"path": f"server/pkg/{FILE}"}]},
+            "chunks": [{"kind": "function", "fileClass": "code", "path": f"server/pkg/{FILE}", "name": "settings_entry",
+                        "startLine": 109},
+                       {"kind": "function", "fileClass": "code", "path": "server/pkg/src/merged_in.py", "name": "g",
+                        "startLine": 5}]}))
+        self.check(0, "1 changed function(s), 1 swept")
+
     def test_receipts_on_one_commit(self):
         self.write("mut-2.json", receipt([row("m4", "killed", ["tests/test_adapter.py::t"])], head="abcdef1234"))
         self.mutation["receipts"].append("mut-2.json")
