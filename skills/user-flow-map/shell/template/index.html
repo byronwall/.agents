@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>User flow map</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div class="scen" id="scen"></div>
+  <div class="paths" id="paths"></div>
+</header>
+<main>
+  <div id="stage"><div id="canvas"></div>
+    <div class="tools"><button id="fit" type="button">Fit</button><button id="zin" type="button">+</button><button id="zout" type="button">−</button><button id="clear" type="button">Clear path</button><span class="key" id="unused-key"><i></i><b id="unused-n">0</b> moves no scenario uses</span></div>
+  </div>
+  <aside>
+    <div class="tabs" id="tabs"></div>
+    <div id="panel"></div>
+  </aside>
+</main>
+<div id="lightbox"><div class="lb"><img alt=""><button id="lbswap" type="button">Show the whole screen</button></div></div>
+<div id="tip"></div>
+<script src="map.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

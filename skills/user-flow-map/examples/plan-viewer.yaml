@@ -1,0 +1,207 @@
+# The plan viewer (planboard), as a graph-only user flow map: layer 1, no scenarios, no pictures.
+# Written from planboard's code (github.com/byronwall/planboard: public/index.html, the VIEWS table in public/app.js, public/code.js, PRODUCT.md) on 2026-12-15.
+# Render: node ~/.agents/skills/user-flow-map/shell/render.mjs examples/plan-viewer.yaml /tmp/plan-viewer-map
+map: plan-viewer
+title: Plan viewer surfaces
+subtitle: Every page hangs off the sidebar; the draft composer is the one way out
+modalities: [click]
+context: |-
+  The plan viewer is a local reading desk for a planning workspace's Markdown: daily plans, tasks and reference docs, plus the PRs and worktrees they touch. It never edits a document itself. Work leaves through the draft composer, which loads a chunk plus commentary into a new Codex or Claude Desktop draft.
+
+  Surfaces come from the sidebar's page list in public/index.html and the VIEWS table in public/app.js; dialogs and popovers from index.html. Keyboard routes (⌘K, H, ?) are labeled as keys.
+
+groups:
+  chrome: On every page
+  read: Reading
+  work: Work queues
+  dev: Code
+  overlays: Dialogs and popovers
+
+surfaces:
+  sidebar:
+    title: Sidebar
+    group: chrome
+    summary: pages, favorites, one line per day
+    controls: [Agent picker (Codex or Claude), Search… ⌘K, New draft, "Pages: Activity, Tasks, Steps, Outbox, Diagrams, Plans, Code, Issues, Slack, Chat Threads, Reference, Setup", Favorites, Documents by day]
+    note: Issues and Slack hide until their integrations are configured.
+    files: [public/index.html, public/shell.js]
+
+  document:
+    title: Document
+    group: read
+    summary: chunks, contents, favorite star
+    controls: [milestone and section chunks, Document contents nav, chunk actions, task links with status, copy path, favorite ⌘D]
+    note: Opens on today's daily plan. Milestones and numbered priorities read as work chunks; plain Markdown falls back to second-level sections. Refreshes in place when the file changes on disk, keeping scroll and unsent commentary.
+    files: [public/app.js, public/markdown.js]
+  reference:
+    title: Reference
+    group: read
+    summary: conventions, standing notes
+    controls: [one row per reference document]
+    files: [public/app.js]
+  diagrams:
+    title: Diagrams
+    group: read
+    summary: diagrams grouped by task
+    controls: [diagram cards grouped by owning task, copy, report, open in editor]
+    files: [public/diagrams-page.js, public/diagram.js]
+  activity:
+    title: Activity
+    group: read
+    summary: what changed across the workspace
+    controls: [recent document and task changes]
+    files: [public/activity.js]
+
+  tasks:
+    title: Tasks
+    group: work
+    summary: unfinished file-backed tasks
+    controls: [task rows with status, status menu, open the task file]
+    files: [public/app.js]
+  steps:
+    title: Steps
+    group: work
+    summary: next steps with a prompt preview
+    controls: [daily next steps, prompt preview, extra context, send to a draft]
+    files: [public/steps-page.js]
+  outbox:
+    title: Outbox
+    group: work
+    summary: drafts waiting to go out
+    controls: [outbound messages and drafts]
+    files: [public/outbound.js]
+  issues:
+    title: Issues
+    group: work
+    summary: All, Triage, Epics, Activity, Migration
+    controls: [issue tabs, fetch, hand an issue to an agent]
+    files: [public/issues.js]
+  slack:
+    title: Slack
+    group: work
+    summary: synced threads
+    controls: [thread list, sync, hand a thread to an agent]
+    files: [public/slack.js, public/slack-page.js]
+  chat_threads:
+    title: Chat Threads
+    group: work
+    summary: past agent sessions
+    controls: [sessions, asks, session notes]
+    files: [public/chat-threads.js, public/session.js]
+
+  code:
+    title: Code
+    group: dev
+    summary: Pull requests, Worktrees, Commits, Cleanup
+    controls: [tabs with counts, filters, row list, detail pane, keys E X Y D L S F]
+    note: Enter or a double-click on a row opens its overview.
+    files: [public/code.js]
+  pr_overview:
+    title: PR overview
+    group: dev
+    summary: files, diff, review notes
+    controls: [file list, side-by-side diff, notes on lines, review or discuss 1–4]
+    files: [public/code.js, public/review-scope.js]
+  plans:
+    title: Plans
+    group: dev
+    summary: plan docs across repos and worktrees
+    controls: [plan list, plan map, open a plan doc]
+    files: [public/plans.js]
+  setup:
+    title: Setup
+    group: dev
+    summary: workspace config files
+    controls: [config files, edit with an agent]
+    files: [public/setup-page.js]
+
+  composer:
+    title: Draft composer
+    group: overlays
+    summary: chunk plus commentary to a new draft
+    controls: [the chunk or target, commentary box, paste or drop images, Open draft]
+    note: The only way work leaves the viewer. It opens a pending draft in Codex or Claude Desktop; only the operator submits it.
+    files: [public/app.js, public/dock.js]
+  search:
+    title: Search
+    group: overlays
+    summary: plans, tasks, reference, PRs
+    controls: [search box, results list, ↵ open, ⌘↵ open PR on GitHub]
+    files: [public/search.js]
+  history:
+    title: Recently viewed
+    group: overlays
+    summary: viewed and changed, press H
+    controls: [Recently viewed, Recently changed]
+    files: [public/app.js]
+  shortcuts:
+    title: Keyboard shortcuts
+    group: overlays
+    summary: this page's keys first, press ?
+    controls: [filter by key or action]
+    files: [public/shortcuts.js]
+  status_menu:
+    title: Task status menu
+    group: overlays
+    summary: set status, check in after 3d to 4w
+    controls: [status choices, waiting with a check-in date]
+  work_item:
+    title: Work item
+    group: overlays
+    summary: one work item, its prerequisites
+    controls: [scope tree, prerequisite graph, Advance or Update]
+    files: [public/actions.js]
+  image_viewer:
+    title: Image viewer
+    group: overlays
+    summary: carousel, pan, zoom
+    controls: [thumbnails, previous and next, pan, zoom]
+    files: [public/app.js]
+  table_viewer:
+    title: Table viewer
+    group: overlays
+    summary: a wide table at full size
+    controls: [fit columns, size]
+    files: [public/table-viewer.js]
+
+transitions:
+  - {from: sidebar, to: document, label: a day or favorite}
+  - {from: sidebar, to: activity, label: Activity}
+  - {from: sidebar, to: tasks, label: Tasks}
+  - {from: sidebar, to: steps, label: Steps}
+  - {from: sidebar, to: outbox, label: Outbox}
+  - {from: sidebar, to: diagrams, label: Diagrams}
+  - {from: sidebar, to: plans, label: Plans}
+  - {from: sidebar, to: code, label: Code}
+  - {from: sidebar, to: issues, label: Issues}
+  - {from: sidebar, to: slack, label: Slack}
+  - {from: sidebar, to: chat_threads, label: Chat Threads}
+  - {from: sidebar, to: reference, label: Reference}
+  - {from: sidebar, to: setup, label: Setup}
+  - {from: sidebar, to: search, label: ⌘K}
+  - {from: sidebar, to: composer, label: New draft}
+  - {from: sidebar, to: history, label: H}
+  - {from: sidebar, to: shortcuts, label: "?"}
+  - {from: search, to: document, label: ↵ on a document}
+  - {from: search, to: pr_overview, label: ↵ on a PR}
+  - {from: history, to: document, label: a recent page}
+  - {from: document, to: composer, label: a chunk action}
+  - {from: document, to: work_item, label: a work item}
+  - {from: document, to: image_viewer, label: an image}
+  - {from: document, to: table_viewer, label: a wide table}
+  - {from: document, to: status_menu, label: a task's status}
+  - {from: document, to: document, label: a task or doc link}
+  - {from: work_item, to: composer, label: Advance or Update}
+  - {from: reference, to: document, label: a row}
+  - {from: activity, to: document, label: a change}
+  - {from: tasks, to: document, label: a task}
+  - {from: tasks, to: status_menu, label: status}
+  - {from: steps, to: composer, label: send a step}
+  - {from: steps, to: document, label: its plan}
+  - {from: code, to: pr_overview, label: Enter or double-click}
+  - {from: pr_overview, to: composer, label: C on lines}
+  - {from: plans, to: document, label: a plan doc}
+  - {from: issues, to: composer, label: hand to an agent}
+  - {from: slack, to: composer, label: hand to an agent}
+  - {from: chat_threads, to: composer, label: follow up}
+  - {from: setup, to: composer, label: edit with an agent}

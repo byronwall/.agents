@@ -1,0 +1,9 @@
+{
+  "name": "user-flow-map-shell",
+  "private": true,
+  "type": "module",
+  "description": "Render a user flow map (schema v0 YAML) to a static viewer folder.",
+  "dependencies": {
+    "yaml": "^2.6.0"
+  }
+}
