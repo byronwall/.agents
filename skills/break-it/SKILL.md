@@ -118,6 +118,8 @@ For each `broke` and `broke-below`:
   6. **Record what mutation added.** `mutation.acted` lists each review item mutation added or changed: `{"ids": [...], "kind": "review-item" | "proven-test" | "landed-test", "item": "...", "in_digest": true|false, "at": "<ISO time>"}`; `[]` when it added nothing. Write `mutation.reviewer_minutes`, the time from opening the receipt to the frozen ledger.
   7. **No hand mutants,** in break-it or the Shakedown: defense mutants go through `--replace` or `--patch`.
 
+  **Delta re-gates replay; they don't hand-mutate (TASK-0289 W19).** When a gate re-runs on a new head after fixes, move the checkout the sweep ran in to the new head (srcly finds replay records by checkout folder, so a fresh clone has none) and run `srcly mutate --replay <id> --format json --receipt <run>/replay-delta-<id>.json` for each survivor the review named. Killed means the fix or its test landed: record it in `mutation.acted` as `landed-test`. Survived means the item is still open. When srcly says it can't find the mutant again (its text now occurs twice, or the function moved), sweep that function with `--at` on the new head instead. Hand-written mutants are only for a defense srcly has no operator for, through `--replace` or `--patch`.
+
   Keep each receipt in the run folder: its mutant IDs replay anywhere, and its `failed` lists are the evidence. With no changed code function in `changes.json` (docs, config, tests only), set `mutation.skipped` to why; a test-only change may still sweep the functions its new tests guard, as the TASK-0267 benchmark did for #2455.
 
 Use `cheese.py check` while exploring. Keep probe scripts, captured output and control artifacts in the run folder through handoff and cleanup.
