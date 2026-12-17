@@ -157,13 +157,17 @@ def events(path, source, sidechain=False):
                     t = c.get("type") if isinstance(c, dict) else None
                     if t == "text" and rec["type"] == "user":
                         yield "user", ts, c.get("text", "")
+                    elif t == "text":
+                        yield "say", ts, c.get("text", "")
                     elif t == "tool_use":
                         yield "call", ts, (c.get("id"), c.get("name"), json.dumps(c.get("input")))
                     elif t == "tool_result":
                         yield "result", ts, (c.get("tool_use_id"), _text(c.get("content")), bool(c.get("is_error")))
             elif rec.get("type") == "response_item":
                 t = p.get("type")
-                if p.get("role") == "user":
+                if p.get("role") == "assistant":
+                    yield "say", ts, _text(p.get("content"))
+                elif p.get("role") == "user":
                     for c in p.get("content", []):
                         text = c.get("text", "") if isinstance(c, dict) else ""
                         if not text.lstrip().startswith(("<", "# AGENTS.md")):
@@ -306,6 +310,26 @@ def digest(path):
     print(f"\n## User messages ({len(c['users'])})")
     for ts, text in c["users"]:
         print(f"--- {ts[:16]}{' STEER' if is_steer(text) else ''}\n{text}")
+
+
+def timeline(path, width):
+    """Every agent line and tool call in order, for following how a session worked."""
+    source = "codex" if "/.codex/" in str(path) else "claude"
+    calls = {}
+    for kind, ts, d in events(path, source):
+        if kind == "say" and d.strip():
+            print(f"{ts[11:19]} SAY  {' '.join(d.split())[:width]}")
+        elif kind == "user":
+            clean = clean_text(d)
+            if clean:
+                print(f"{ts[11:19]} USER {' '.join(clean.split())[:width]}")
+        elif kind == "call":
+            calls[d[0]] = ts
+            print(f"{ts[11:19]} CALL {d[1]}: {' '.join(d[2].split())[:width]}")
+        elif kind == "result":
+            out = " ".join(d[1].split())
+            secs = _secs(calls.get(d[0], ts), ts)
+            print(f"{ts[11:19]}   -> {secs:.0f}s {len(d[1])}ch{' ERROR' if d[2] else ''}: {out[:width // 2]}")
 
 
 # ---------- words ----------
@@ -954,6 +978,8 @@ def main():
     ap.add_argument("--days", type=float, help="plain window; default is since the previous retro")
     ap.add_argument("--since", metavar="YYYY-MM-DD", help="plain window from local midnight that day; --scan also drops earlier messages")
     ap.add_argument("--digest", metavar="FILE", help="print one transcript's retro digest and exit")
+    ap.add_argument("--timeline", type=int, nargs="?", const=300, metavar="WIDTH",
+                    help="with --digest: print every agent line, call and result in order instead")
     ap.add_argument("--source", choices=["auto", "claude", "codex", "all"], default="auto")
     ap.add_argument("--all-projects", action="store_true")
     ap.add_argument("--limit", type=int, default=40)
@@ -969,7 +995,7 @@ def main():
     ap.add_argument("--reviews", action="store_true", help="codex-review rounds, probes, models and verdicts (--days, default 7)")
     a = ap.parse_args()
     if a.digest:
-        return digest(Path(a.digest))
+        return timeline(Path(a.digest), a.timeline) if a.timeline else digest(Path(a.digest))
     root = project_root(a.project)
     if a.reviews:
         return reviews(root, a.days or 7, a.all_projects)
