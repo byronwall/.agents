@@ -25,7 +25,7 @@ For static copies, read [references/static-releases.md](references/static-releas
 ## Content workflow
 
 1. Make content edits in `/Users/byronwall/Projects/wall-portfolio`. Static source builds use the separate release workflow.
-2. Inspect nearby MDX examples before writing. Match their frontmatter and tone.
+2. Match nearby MDX frontmatter. For every new or revised blog post, use the local [write-byron-voice](../write-byron-voice/SKILL.md) skill. Apply its blog post guidance even when Byron does not ask for a voice pass.
 3. Choose the target:
    - Project entry: create `content/projects/<slug>.mdx`.
    - Blog post or placeholder: create `app/blog/posts/<slug>.mdx`.

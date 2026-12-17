@@ -25,6 +25,18 @@ Read [references/phrasing-and-examples.md](references/phrasing-and-examples.md) 
 
 Read [references/transcript-evidence.md](references/transcript-evidence.md) when auditing why a voice rule exists, updating this skill from new transcripts, or resolving tension between a draft and the profile.
 
+## Blog posts
+
+Byron prefers the framing of the revised photo book post. Apply this to every new post and revision unless he asks for a different approach.
+
+- Open with the ordinary context. Say what Byron was doing, how it usually works when relevant, and what he wanted to improve.
+- Follow the work in the order it made sense to Byron. Explain what he knew at each point and how that led to the next decision. Skip routine steps.
+- Use conversational first person. Let real quantities, comparisons and small examples explain why a tool or change was worth making.
+- Keep late details where they happened. Avoid opening in the middle of the action, then backing up to explain it. Cut staged reveals and isolated punchlines.
+- Check the opening on its own. Can a new reader tell what Byron set out to do and why?
+
+For example, start with making the annual family photo book and wanting a nicer layout. Use the previous books to estimate how many photos would fit. Save the request to change page 9 for the PDF review, when the reader knows what the page belongs to.
+
 ## Draft in passes
 
 1. Extract the text's supported claims, examples, constraints, open questions, qualifications, and first-person evidence. Distinguish supported material, reasonable inference, and missing support. For exploratory sources, also distinguish options, decisions, experiments, and completed work. Do not silently fill gaps or turn a possibility into a commitment.
