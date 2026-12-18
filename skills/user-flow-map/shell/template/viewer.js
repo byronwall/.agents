@@ -10,6 +10,15 @@ const pct = (x) => (x == null ? "—" : x >= 0.01 || x === 0 ? Math.round(x * 10
 const cls = (x) => (x == null ? "unk" : x < 0.34 ? "lo" : x < 0.67 ? "mid" : "hi");
 // A path's odds are the product of its steps' estimates; unknown when any step has none.
 const odds = (steps) => (steps.length && steps.every((s) => s.p != null) ? steps.reduce((a, s) => a * s.p, 1) : null);
+// Moving to a new feature (optional): a step's uptake is aware × chooses. A path's share who take it right after launch
+// is the product over its steps that carry uptake; null when none do.
+const takeUp = (steps) => { const u = steps.filter((s) => s.uptake); return u.length ? u.reduce((a, s) => a * s.uptake.aware * s.uptake.chooses, 1) : null; };
+function uptakeLine(steps) {
+  const t = takeUp(steps); if (t == null) return "";
+  const o = odds(steps), land = o == null ? null : t * o;
+  return `<div class="disc"><span>after launch: <b class="${cls(t)}">${pct(t)}</b> take this path</span> · <span>take it and land <b class="${cls(land)}">${pct(land)}</b></span></div>`;
+}
+const toldTag = (s) => (s.told == null ? "" : s.told === false ? `<span class="tag">Never shown</span>` : `<span class="tag">Told${typeof s.told === "string" ? ": " + esc(s.told) : ""}</span>`);
 const anyOf = (arr) => { const xs = arr.filter((x) => x != null); return xs.length ? 1 - xs.reduce((a, o) => a * (1 - o), 1) : null; };
 const PALETTE = { click: "#2f6fde", agent: "#0e7490", proposed: "#7c4dcc" };
 const EXTRA = ["#b7791f", "#be185d", "#1f7a4d", "#4b5563"];
@@ -152,12 +161,12 @@ function stepPic(shot, showScreens) {
   return `<div class="stepshot">${tags.join("")}<img class="shot" src="${esc(shot.src)}"${shot.full ? ` data-full="${esc(shot.full)}"` : ""} alt="${esc(shot.label || "Step picture")}" loading="lazy"></div>`;
 }
 function scenarioPanel(sc) {
-  const rows = sc.paths.map((p, i) => { const o = odds(p.steps); return `<div class="pathrow ${i === state.path ? "on" : ""}" data-p="${i}"><span class="dot" style="background:${kindColor[p.kind]}"></span><span>${esc(p.name)}</span><span class="meta odds">${p.steps.length} steps</span><span class="pct ${cls(o)}">${pct(o)}</span></div>`; }).join("");
+  const rows = sc.paths.map((p, i) => { const o = odds(p.steps); return `<div class="pathrow ${i === state.path ? "on" : ""}" data-p="${i}"><span class="dot" style="background:${kindColor[p.kind]}"></span><span>${esc(p.name)}${uptakeLine(p.steps)}</span><span class="meta odds">${p.steps.length} steps</span><span class="pct ${cls(o)}">${pct(o)}</span></div>`; }).join("");
   const exist = sc.paths.filter((p) => p.kind !== "proposed").map((p) => odds(p.steps)), prop = sc.paths.filter((p) => p.kind === "proposed").map((p) => odds(p.steps));
   const before = anyOf(exist), after = anyOf([...exist, ...prop]);
   const summary = sc.paths.length > 1 && (exist.length || prop.length) ? `<div class="meta" style="margin-top:6px">${exist.length ? `Trying ${exist.length > 1 ? "each path that exists today in turn" : "the path that exists today"}: <b class="${cls(before)}">${pct(before)}</b>` : ""}${prop.length && exist.length ? " · " : ""}${prop.length ? `adding the proposed path${prop.length > 1 ? "s" : ""}: <b class="${cls(after)}">${pct(after)}</b>` : ""}</div>` : "";
   const p = sc.paths[state.path]; let cum = 1;
-  const steps = p ? p.steps.map((s, i) => { cum = cum == null || s.p == null ? null : cum * s.p; return `<li><span class="num" style="background:${kindColor[p.kind]}">${i + 1}</span><div><div>${verbHtml(s.verbs)} ${esc(s.do)}</div><div class="surf">${esc(sName(s.at))}${s.see ? " · sees: " + esc(s.see) : ""}</div>${s.why ? `<div class="why">${esc(s.why)}</div>` : ""}${s.adds ? `<div class="adds ${/^Exists today/i.test(s.adds) ? "today" : ""}">${esc(s.adds)}</div>` : ""}${stepPic(s.shot)}</div><div class="pbar ${cls(s.p)}">${pct(s.p)}${s.p != null ? `<div class="cum">${pct(cum)}</div>` : ""}</div></li>`; }).join("") : "";
+  const steps = p ? p.steps.map((s, i) => { cum = cum == null || s.p == null ? null : cum * s.p; return `<li><span class="num" style="background:${kindColor[p.kind]}">${i + 1}</span><div><div>${verbHtml(s.verbs)} ${esc(s.do)}</div><div class="surf">${esc(sName(s.at))}${s.see ? " · sees: " + esc(s.see) : ""}</div>${s.why ? `<div class="why">${esc(s.why)}</div>` : ""}${s.hidden || s.told != null || s.uptake ? `<div class="stepdisc">${s.hidden ? `<span class="tag hid">Hidden: ${esc(s.hidden)}</span>` : ""}${toldTag(s)}${s.uptake ? `<span class="tag">After launch: ${pct(s.uptake.aware)} aware × ${pct(s.uptake.chooses)} choose it = ${pct(s.uptake.aware * s.uptake.chooses)}${s.uptake.source ? ` (${esc(s.uptake.source)})` : ""}</span>` : ""}</div>` : ""}${s.adds ? `<div class="adds ${/^Exists today/i.test(s.adds) ? "today" : ""}">${esc(s.adds)}</div>` : ""}${stepPic(s.shot)}</div><div class="pbar ${cls(s.p)}">${pct(s.p)}${s.p != null ? `<div class="cum">${pct(cum)}</div>` : ""}</div></li>`; }).join("") : "";
   const pics = p && (p.steps.some((s) => s.shot) || p.end_shot);
   return `<h2>${SC.indexOf(sc) + 1}. ${esc(sc.title)}</h2>
   ${sc.who || sc.question ? `<p class="q">${sc.who ? `<b>${esc(sc.who)}</b> ` : ""}${sc.question ? `They ask: “${esc(sc.question)}”` : ""}</p>` : ""}
@@ -205,7 +214,9 @@ function aboutPanel() {
   <li><b>The graph</b> is every surface of the app (a screen, panel, dialog or menu) and the moves between them. Solid: exists today. Dashed violet: proposed, drawn in the group where it would live. Hover a box or a line for its card; click a box for the full card.</li>
   ${SC.length ? `<li><b>Pick a scenario</b> (1 to ${SC.length}) and a path; its steps light up and number on the graph. Orange lines are moves no scenario step takes.</li>
   ${kinds.length ? `<li><b>Path kinds</b> this map uses: ${kinds.map((k) => `<span class="dot" style="background:${kindColor[k]};margin:0 4px 0 2px"></span>${esc(kindLabel(k))}`).join(", ")}.</li>` : ""}
-  <li><b>Odds</b> are estimates, not measurements: the chance a first-time person picks the right option at that step. A path's odds are the product of its steps. "Trying each path in turn" is the chance at least one path lands.</li>
+  <li><b>Odds</b> are estimates, not measurements: the chance that someone who uses the app regularly, and has been told about each feature once, picks the right option at that step with what the screen offers. Today's and proposed steps are scored on the same table. A path's odds are the product of its steps. "Trying each path in turn" is the chance at least one path lands.</li>
+  ${SC.some((sc) => sc.paths.some((p) => p.steps.some((s) => s.hidden))) ? `<li><b>Hidden moves</b> (a shortcut, a hover, a drag, a value with no sign it can be clicked) are scored by whether the person was told about them; the tag under the step says how, or "Never shown".</li>` : ""}
+  ${SC.some((sc) => sc.paths.some((p) => takeUp(p.steps) != null)) ? `<li><b>After launch</b> is a separate figure: the share of people who move to a new feature, aware of it × choosing it over the way they know. Under a path, it's the share who take that path right after launch, and the share who take it and land.</li>` : ""}
   <li><b>Expected</b> values say where the person should end up, so a reader can see where a path falls short. They are not assertions.</li>
   <li>On a proposed path, a violet note says what has to exist for the step to work; a grey note means it works today.</li>` : `<li>No scenarios yet. Add one to walk a named person through a job, step by step.</li>`}
   ${verbs.length ? `<li><b>Verbs.</b> Every step starts with one or two, so it's clear whether the person acts, reads or thinks:<table class="vt">${verbs.map(([k, d]) => `<tr><td>${verbHtml([k])}</td><td>${esc(d.does)}</td></tr>`).join("")}</table></li>` : ""}</ul>

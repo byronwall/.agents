@@ -69,6 +69,9 @@ async function loadYaml(file) {
 }
 
 const ID = /^[A-Za-z_][A-Za-z0-9_-]*$/;
+// Kinds of move the screen gives no sign of. A hidden step's odds turn on whether the person was told about it (`told`).
+const HIDDEN = ["shortcut", "hover", "drag", "right-click", "unmarked"];
+const isP = (x) => typeof x === "number" && x >= 0 && x <= 1;
 const asList = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
 
 function normalize(raw, file) {
@@ -141,10 +144,18 @@ function normalize(raw, file) {
         const w = `${pw} step ${i + 1}`;
         known(st.at, w); asList(st.via).forEach((v) => known(v, w));
         asList(st.verbs).forEach((v) => { if (!verbs[v]) warn(`${w}: verb '${v}' is not in the default list or the map's verbs`); });
-        if (st.p != null && !(st.p >= 0 && st.p <= 1)) err(`${w}: p must be between 0 and 1`);
+        if (st.p != null && !isP(st.p)) err(`${w}: p must be between 0 and 1`);
+        // Hidden moves and uptake (optional): what the screen hides, whether the person was told, and moving to a new feature.
+        if (st.hidden != null && !HIDDEN.includes(st.hidden)) warn(`${w}: hidden '${st.hidden}' is not one of ${HIDDEN.join(", ")}`);
+        if (st.hidden != null && st.told == null) warn(`${w}: a hidden ${st.hidden} step without told; say how the person learned it, or told: false (its odds depend on it)`);
+        if (st.told != null && typeof st.told !== "boolean" && !(typeof st.told === "string" && st.told.trim())) err(`${w}: told must be true, false, or how the person learned the move`);
+        const uptake = st.uptake == null ? null : typeof st.uptake === "object" && !Array.isArray(st.uptake) ? st.uptake : (err(`${w}: uptake must be a map like {aware: 0.4, chooses: 0.5, source: estimate}`), null);
+        if (uptake) for (const k of ["aware", "chooses"]) if (!isP(uptake[k])) err(`${w}: uptake.${k} must be between 0 and 1`);
         if (kind !== "proposed" && surfaces[st.at]?.status === "proposed") warn(`${w}: a ${kind} path steps onto proposed surface '${st.at}'`);
         return { at: st.at, via: asList(st.via), verbs: asList(st.verbs), do: st.do || "", see: st.see || "", p: st.p ?? null,
-          why: st.why || "", adds: st.adds || "", shot: shot(st.shot, w) };
+          why: st.why || "", adds: st.adds || "", shot: shot(st.shot, w),
+          hidden: st.hidden ?? null, told: st.told ?? null,
+          uptake: uptake ? { aware: uptake.aware, chooses: uptake.chooses, source: uptake.source ? String(uptake.source) : "" } : null };
       });
       return { name: p.name || kind, kind, steps, end_shot: shot(p.end_shot, `${pw} end`) };
     });

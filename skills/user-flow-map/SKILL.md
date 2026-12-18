@@ -93,9 +93,41 @@ A map extends it under `verbs:` (`Step: "Move to the next record with ] or ["`) 
 
 ### Odds are estimates
 
-- `p` is the estimated chance a first-time person picks the right option at that step, 0 to 1. Label it an estimate everywhere; it's qualitative to semi-quantitative, never a measurement. The viewer multiplies a path's steps and says so.
-- Anchor estimates: 0.9+ the obvious control in plain sight; 0.7–0.85 visible but one of several; 0.5–0.6 needs a guess or a scroll; ≤0.4 needs knowledge the screen doesn't give. For agent steps, use graded runs when you have them and say which in `why`.
+- `p` is the estimated chance that a **read-in person** picks the right option at that step: someone who uses the app regularly and has been told about each feature once, judged on what the screen offers. That's who uses an app most of the time, so it's the main figure on every path, today's and proposed alike. Label it an estimate everywhere; the viewer multiplies a path's steps and says so.
 - Leave `p` out rather than invent one; the viewer shows "—" and skips the path's product.
+- No published table maps a kind of step to a success rate. The table below is a prior built from the research in [references/odds.md](references/odds.md). First-click tests and tree tests on real people beat it: when you have one, use its figure and name it in `why`.
+
+| Kind of step | `p` | Research range |
+| --- | --- | --- |
+| Type a name into a visible box and pick the suggestion | 0.95 | 0.90–0.97 |
+| Click a visible control labelled in the person's own words | 0.95 | 0.90–0.97 |
+| Click a control in a side column, a menu or a list of subtypes, or a secondary button | 0.85 | 0.75–0.90 |
+| Click a control whose label isn't in the person's words | 0.65 | 0.50–0.75 |
+| Reach a target in a block that may sit below the fold | 0.85 | 0.70–0.90 |
+| Click a visible mark that opens something (an underlined figure), told about once | 0.85 | extrapolated |
+| Press a keyboard shortcut the person knows | 0.9 | 0.85–0.95 |
+| Press a keyboard shortcut never shown, with no hint on screen | 0.2 | 0.05–0.40 |
+| Hover, right-click, drag, or click an unmarked value, done before | 0.7 | 0.40–0.75 |
+| Hover, right-click, drag, or click an unmarked value, never shown | 0.4 | 0.40–0.75, bottom |
+| Pick one of many rows the screen doesn't mark (knowledge it doesn't give) | 0.4 or less | none |
+| Press a labelled button (Save) | 0.9 | extrapolated |
+| Ask the in-app agent in their own words | 0.9 | extrapolated |
+| The agent's answer is right | from an eval of several runs, never one | none |
+| Read a labelled value | 0.97 | 0.95–0.99 |
+| Interpret a trace, a ranked list or a breakdown | 0.85 | 0.70–0.90 |
+| Read a chart for a trend | 0.8 | 0.70–0.90 |
+| Tally more than five rows by hand | 0.05 or less | none: it's whether anyone would, not skill |
+
+- **A hidden move's odds turn on one fact: has this person been told about it?** Knowing a shortcut is 0.9; one never shown, with no hint, is 0.2. Users don't drift onto hidden features with experience (Lane et al. 2005); a cue on screen or a small cost on the old way moves them (Grossman et al. 2007). Mark the step `hidden:` with its kind (`shortcut`, `hover`, `drag`, `right-click`, `unmarked`) and `told:` with how the person learned it (`"⌘K hint in the search box"`, `"onboarding tour"`, `"used it before"`) or `false`. The render warns when a hidden step leaves `told` out.
+- **A proposed feature is told only if the plan tells people.** Score it as known only when the proposal includes the hint or the teaching, and name that in the step's `adds` so it lands on the build list. A shortcut the proposal designed is as untold as one the app shipped years ago.
+- **The same control scores the same on every path** unless the screen around it changed. When it did, say what changed in `why`.
+- **Steps aren't independent.** About 87% of people finish a task after a right first click, against about 46% after a wrong one (first-click studies on websites). A path's product ignores that recovery; read it as a floor for one try, and compare paths, not absolute figures.
+
+#### Moving to a new feature, optional
+
+Whether people move to a new feature is its own figure, not part of `p`: P(uses it) = P(aware) × P(chooses it over the way they already know). Both start low. Awareness rises with a hint on screen, a launch note or training; choosing rises when the new way is visibly shorter or the old one costs more. Neither has a published number, so measure both from product events after a launch (saw the hint, used the feature) and estimate only until then.
+
+To show it, give a step on a proposed path `uptake: {aware: 0.4, chooses: 0.5, source: estimate}`, with `source` naming the events behind measured figures. The viewer tags the step and, under the path's odds, shows the share who take the path right after launch (the product of its steps' `aware × chooses`) and the share who take it and land. Leave `uptake` out and the path shows `p` alone.
 
 ### Wrong turns, gaps, adds
 
@@ -122,7 +154,7 @@ The map is useful without a single picture: cards stay text-only and no empty fr
 
 ## What the shell does and doesn't do
 
-Does: draws the graph with draftably (groups, surfaces, transitions; proposed dashed violet; `layout_hints` appended as raw draftably lines when the automatic layout needs help); pan, wheel zoom, fit; hover cards with neighbours in focus; a lit, numbered path per scenario that zooms to fit; scenario, surfaces, gaps and "how to read" tabs; step pictures with fold, scroller and page-height tags, and a crop/full lightbox; URL state for scenario, path, tab and surface; live redraw under `--watch`.
+Does: draws the graph with draftably (groups, surfaces, transitions; proposed dashed violet; `layout_hints` appended as raw draftably lines when the automatic layout needs help); pan, wheel zoom, fit; hover cards with neighbours in focus; a lit, numbered path per scenario that zooms to fit; hidden and told tags on steps; uptake right after launch when steps carry `uptake`; scenario, surfaces, gaps and "how to read" tabs; step pictures with fold, scroller and page-height tags, and a crop/full lightbox; URL state for scenario, path, tab and surface; live redraw under `--watch`.
 
 Doesn't: a cross-scenario scorecard, freshness checks against `files` (srcly's job), capture automation, editing in the page, or any link to tickets or PRs.
 

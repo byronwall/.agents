@@ -86,6 +86,9 @@ paths:
         p: 0.5                          # estimated chance a first-timer gets it right; optional
         why: The table shows 17 of 40 rows and nothing marks it as scrollable.
         adds: "New screen: Find anything (Cmd-K)"  # proposed paths: what has to exist, or "Exists today"
+        hidden: shortcut                # (addition) the screen gives no sign of this move: shortcut, hover, drag, right-click, unmarked
+        told: "⌘K hint in the search box"   # (addition) how the person learned the hidden move, or false; p depends on it
+        uptake: {aware: 0.4, chooses: 0.5, source: estimate}   # (addition) proposed features: moving to it right after launch
         shot:                           # (addition)
           src: steps/overdue-click-5.webp   # crop around the target
           full: steps/overdue-click-5-full.webp
@@ -96,7 +99,9 @@ paths:
         capture: {…}                    # (addition) app-specific capture hints; renderers ignore it
 ```
 
-The graph lights a path's moves by walking each step's `via` then `at` and matching consecutive pairs to transitions. A path's odds are the product of its steps' `p`, and unknown if any step lacks one. "Trying each path in turn" is `1 − Π(1 − odds)` over the paths that exist today; the proposed figure adds the proposed paths.
+`p` is the chance a read-in person (uses the app regularly, told about each feature once) picks right, from the table in SKILL.md ("Odds are estimates"), the same on today's and proposed paths; [odds.md](odds.md) has its sources. `hidden`, `told` and `uptake` are optional, and a map without them renders as before. A `hidden` step should say `told`: a string naming how the person learned the move, `true`, or `false` (the render warns when it's missing). `uptake` is P(aware) × P(chooses it over the known way) for a new feature; `source` is `estimate` or the product events it was measured from.
+
+The graph lights a path's moves by walking each step's `via` then `at` and matching consecutive pairs to transitions. A path's odds are the product of its steps' `p`, and unknown if any step lacks one. When any step of a path has `uptake`, the viewer also shows the share who take the path right after launch, the product of those steps' `aware × chooses`, and that share times the path's odds. "Trying each path in turn" is `1 − Π(1 − odds)` over the paths that exist today; the proposed figure adds the proposed paths.
 
 ## Default verbs
 

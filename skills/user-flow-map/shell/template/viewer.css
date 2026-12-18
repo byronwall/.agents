@@ -100,6 +100,10 @@ a { color:var(--accent); text-decoration:none; white-space:nowrap; } @media (hov
 .tag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:9px; background:var(--hover); color:#444; margin-right:4px; }
 .tag.fold { background:#fde8e8; color:#b42318; font-weight:600; }
 .tag.miss { background:#fff4e5; color:#9a5b00; }
+.disc { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; margin-top:1px; }
+.disc b { font-weight:600; } .disc span { white-space:nowrap; }
+.stepdisc { margin-top:3px; }
+.tag.hid { background:#fbf0e3; color:#9a5a12; font-weight:600; }
 .endpic { margin:10px 0 0 30px; }
 /* The surfaces list: one row per surface, grouped. */
 .srow { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 8px; align-items:baseline; padding:4px 6px; margin:0 -6px; border-radius:5px; cursor:pointer; }
