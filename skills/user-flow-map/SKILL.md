@@ -7,6 +7,8 @@ description: "Map an app's surfaces and the moves between them, then walk a name
 
 A user flow map is one YAML file that says what an app contains (its surfaces), how they connect (transitions), and, when it's worth it, how a specific person with a specific question gets to the answer today and with a proposed change. `shell/render.mjs` turns the YAML into a static folder: a pan-and-zoom graph drawn by draftably, hover cards, and a side panel that walks each scenario step by step with odds. The schema (v0) is shared with srcly's user flow map view; [references/schema.md](references/schema.md) has every field.
 
+**srcly owns the journey-authoring rules.** The odds table, the step fields (`hidden`, `told`, `uptake`, `outcome`, `cite`) and the check rules land first in srcly's [`skills/srcly-journeys/SKILL.md`](https://github.com/byronwall/srcly/blob/main/skills/srcly-journeys/SKILL.md) and [`docs/journeys/README.md`](https://github.com/byronwall/srcly/blob/main/docs/journeys/README.md). Use the `srcly-journeys` skill to write a map that srcly checks and keeps; this skill follows srcly and does not run ahead of it. When the two disagree, srcly is right.
+
 Agents write maps; people read them. A map is fast enough to make on the spot and throw away, and fit to keep in a repo as durable docs.
 
 ## When to reach for it
@@ -92,6 +94,9 @@ Every step starts with one or two verbs, so it's clear whether the person acts i
 A map extends it under `verbs:` (`Step: "Move to the next record with ] or ["`) or rewords one for the app (`Ask: "Type a question into the assistant panel and send it."`). Think-verbs are the expensive ones: a step that needs `Recall` or `Work out` is a step the app could do for them.
 
 ### Odds are estimates
+
+This section mirrors srcly's odds table ([docs/journeys/README.md](https://github.com/byronwall/srcly/blob/main/docs/journeys/README.md), "Odds"). Change it there first.
+
 
 - `p` is the estimated chance that a **read-in person** picks the right option at that step: someone who uses the app regularly and has been told about each feature once, judged on what the screen offers. That's who uses an app most of the time, so it's the main figure on every path, today's and proposed alike. Label it an estimate everywhere; the viewer multiplies a path's steps and says so.
 - Leave `p` out rather than invent one; the viewer shows "—" and skips the path's product.
