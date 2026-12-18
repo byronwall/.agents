@@ -16,7 +16,7 @@ GH_FLAGS = r"(?:-\S+(?:\s+[^-\s]\S*)?\s+)*"
 PR_CMD = re.compile(START + PREFIX + r"gh\s+" + GH_FLAGS + r"(pr\s+create|pr\s+ready|stack\s+submit)\b", re.M)
 
 COMMON = (
-    "Check this against the `pr-description` skill (~/.agents/skills/pr-description/SKILL.md): "
+    "Check this against the `pr-description` skill: "
     "a plain statement of what changed and what the user sees, the template for the PR type "
     "(feature, fix, dev, docs), and a non-empty Proof section with real evidence."
 )

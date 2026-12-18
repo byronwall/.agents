@@ -73,7 +73,7 @@ The ledger's top-level `mutation` object holds the srcly evidence from step 4. `
     {"id": "m2f1e0c9a8b7", "label": "noise", "reason": "only the write-back span's outcome label changes"}
   ],
   "properties": [
-    {"claim": "\"a Rel app edit carries the saved settings forward unchanged\" (PR body)", "law": "two views agree",
+    {"claim": "\"renaming a calendar preserves its saved time zone\" (PR body)", "law": "two views agree",
      "file": "test_prop_restate_settings.py", "oracle": "stored_model_settings", "kills": ["m314424b6276"],
      "receipt": ["replay-prop.json"]}
   ]

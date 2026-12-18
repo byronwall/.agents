@@ -1,11 +1,11 @@
 ---
 name: pr-description
-description: "Write or fix a pull request description the way Byron reviews them: what changed, what the user sees, proof, with templates per PR type and stack layers. Use before `gh pr create`, `gh pr edit` that changes a body, `gh pr ready`, after `gh stack submit`, and to write or improve any PR description."
+description: "Write or fix a pull request description with templates for change types and stack layers. Show what changed, what the user sees, and how it was verified. Use before `gh pr create`, `gh pr edit` that changes a body, `gh pr ready`, after `gh stack submit`, and to write or improve any PR description."
 ---
 
 # PR descriptions
 
-Byron reviews PRs on GitHub, often without opening the app. A PR body must let him decide to merge from the page alone. He wants two things:
+A reviewer should be able to assess a PR from its GitHub page. Give them two things.
 
 1. A simple statement of what changed and what the user sees differently.
 2. Proof that it works, or is better or faster.
@@ -67,7 +67,7 @@ Rules for proof:
 
 ## Before and after images
 
-This is the default for every PR that changes what a user sees. Byron reads a PR by its pictures. A body with one large "after" image and one "before" image further down is hard to follow. Getting the images right is worth the extra time and tokens.
+This is the default for every PR that changes what a user sees. A body with one large "after" image and one "before" image further down is hard to follow. Getting the images right is worth the extra time and tokens.
 
 - **One image for each change.** Build each as one PNG that shows the same state twice:
   - a title line that names the change in plain words;
@@ -84,7 +84,7 @@ Body shape: after the opening sentences, a `## What changes` section lists each 
 
 ## Templates
 
-Replace each `<...>` note. Keep the section names, so that all of Byron's PRs read the same.
+Replace each `<...>` note. Keep the section names consistent across PRs.
 
 ### Feature
 
@@ -176,7 +176,7 @@ Docs PRs do not need screenshots. The proof is where the content came from.
 
 ## What to do with it
 
-<The decision or action needed from Byron, or "Reference only".>
+<The decision or action needed from the reviewer, or "Reference only".>
 
 ## Proof
 
@@ -231,15 +231,4 @@ Each layer above the bottom gets a short block:
 
 A layer needs its own proof. Do not point all layers at one screenshot in the top PR.
 
-Before `gh pr ready` on a layer, every layer below it must already be ready, and reviewers are requested only on ready layers ([Stacked PR layers](/Users/byronwall/repos/daily-planning/reference/orchestration.md#stacked-pr-layers), step 6).
-
-## Reference
-
-Byron's requests that this skill comes from:
-
-- "Get the before and after images side by side in the table. Or if we cannot do that easily, create a single image, which is the side by side." The images landed in Lizi Vermaas-Viola's rule-view stack (RelationalAI/modeler #2432 to #2437, Dec 15 2026). Byron: "These look much better... taking a couple extra tokens to get the images to be just right is well worth it."
-- "Add screenshots so I can review without opening the app."
-- "Ensure each PR has an image for verification."
-- "Get screenshots and CLI output into the PRs."
-- "Measure tsc memory before/after, and open a PR if it holds up."
-- "Create a PR as soon as possible so I can track progress in GitHub."
+Before marking a layer ready, verify that every open layer below it is ready. Request reviewers only on ready layers. Check the saved stack and PR states after changing readiness.

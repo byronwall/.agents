@@ -181,8 +181,7 @@ LABELS = {"real", "equivalent", "noise"}
 # A property's seed must be fixed in the file itself (not in a comment), so a rerun tries the same inputs.
 FIXED_SEED = re.compile(r"derandomize\s*=\s*True|@seed\(\s*\d+|\bseed\s*[:=]\s*\d+")
 PROPERTY_CALL = re.compile(r"@given\(|\bfc\.(?:async)?[Pp]roperty\(")
-DEFAULT_CORPUS = Path.home() / "repos/daily-planning/reference/mutation-corpus/corpus.jsonl"
-# The gate register sits beside the corpus unless BREAK_IT_GATES names another file (TASK-0289 pilot scoreboard).
+# The gate register sits beside the corpus unless BREAK_IT_GATES names another file.
 DEFAULT_GATES_NAME = "gates.jsonl"
 CONFIRMED = {"killed-by-wider"}  # a survivor the wider test run killed: dropped from triage, kept in the corpus
 AUDIT_SAMPLE = 10  # a pilot gate labels this many survivors outside its digest, or all of them when fewer remain
@@ -320,9 +319,8 @@ def changed_functions(run: Path, name: object) -> tuple[list[dict], list[str]]:
     except (OSError, ValueError, AttributeError) as exc:
         return [], [f"mutation changes: {name!r} is not srcly changes --json output: {exc}"]
     fns = [c for c in chunks if isinstance(c, dict) and c.get("kind") == "function" and c.get("fileClass") == "code"]
-    # srcly 1.22.0's net mode could list chunks from files a merged-in branch touched that `git diff base head` does
-    # not (TASK-0289: 133 functions in 44 files for 12 changed files on #2509; fixed in srcly 1.22.1, #830). Its own
-    # changedPaths.rows was right, so keep only functions in those paths, for changes.json files 1.22.0 wrote.
+    # srcly 1.22.0 could list functions from merged branches outside the net diff.
+    # Filter through changedPaths.rows for compatibility with its output.
     rows = (payload.get("changedPaths") or {}).get("rows") if isinstance(payload.get("changedPaths"), dict) else None
     paths = {r.get("path") for r in rows if isinstance(r, dict)} if isinstance(rows, list) else set()
     return ([f for f in fns if f.get("path") in paths] if paths else fns), []
@@ -381,7 +379,7 @@ def parse_time(text: object) -> datetime.datetime | None:
 
 
 def pilot_field_errors(m: dict, run: Path, survivors: dict, head: str) -> list[str]:
-    """The pilot's ledger fields (TASK-0289 pilot plan): srcly_commit, digest, acted, frozen_at, receipt_read_at,
+    """The pilot's ledger fields: srcly_commit, digest, acted, frozen_at, receipt_read_at,
     items_frozen, reviewer_minutes. All optional, so older ledgers pass; when present they must be well formed."""
     errors = []
     commit = m.get("srcly_commit")
@@ -554,7 +552,7 @@ def mutation(data: dict, run: Path) -> tuple[list[str], list[str], dict]:
             if not str(t.get("no_test", "")).strip():
                 errors.append(f"{label}: a real survivor on defense {defense} needs test (proved with srcly) "
                               "or no_test with the reason and who writes it")
-    # A pilot gate (TASK-0289 pilot plan) labels only what its digest lists plus an audit sample; the rest is
+    # A pilot gate labels only what its digest lists plus an audit sample; the rest is
     # counted as unread, not refused. It is a pilot gate when it froze its review (frozen_at or review-frozen.md)
     # or sets mutation.pilot.
     unread: list[str] = []
@@ -783,6 +781,17 @@ def finish(data: dict, run: Path) -> int:
     return int(bool(errors))
 
 
+def evidence_path(path: Path) -> str:
+    """Use workspace-relative evidence paths when explicitly configured."""
+    absolute = path.resolve()
+    configured = os.environ.get("BREAK_IT_WORKSPACE")
+    if configured:
+        workspace = Path(configured).expanduser().resolve()
+        if absolute.is_relative_to(workspace):
+            return str(absolute.relative_to(workspace))
+    return str(absolute)
+
+
 def gate_of(run: Path, data: dict) -> dict:
     """Which gate a run folder belongs to: from the ledger's target, else from tasks/TASK-NNNN/gate-<pr>/ in its path,
     else the run folder's own path (never a bare folder name, which two runs could share)."""
@@ -790,8 +799,7 @@ def gate_of(run: Path, data: dict) -> dict:
     task = next((p for p in run.parts if re.fullmatch(r"TASK-\d+", p)), None)
     gate = next((p for p in run.parts if re.fullmatch(r"gate-\d+", p)), None)
     pr = target.get("pr") or (int(gate.split("-")[1]) if gate else None)
-    home = Path.home() / "repos/daily-planning"
-    fallback = str(run.relative_to(home)) if run.is_relative_to(home) else str(run)
+    fallback = evidence_path(run)
     name = target.get("gate") or ("/".join((task, gate)) if task and gate else fallback)
     return {"gate": name, "pr": pr, "repo": target.get("repo")}
 
@@ -802,8 +810,7 @@ def gates_path(to: Path) -> Path:
 
 
 def repo_of(gate: dict, receipt: dict) -> str | None:
-    """The gate's repository: its ledger target's, else the checkout the receipt ran in (a worktree of `modeler` is
-    `modeler`)."""
+    """Use the ledger's repository or infer it from the receipt checkout."""
     top = Path(str((receipt.get("checkout") or {}).get("top") or "."))
     return gate["repo"] or (re.sub(r"\.worktrees$", "", top.parent.name) if top.parent.name.endswith(".worktrees")
                             else top.name) or None
@@ -887,7 +894,7 @@ def pilot_facts(data: dict, run: Path, found: dict) -> dict:
 
 
 def gate_register_row(data: dict, run: Path, gate: dict, found: dict, pilot: bool, today: str) -> dict:
-    """One register row for a gate that swept (TASK-0289 pilot plan, Scoreboard). `ran` unless every run was N/A."""
+    """One register row for a gate that swept. `ran` unless every run was N/A."""
     m = data.get("mutation") or {}
     facts = pilot_facts(data, run, found)
     receipts = found.get("receipts", {})
@@ -977,7 +984,6 @@ def corpus(path: str, to: Path) -> int:
     for p in data["mutation"].get("properties", []):
         for k in p.get("kills", []):
             kills.setdefault(str(k), []).append(p.get("file"))
-    home = Path.home() / "repos/daily-planning"
     commit = data["mutation"].get("srcly_commit")
     new = []
     for name, rec in found["receipts"].items():
@@ -991,7 +997,7 @@ def corpus(path: str, to: Path) -> int:
             new.append({
                 "source": "gate", "gate": gate["gate"], "pr": gate["pr"], "repo": repo,
                 "head": head_of(receipt_doc)[:12], "srcly": receipt_doc.get("srcly"),
-                "receipt": str(receipt.relative_to(home)) if receipt.is_relative_to(home) else str(receipt),
+                "receipt": evidence_path(receipt),
                 "id": mid, "function": r.get("function"), "line": r.get("line"), "kind": r.get("kind"),
                 "origin": r.get("source"), "old": str(r.get("old", ""))[:120], "new": str(r.get("new", ""))[:120],
                 "outcome": r.get("outcome"), "runner": r.get("runner"), "coverage": r.get("coverage"),
@@ -1033,7 +1039,7 @@ def register(argv: list[str]) -> int:
     ap.add_argument("--gate", help="TASK-NNNN/gate-<pr> for a gate with no ledger")
     ap.add_argument("--pr", type=int)
     ap.add_argument("--head")
-    ap.add_argument("--repo", help="the gate's repository (default: the ledger target's, else modeler)")
+    ap.add_argument("--repo", help="the gate's repository (default: the ledger target or receipt checkout, if available)")
     ap.add_argument("--skipped", metavar="REASON", help="the gate did not sweep: docs-only, config-only, no code function")
     ap.add_argument("--abandoned", metavar="REASON", help="a sweep was started and left no receipt")
     ap.add_argument("--na", metavar="REASON", help="the baseline failed or a control survived, so no verdict means anything")
@@ -1041,8 +1047,13 @@ def register(argv: list[str]) -> int:
     ap.add_argument("--pre-pilot", action="store_true", help="a gate run before the pilot (a backfill)")
     ap.add_argument("--to", type=Path, help="the register file (default gates.jsonl beside the corpus)")
     a = ap.parse_args(argv)
-    corpus_file = Path(os.environ.get("BREAK_IT_CORPUS") or DEFAULT_CORPUS)
-    to = a.to or gates_path(corpus_file)
+    corpus_file = os.environ.get("BREAK_IT_CORPUS")
+    register_file = os.environ.get("BREAK_IT_GATES")
+    to = a.to or (Path(register_file).expanduser() if register_file else None)
+    if to is None:
+        if not corpus_file:
+            ap.error("pass --to or set BREAK_IT_GATES or BREAK_IT_CORPUS")
+        to = gates_path(Path(corpus_file))
     if not to.parent.is_dir():
         print(f"error: no folder at {to.parent}; pass --to or set BREAK_IT_GATES")
         return 1
@@ -1056,7 +1067,7 @@ def register(argv: list[str]) -> int:
             print("error: with no ledger, give --gate TASK-NNNN/gate-<pr> and --skipped, --abandoned or --na with a reason")
             return 1
         pr = a.pr or (int(m.group(1)) if (m := re.search(r"gate-(\d+)", a.gate)) else None)
-        gate = {"gate": a.gate, "pr": pr, "repo": a.repo or "modeler"}
+        gate = {"gate": a.gate, "pr": pr, "repo": a.repo}
         status, reason = reasons[0]
         replaced = write_register(to, skipped_register_row(gate, status, reason, not a.pre_pilot, today, a.head))
         print(f"{a.gate}: registered as {status} in {to}" + (" (replaced its old row)" if replaced else ""))
@@ -1217,9 +1228,10 @@ def main(argv: list[str]) -> int:
     if cmd == "corpus":
         if "--to" in argv and argv.index("--to") + 1 >= len(argv):
             sys.exit("--to needs the corpus file")
-        to = Path(argv[argv.index("--to") + 1]) if "--to" in argv else \
-            Path(os.environ.get("BREAK_IT_CORPUS") or DEFAULT_CORPUS)
-        return corpus(path, to)
+        destination = argv[argv.index("--to") + 1] if "--to" in argv else os.environ.get("BREAK_IT_CORPUS")
+        if not destination:
+            sys.exit("pass --to or set BREAK_IT_CORPUS")
+        return corpus(path, Path(destination))
     if cmd == "finish":
         return finish(json.loads(Path(path).read_text()), Path(path).parent.resolve())
     if cmd == "check":

@@ -102,8 +102,7 @@ gh stack submit --auto          # push every branch and open draft PRs
 gh stack view --json            # confirm
 ```
 
-Add `--open` to `submit` to create PRs ready for review instead of drafts, but never mark a layer ready while a layer below it is a draft; after any submit or `gh pr ready`, run `scripts/github/pr-ready --stacks` from daily-planning ([Stacked PR layers](/Users/byronwall/repos/daily-planning/reference/orchestration.md#stacked-pr-layers), step 6). Branch names are
-verbatim — `gh stack add refactor/foo` creates `refactor/foo`.
+Add `--open` to `submit` to create PRs ready for review. Before opening a layer for review, verify that every open layer below it is ready. After submitting or changing readiness, check the stack with `gh stack view --json` and verify draft states on the PRs. Branch names are verbatim. For example, `gh stack add refactor/foo` creates `refactor/foo`.
 
 ## Staying in sync
 

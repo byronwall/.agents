@@ -8,14 +8,14 @@ from the labels, which operators find real gaps, which make noise, and which sig
                    [--where FIELD=VALUE ...] [--by FIELD]
         # --by lang|repo|file_class|fn_shape|change|role (or any row field): one operator table per value, cells
         # under MIN_TRUST labeled survivors marked thin; --where keeps only rows whose field has that value
-        # --source gate leads with the srcly pilot block (TASK-0289) read from the gate register, gates.jsonl beside
+        # --source gate leads with the srcly pilot block read from the gate register, gates.jsonl beside
         # the corpus (--gates, or $BREAK_IT_GATES): gates, items from mutation, accepted tests per reviewer-hour,
         # sweep minutes, digest size and the audit sample; operator-order suggestions are not printed for it
     tune.py seed-bench <bench dir> <out dir> [--corpus corpus.jsonl]
-        # add the TASK-0267 replay benchmark's rows (cases.jsonl, labels.jsonl, <out dir>/<case>/*.json) to the
+        # add the replay benchmark's rows (cases.jsonl, labels.jsonl, <out dir>/<case>/*.json) to the
         # corpus as source "bench"; rerunning replaces the rows from that out dir
 
-The corpus defaults to $BREAK_IT_CORPUS, else ~/repos/daily-planning/reference/mutation-corpus/corpus.jsonl.
+Set BREAK_IT_CORPUS or pass --corpus. Set BREAK_IT_WORKSPACE for workspace-relative evidence paths.
 """
 
 from __future__ import annotations
@@ -28,11 +28,12 @@ import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
 
-DEFAULT_CORPUS = Path.home() / "repos/daily-planning/reference/mutation-corpus/corpus.jsonl"
-PILOT_GATES = 10     # the srcly pilot runs on this many code gates (TASK-0289 pilot plan)
-NOISE_TARGET = 0.10  # TASK-0267 10x target: at most 1 in 10 survivors a reader sees is noise
+from cheese import evidence_path
+
+PILOT_GATES = 10     # the srcly pilot runs on this many code gates
+NOISE_TARGET = 0.10  # at most 1 in 10 survivors a reader sees is noise
 MIN_SURVIVORS = 5    # fewer labeled survivors than this and a rate says nothing; the report marks it "few"
-MIN_TRUST = 10       # a context slice's operator cell is trusted from this many labeled survivors (TASK-0267 W3.14)
+MIN_TRUST = 10       # a context slice's operator cell is trusted from this many labeled survivors
 CONTEXT = ("lang", "repo", "file_class", "fn_shape", "change", "role")  # context fields a receipt's meta may carry
 # Text that suggests a mutant only reaches a log, span or message: a ranking signal to test against the labels.
 SINKISH = re.compile(r"\b(log|logger|logging|warn|warning|span|trace|telemetry|metric|message|msg|detail|hint|"
@@ -54,12 +55,12 @@ def write(path: Path, rows: list[dict]) -> None:
 # ---------- seed from the benchmark ----------
 
 def label_key(case: str, target: str, row: dict) -> str:
-    """The benchmark's key for a survivor's label (TASK-0267 bench.py label_key)."""
+    """The benchmark's key for a survivor's label."""
     return f"{case}|{target}|{row.get('line')}|{row.get('kind')}|{(row.get('new') or '')[:60]}"
 
 
 def gate_name(path: str | None, fallback: str) -> str:
-    """`tasks/TASK-0232/gate-2483/break-it` -> `TASK-0232/gate-2483`, the name cheese.py corpus gives a gate."""
+    """`tasks/TASK-0002/gate-42/break-it` -> `TASK-0002/gate-42`, the name cheese.py corpus gives a gate."""
     found = re.search(r"TASK-\d+/gate-\d+", path or "")
     return found.group(0) if found else fallback
 
@@ -67,8 +68,7 @@ def gate_name(path: str | None, fallback: str) -> str:
 def seed_bench(bench: Path, out: Path, corpus: Path) -> None:
     cases = {c["id"]: c for c in load(bench / "cases.jsonl") if "id" in c}
     labels = {l["key"]: l for l in load(bench / "labels.jsonl")}
-    home = Path.home() / "repos/daily-planning"
-    tag = str(out.resolve().relative_to(home)) if out.resolve().is_relative_to(home) else str(out.resolve())
+    tag = evidence_path(out)
     new, unlabeled = [], 0
     # A function too big to label whole is labeled on a per-operator sample (labeling/sample.json from the sweep):
     # each sampled row stands for survived/sampled survivors of its operator, and the rest are left out of the
@@ -98,9 +98,9 @@ def seed_bench(bench: Path, out: Path, corpus: Path) -> None:
                 ctx = meta.get("context") or {}
                 new.append({
                     "source": "bench", "bench_out": tag, "gate": gate_name(case.get("gate"), case_dir.name),
-                    "pr": case.get("pr"), "repo": case.get("repo", "modeler"), "head": str(case.get("head", ""))[:12],
+                    "pr": case.get("pr"), "repo": case.get("repo"), "head": str(case.get("head", ""))[:12],
                     "srcly_commit": (meta.get("srcly") or {}).get("commit"),
-                    "receipt": str(f.resolve().relative_to(home)) if f.resolve().is_relative_to(home) else str(f),
+                    "receipt": evidence_path(f),
                     "id": r.get("id"), "function": r.get("function"), "line": r.get("line"), "kind": r.get("kind"),
                     "origin": r.get("source"), "old": str(r.get("old", ""))[:120], "new": str(r.get("new", ""))[:120],
                     "outcome": r.get("outcome"), "runner": r.get("runner"), "coverage": r.get("coverage"),
@@ -356,7 +356,7 @@ def report(rows: list[dict], order: list[str], as_json: bool, pilot: dict | None
                    f"| {s['without']} | {rate(s['real_without'], s['without'])} |")
     if noise_words:
         out += ["", "Words in noise reasons: " + ", ".join(f"{w} {n}" for w, n in noise_words.most_common(8))]
-    if pilot is not None:  # the pilot measures first; operator tuning waits for its exit rule (TASK-0289)
+    if pilot is not None:  # the pilot measures first; operator tuning waits for its exit rule
         out += ["", "Operator-order suggestions are not printed for gate rows during the srcly pilot."]
         return "\n".join(out)
     out += ["", "## Suggested srcly changes", ""]
@@ -365,7 +365,7 @@ def report(rows: list[dict], order: list[str], as_json: bool, pilot: dict | None
 
 
 def slices(rows: list[dict], by: str, order: list[str]) -> str:
-    """One operator table per value of `by`: the context → operator profile the TASK-0267 operator evals read."""
+    """Show one operator table for each value of the selected field."""
     vals = Counter(str(r.get(by) if r.get(by) is not None else "(none)") for r in rows)
     ops_all = sorted({r.get("kind") for r in rows if r.get("kind")}, key=lambda k: (order.index(k) if k in order else 99, k))
     out = [f"# Operators by {by}", "", f"Cells: real survivors per mutant, then labeled survivors; a cell with fewer "
@@ -394,24 +394,25 @@ def slices(rows: list[dict], by: str, order: list[str]) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    corpus_default = Path(os.environ.get("BREAK_IT_CORPUS") or DEFAULT_CORPUS)
+    corpus_default = os.environ.get("BREAK_IT_CORPUS")
     r = sub.add_parser("report")
     r.add_argument("--corpus", type=Path, default=corpus_default)
     r.add_argument("--since", help="only rows added on or after this date (YYYY-MM-DD)")
     r.add_argument("--source", choices=["gate", "bench"])
-    r.add_argument("--srcly", type=Path, default=Path.home() / "repos/srcly",
-                   help="srcly checkout whose operator order to compare (default ~/repos/srcly)")
+    r.add_argument("--srcly", type=Path, help="srcly checkout whose operator order to compare")
     r.add_argument("--gates", type=Path, help="the gate register for the pilot block (default gates.jsonl beside the "
                    "corpus, or $BREAK_IT_GATES)")
     r.add_argument("--json", action="store_true")
     r.add_argument("--where", action="append", default=[], metavar="FIELD=VALUE",
-                   help="keep rows whose FIELD equals VALUE (repeatable; e.g. bench_out=tasks/TASK-0267/opeval/out)")
+                   help="keep rows whose FIELD equals VALUE (repeatable; e.g. lang=python)")
     r.add_argument("--by", help="one operator table per value of this row field (lang, fn_shape, file_class, ...)")
     s = sub.add_parser("seed-bench")
     s.add_argument("bench", type=Path)
     s.add_argument("out", type=Path)
     s.add_argument("--corpus", type=Path, default=corpus_default)
     a = ap.parse_args()
+    if a.corpus is None:
+        ap.error("pass --corpus or set BREAK_IT_CORPUS")
     if a.cmd == "seed-bench":
         seed_bench(a.bench, a.out, a.corpus)
         return 0

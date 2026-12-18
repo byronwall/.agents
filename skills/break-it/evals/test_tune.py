@@ -52,17 +52,17 @@ class TuneTests(unittest.TestCase):
 
     def test_seed_bench_labels_survivors_and_replaces_its_rows(self):
         bench, out = self.dir / "bench", self.dir / "bench/out"
-        (out / "2483").mkdir(parents=True)
+        (out / "42").mkdir(parents=True)
         (bench / "cases.jsonl").write_text(json.dumps(
-            {"id": "2483", "pr": 2483, "gate": "tasks/TASK-0232/gate-2483/break-it", "head": "1613bb1bfd"}) + "\n")
+            {"id": "42", "pr": 42, "gate": "tasks/TASK-0002/gate-42/break-it", "head": "0123456789"}) + "\n")
         target = "src/a.py:f"
         (bench / "labels.jsonl").write_text(json.dumps(
-            {"key": f"2483|{target}|116|drop-guard|False", "label": "real", "reason": "r"}) + "\n")
-        receipt = {"meta": {"target": target, "srcly": {"commit": "0325839b"}}, "srcly": {"started": "2026-12-10T1",
+            {"key": f"42|{target}|116|drop-guard|False", "label": "real", "reason": "r"}) + "\n")
+        receipt = {"meta": {"target": target, "srcly": {"commit": "abcdef02"}}, "srcly": {"started": "2026-12-10T1",
                    "rows": [{"kind": "control", "outcome": "killed"},
                             {"id": "m1", "kind": "drop-guard", "line": 116, "new": "False", "outcome": "survived"},
                             {"id": "m2", "kind": "negate", "line": 117, "new": "not x", "outcome": "killed"}]}}
-        (out / "2483/f.json").write_text(json.dumps(receipt))
+        (out / "42/f.json").write_text(json.dumps(receipt))
         self.corpus.write_text(json.dumps(row("regex", "killed")) + "\n")
         for _ in range(2):
             proc = self.run_tune("seed-bench", bench, out, "--corpus", self.corpus)
@@ -71,8 +71,8 @@ class TuneTests(unittest.TestCase):
         self.assertEqual(len(rows), 3)
         bench_rows = {r["id"]: r for r in rows if r["source"] == "bench"}
         self.assertEqual(bench_rows["m1"]["label"], "real")
-        self.assertEqual(bench_rows["m1"]["gate"], "TASK-0232/gate-2483")
-        self.assertEqual(bench_rows["m1"]["label_key"], f"2483|{target}|116|drop-guard|False")
+        self.assertEqual(bench_rows["m1"]["gate"], "TASK-0002/gate-42")
+        self.assertEqual(bench_rows["m1"]["label_key"], f"42|{target}|116|drop-guard|False")
         self.assertIsNone(bench_rows["m2"]["label"])
         self.assertNotIn("label_key", bench_rows["m2"])
 
@@ -92,16 +92,16 @@ class TuneTests(unittest.TestCase):
     def test_seed_bench_carries_repo_and_context(self):
         bench, out = self.dir / "ev", self.dir / "ev/out"
         (out / "p1-py").mkdir(parents=True)
-        (bench / "cases.jsonl").write_text(json.dumps({"id": "p1-py", "pr": 1, "repo": "pyrel", "head": "abc"}) + "\n")
+        (bench / "cases.jsonl").write_text(json.dumps({"id": "p1-py", "pr": 1, "repo": "calendar", "head": "abc"}) + "\n")
         (bench / "labels.jsonl").write_text(json.dumps({"key": "p1-py|a.py:f|3|regex|x", "label": "noise",
                                                         "labels": [{"by": "fable", "label": "noise"}], "agree": True}) + "\n")
         meta = {"target": "a.py:f", "srcly": {"commit": "c"}, "gt": 9,
-                "context": {"lang": "python", "repo": "pyrel", "fn_shape": "sql", "change": "fix"}}
+                "context": {"lang": "python", "repo": "calendar", "fn_shape": "sql", "change": "fix"}}
         (out / "p1-py/f.json").write_text(json.dumps({"meta": meta, "srcly": {"rows": [
             {"id": "m1", "kind": "regex", "line": 3, "new": "x", "outcome": "survived"}]}}))
         self.assertEqual(self.run_tune("seed-bench", bench, out, "--corpus", self.corpus).returncode, 0)
         r = json.loads(self.corpus.read_text().splitlines()[0])
-        self.assertEqual((r["repo"], r["lang"], r["fn_shape"], r["change"], r["gt_fix"]), ("pyrel", "python", "sql", "fix", 9))
+        self.assertEqual((r["repo"], r["lang"], r["fn_shape"], r["change"], r["gt_fix"]), ("calendar", "python", "sql", "fix", 9))
         self.assertTrue(r["agree"])
         self.assertEqual(r["label"], "noise")
 
@@ -110,7 +110,7 @@ class TuneTests(unittest.TestCase):
         bench, out = self.dir / "ev", self.dir / "ev/out"
         (out / "p1-py").mkdir(parents=True)
         (bench / "labeling").mkdir()
-        (bench / "cases.jsonl").write_text(json.dumps({"id": "p1-py", "pr": 1, "repo": "pyrel"}) + "\n")
+        (bench / "cases.jsonl").write_text(json.dumps({"id": "p1-py", "pr": 1, "repo": "calendar"}) + "\n")
         keys = [f"p1-py|a.py:f|{n}|regex|x|r{n}" for n in range(4)]
         (bench / "labels.jsonl").write_text("".join(json.dumps({"key": k, "label": "real"}) + "\n" for k in keys[:2]))
         (bench / "labeling/sample.json").write_text(json.dumps({"p1-py|a.py:f": {"survived_by_op": {"regex": 4},
@@ -135,7 +135,7 @@ def gate(name, **kw):
 
 
 class PilotBlockTests(unittest.TestCase):
-    """`report --source gate` leads with the srcly pilot block (TASK-0289) and stops printing operator suggestions."""
+    """`report --source gate` leads with the srcly pilot block and stops printing operator suggestions."""
 
     setUp = TuneTests.setUp
     run_tune = TuneTests.run_tune

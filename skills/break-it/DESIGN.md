@@ -2,7 +2,7 @@
 
 The skill gives reviewers a repeatable way to select, test, and report the failures that matter.
 
-The ask, in Byron's words: find the system boundary, its inputs and outputs, the internals' implicit assumptions and the places to inject a fault; then decide what is "actually a legitimate problem" versus "way deep in the internals, I'll accept that risk", using the Swiss-cheese model; then test, explain, verify and summarize.
+Find the system boundary, the inputs and outputs, and the assumptions where a failure can occur. Use a Swiss-cheese model to weigh realistic risks. Test, verify, and explain the results.
 
 Three decisions shaped the skill. Each was run through `consider-contrast`; the tables are below.
 
@@ -18,10 +18,10 @@ Options:
 
 Dimensions, each from the request:
 
-- **Niche separation:** does it push "way deep in the internals" cases out and keep realistic ones in? (Byron's main ask.)
+- **Niche separation:** does it push "way deep in the internals" cases out and keep realistic ones in?
 - **Diagram fit:** can the score be drawn as lined-up holes, so the explanation and the triage are the same picture?
 - **Same bucket from two agents:** would two runs on the same PR bucket a candidate the same way? The gate runs a fresh session per PR, so drift between sessions is the failure.
-- **Who hits it:** does it force naming the person and the workflow, which is how Byron judges whether a break matters?
+- **Who hits it:** does it force naming the person and the workflow?
 - **False precision:** 10 means the numbers can't pretend to more accuracy than the evidence has.
 
 | Approach | Niche separation | Diagram fit | Same bucket from two agents | Who hits it | False precision | Main tradeoff |
@@ -47,7 +47,7 @@ Options:
 
 Dimensions:
 
-- **Stays in the change's blast radius:** probes spent on code the change can't affect are waste. Byron: don't "get lost in the minutiae".
+- **Stays in the change's blast radius:** probes spent on code the change can't affect are waste.
 - **Finds assumptions owned outside the diff:** a client retry policy can expose an importer that assumes one delivery per file.
 - **Gives real observation points:** step 5 of the gate proves each surface at its destination; a boundary drawn at function level gives none.
 
@@ -63,11 +63,11 @@ Dimensions:
 
 ## 3. Report shape
 
-Decision: how the run is summarized for Byron and for the gate's write-up.
+Decision: how the run is summarized for the reviewer and the gate write-up.
 
 Options include a narrative per probe, a single table, or a verdict followed by a table and short finding cards.
 
-Dimensions: **find the break in ten seconds** (Byron reads diagrams and tables first), **evidence one click away** (the gate's step 5 rule), **accepted risk visible** (he wants to say "I'll accept that risk" knowingly, not by omission).
+Dimensions: **find the break in ten seconds** (put the result in diagrams and tables), **evidence one click away** (link proof from each finding), **accepted risk visible** (record what the reviewer is accepting).
 
 | Approach | Find the break in ten seconds | Evidence one click away | Accepted risk visible | Main tradeoff |
 | --- | ---: | ---: | ---: | --- |
@@ -77,19 +77,17 @@ Dimensions: **find the break in ten seconds** (Byron reads diagrams and tables f
 
 - **Choice:** C, in `references/report-template.md`. The table comes from `scripts/cheese.py results` so it matches the ledger.
 
-## December 2026 retro: aim at what users hit
+## Aim at what users hit
 
-A retro over 47 run ledgers (486 candidates) found the triage already picks user-reachable cases (90%, only 6 type-level), but runs tested most of them one layer below the entry point: 31% reached a running system, 44% were probed in-process, 14% "held" by reading. The one regression a person hit in live use was a plain action, missed by a run that logged seven edge cases around it, and a sweep's must-fix breaks merged unfixed. Byron's read of the diagrams: the Swiss-cheese picture works, but a reader can't tell the kind or the verdict at a glance, colors change meaning between kinds, and the last box is in the tester's terms.
+Exercise the ordinary user action before probing unusual states. Show the layer each probe reached and the visible outcome on the boundary diagram. Verify fixes at the same entry point.
 
-Changes: shared setup on head and base plus one plain-journey pass before edge cases; `reached` on every tested candidate, with `broke-below` for a failure seen only in-process; held needs a probe, never reading; a "defense with no live hole" check on claims; second actor run with two real clients; an owned `fix` per new break, printed as the fix list; `user_sees` in the user's words; `rare` holes say odd action or unlikely timing, and odd action scores one band closer; one palette, a verdict-first title and a pinned layout for every diagram.
-
-## Survivors become tests, claims become properties, labels become a corpus (TASK-0267 M5, M6)
+## Survivors become tests, claims become properties, labels become a corpus
 
 Before this, a srcly survivor usually ended as a line in Test gaps, break-it wrote no properties, and each gate's survivor labels were thrown away. Three changes, each checked by code where code can check it:
 
 - **A proven test, not a remark.** A real survivor on a defense the change claims needs a test proved by a srcly receipt (passes srcly's baseline, kills that mutant through a failure in the new test, on the sweep's commit), or a `no_test` reason. `cheese.py finish` reads the receipt; it does not trust the claim. srcly reads `--tests` only inside the checkout and break-it never writes there, so the proof runs in a scratch clone of the pinned head in the work folder.
-- **A property counts only when it kills.** One Hypothesis or fast-check property per law-shaped claim, with the seed fixed in the file and the consumer as the oracle. A property that kills no srcly mutant proves nothing a reviewer can use, so it is not shipped. On #2483 restate PyRel settings the one property killed 8 of 8 mutants of the restate function, the example test 5 (`tasks/TASK-0267/m5-proof` in the planning workspace).
-- **Every label is kept.** `cheese.py corpus` adds each gate's srcly rows and survivor labels to `reference/mutation-corpus/corpus.jsonl` in the planning workspace, seeded with the TASK-0267 benchmark's 613 labeled mutants. `scripts/tune.py report` turns them into operator yield, noise share and ranking signals, and suggests srcly changes. Code (the scripts) lives with the skill; the data lives with the planning work it came from.
+- **A property counts only when it kills.** One Hypothesis or fast-check property per law-shaped claim, with the seed fixed in the file and the consumer as the oracle. A property that kills no srcly mutant proves nothing a reviewer can use, so it is not shipped.
+- **Keep labels in the configured corpus.** `cheese.py corpus` records mutation results and survivor labels. `scripts/tune.py report` summarizes operator yield and noise. Keep this evidence in the project’s designated storage.
 
 ## Receipt tests
 

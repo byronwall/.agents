@@ -40,7 +40,7 @@ edge e13 note -> report kind=async
 legend sky "Inspection"
 legend violet "Triage by a fixed rule"
 legend amber "Worth testing"
-legend mint "What Byron reads"
+legend mint "What the reviewer reads"
 legend slate "Recorded, not tested"
 legend line dashed "Listed in the report without a test"
 
