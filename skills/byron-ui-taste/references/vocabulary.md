@@ -26,3 +26,4 @@ Byron's plain phrase, the term, and what to build when he uses the term. Use the
 | "get them to play nicely with the diagram stuff" | Composability | Text and layout primitives nest inside diagram nodes, and the reverse. |
 | "small blobs with width showing they're used in many areas" | Fan-in | Size a shared module by how many parts use it. |
 | "start with constraints, not arbitrary labels" | Controlled vocabulary | Start with a fixed list of a few labels. Open it later. |
+| "show what happens to each order before and after" | Unit chart with small multiples | Draw one mark per order. Keep the scale and positions fixed across the three states. |
