@@ -1,0 +1,4 @@
+interface:
+  display_name: "Interview Take-Home"
+  short_description: "Plan, build, verify, and explain an interview exercise"
+  default_prompt: "Use $take-home to find my interview exercise, link the brief, explain it with diagrams, and plan the work. Stop before coding."
