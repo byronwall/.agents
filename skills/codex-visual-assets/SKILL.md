@@ -19,14 +19,14 @@ This came from a site rebrand. A shared style block plus grid "contact sheet" pr
 ```bash
 codex exec -m gpt-5.6-sol --skip-git-repo-check -s workspace-write \
   -C "<project or output dir>" -o "<dir>/codex-last.txt" \
-  'Use $imagegen (built-in image_gen tool). <prompt>. Copy the final PNG to ./tmp/assets/<name>.png. Reply with only the saved path(s).'
+  'Use $imagegen (built-in image_gen tool). <prompt>. Copy the final PNG to ./tmp/assets/<name>.png. Reply with only the saved path(s).' < /dev/null
 ```
 
 - **Always pass `-m gpt-5.6-sol`** (or another model from `~/.codex/models_cache.json` with `visibility: list`). The default model in `~/.codex/config.toml` gets rejected by the CLI with "model is not supported when using Codex with a ChatGPT account".
 - Say `$imagegen` and "built-in image_gen tool" explicitly. Otherwise Codex may fall back to its CLI path, which needs `OPENAI_API_KEY`.
 - Codex saves to `~/.codex/generated_images/<session>/exec-*.png`. **Always tell it where to copy the result** in the workspace. Never reference a file that only exists under `~/.codex`.
 - One image takes about 30 seconds; a grid takes 1–2 minutes. For several assets, run several `codex exec` calls with `run_in_background`, each writing its own file. Don't use one huge prompt.
-- Reference images: add `-i ref.png` (repeatable) and name each image's role in the prompt ("image 1 is the current logo, use it as a shape reference only").
+- Reference images: add `-i ref.png` (repeatable) and name each image's role in the prompt ("image 1 is the current logo, use it as a shape reference only"). `-i` takes several files, so put `--` before the prompt, or `-i` swallows it and Codex exits with "No prompt provided via stdin". Close stdin with `< /dev/null`.
 - Ignore the stderr noise about skills that failed to load or descriptions that were shortened. Check the exit code and the output file instead.
 - Keep candidates in an ignored folder (`./tmp/assets/`, `output/branding/`) until one is chosen. Only the final picks go into `public/` or `assets/`.
 
