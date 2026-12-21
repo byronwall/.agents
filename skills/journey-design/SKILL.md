@@ -271,7 +271,7 @@ Give `_time` as the time for one try, and let `p` carry the failures. Do not do 
 `effort.py` reports these per path, and gives no single figure:
 
 - **Per run:** active time, with failed tries repeated. A step costs `t / p` under `retry`. A missed click repeats the click, not the whole path.
-- **Think:** the minutes on `Recall`, `Work out`, `Decide` and `Wait` steps: how hard the job feels, not only how long.
+- **Think:** the minutes on `Recall`, `Work out`, `Decide` and `Wait` steps: how hard the job feels, not only how long. Give a judging step a think verb (`Read, Decide` for "find a role I could do"), or this figure reads 0 where the hardest minutes are.
 - **Switches:** moves between tools. Each one costs a moment to find your place again.
 - **Setup:** once, apart.
 - **Wait:** elapsed, per round.

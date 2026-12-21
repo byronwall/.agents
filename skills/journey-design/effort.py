@@ -158,6 +158,9 @@ def main():
         out.append(f"{sid} · {titles.get(sid, '')}" + (f" · runs {rate:.1f} a month" if rate else " · _runs not set"))
         for src, name, r in results:
             odds = r["fail"] or ("unscored" if r["odds"] is None else f"{r['odds']:.0%}")
+            if r["fail"]:
+                out.append(f"  {(src + ' · ' + name)[:44]:44} {odds:>12}  no time: the path does not reach the expected result")
+                continue
             line = f"  {(src + ' · ' + name)[:44]:44} {odds:>12}  per run {fmt(r['per_run']):>6}"
             line += f"  think {fmt(r['think']):>5}  switches {r['switches']}"
             if r["setup"]:
