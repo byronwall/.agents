@@ -83,6 +83,8 @@ One file per proposal in `docs/journeys/<map>/`. Each one has:
 - `work:` work that adds no screen, with an `effort`.
 - `paths:` keyed by scenario id. Each step has `adds`. A step that repeats today's step has `adds: Exists today`.
 
+**Break each new screen into the parts people use.** A proposed surface is the unit the graph draws and the build list prices. One surface for a whole new page draws one box with every step on it, and prices the page as one L. Give each part that a person would name, and that a step lands on, its own surface: a resume preview, a match list, a fit check, a pending list. Title it `<page> › <part>` ("My matches › Fit check"), keep a small surface for the page itself where the person lands, and label each move between parts with the control. Give each part its own `effort`, so the build list ranks features, and a found move can name the part it changes. Split when a path takes three or more steps on one new surface, or when its controls serve different scenarios. The job-hunt walk's "My matches" held steps 2–7 of one path in one box; split into four parts, the graph showed the route through the product and the build list priced each feature.
+
 What to write, by mode and scale:
 
 - **Change, S:** one proposal. Add a cheap alternative only when a real choice exists.
@@ -294,6 +296,7 @@ Wait has no default: take it from the evidence ("most replies come the next even
 - Uptake folded into `p`. Keep it in `uptake`, today's habits too.
 - Odds with no effort. A smallest-change option often ties an app on odds and loses on minutes a month, or the other way round. Time the steps that take 30 seconds or more.
 - Found moves folded into the base proposal. Byron cannot keep or drop them one by one.
+- One box for a whole new page. Split it into the parts people use, each with its own effort.
 - Invented evidence in a clean sheet. Label every guess.
 - A stale map fixed whole before the walk. Fix only the surfaces your jobs cross.
 
