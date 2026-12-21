@@ -20,6 +20,8 @@ Run with uv: `uv run art_metrics.py measure shot.png`. Add --json for machine ou
 Families (by HSV): chromatic = saturation >= 0.30 and value >= 0.25; ink = value < 0.25;
 tint = pale color (saturation 0.10-0.30, value >= 0.80), such as a pastel heat ramp;
 light neutral = the other pale pixels (a warm white ground); mid neutral = the rest.
+mark_hues lists every hue in small marks (>= 0.01% at 1600px), such as chips and badges.
+An old work's yellowed paper counts as chroma or tint: take its ground from `palette`.
 Edge density counts sharp luminance steps: lines, borders and text. An app always has
 more than a painting, so compare it mostly before against after.
 """
@@ -58,6 +60,20 @@ def hsv(a):
     return h * 60, s, mx
 
 
+def mark_hues(path):
+    # Hues in small marks (chips, badges, thin colored lines). At the 400px measuring size they
+    # blur into the ground, so look again at 1600px and keep any hue on >= 0.01% of the pixels.
+    a = load(path, 1600)
+    h, s, v = hsv(a)
+    chroma = (s >= 0.30) & (v >= 0.25)
+    out = []
+    for name, lo, hi in HUES:
+        inb = (h >= lo) & (h < hi) if lo < hi else (h >= lo) | (h < hi)
+        if (chroma & inb).mean() >= 0.0001:
+            out.append(name)
+    return out
+
+
 def measure(path):
     a = load(path)
     h, s, v = hsv(a)
@@ -83,6 +99,7 @@ def measure(path):
         "hues_used": sum(1 for x in hues.values() if x >= 0.005),
         "hues": {k: x for k, x in hues.items() if x >= 0.001},
         "edge_density": round(edges, 4),
+        "mark_hues": mark_hues(path),
         "mean_saturation_of_chroma": round(float(s[chroma].mean()) if chroma.any() else 0.0, 3),
     }
 
@@ -170,8 +187,8 @@ def main():
         if a.json:
             print(json.dumps(rows, indent=2)); return
         print(fmt_table([{**r, "file": Path(r["file"]).name, **{k: pct(r[k]) for k in ("chroma", "tint", "light_neutral", "mid_neutral", "ink", "edge_density")},
-                          "hues": " ".join(f"{k}:{pct(v)}" for k, v in r["hues"].items())} for r in rows],
-                        ["file", "chroma", "tint", "light_neutral", "mid_neutral", "ink", "hues_used", "edge_density", "hues"]))
+                          "hues": " ".join(f"{k}:{pct(v)}" for k, v in r["hues"].items()), "mark_hues": ",".join(r["mark_hues"])} for r in rows],
+                        ["file", "chroma", "tint", "light_neutral", "mid_neutral", "ink", "hues_used", "edge_density", "hues", "mark_hues"]))
 
     elif a.cmd == "palette":
         pal = kmeans_palette(a.img, a.k)

@@ -64,6 +64,10 @@ Read each comp once, at the smallest size that answers the question. Reject and 
 - breaks the color budget at a glance;
 - adds something the contract does not allow.
 
+**State the data for any state the comp shows.** When the screenshot is the plain state (no path lit) and the comp should show a lit path or a selection, give the real values in the prompt: which surfaces, which step numbers, which counts. Otherwise the model invents them.
+
+**One comp per direction per mode.** When the surface has modes (a graph and a list), run each direction on each mode in parallel, and put the modes in rows of the sheet.
+
 With **Layout: change** in the contract, replace "Keep its layout" with the layout clause above, and check the comp for dropped nodes and labels instead of moved ones.
 
 ## Present

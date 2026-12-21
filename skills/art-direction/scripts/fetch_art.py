@@ -7,6 +7,11 @@
 Usage:
   uv run fetch_art.py "Piet Mondrian" "Sophie Taeuber-Arp" --out <art>/refs [--per 4]
   uv run fetch_art.py "Piet Mondrian: Broadway Boogie Woogie" --out <art>/refs
+  uv run fetch_art.py "Du Bois: Atlanta University chart" --loose --sources commons --out <art>/refs
+  uv run fetch_art.py --out <art>/refs --drop piet-mondrian/aic-144467.jpg
+
+--loose skips the artist check, for works credited to a team or a studio (the Du Bois
+charts are credited to "Atlanta University students"). Cut the misses with --drop.
 
 Each query is an artist name, optionally followed by ": <title words>".
 Sources, in order: Art Institute of Chicago, The Met, Wikimedia Commons.
@@ -23,7 +28,9 @@ import io
 import json
 import re
 import sys
+import time
 import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -36,9 +43,16 @@ FULL, THUMB = 1200, 400
 
 def get(url, raw=False):
     req = urllib.request.Request(url, headers={"User-Agent": UA, "AIC-User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        data = r.read()
-    return data if raw else json.loads(data)
+    for wait in (0, 5, 15, 40):  # Wikimedia answers 429 when asked too fast
+        time.sleep(wait)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = r.read()
+            return data if raw else json.loads(data)
+        except urllib.error.HTTPError as e:
+            if e.code != 429:
+                raise
+    raise RuntimeError("HTTP 429 four times: wait a minute and run again")
 
 
 def slug(s):
@@ -50,11 +64,21 @@ def fold(s):
     return re.sub(r"[^a-z0-9]+", " ", s)
 
 
+LOOSE = False  # --loose: trust the search, skip the artist check (works credited to a studio or team)
+
+
 def artist_match(artist, name):
-    # Every word of the asked name (3+ letters) must appear in the record's artist field,
-    # so "Marlow Moss" does not match a "Moss" who made a sampler in 1824.
+    # The last name must appear in the record's artist field, and at least half of the other
+    # names (3+ letters). "Marlow Moss" does not match a "Moss" who made a sampler in 1824, and
+    # "Charles Joseph Minard" matches Commons' "Charles Minard".
+    if LOOSE:
+        return True
     have = set(fold(name).split())
-    return all(w in have for w in fold(artist).split() if len(w) > 2)
+    words = [w for w in fold(artist).split() if len(w) > 2]
+    if not words or words[-1] not in have:
+        return False
+    others = words[:-1]
+    return sum(w in have for w in others) * 2 >= len(others)
 
 
 def from_aic(artist, words, n):
@@ -152,11 +176,15 @@ def sheet(items, out, cols=4, cell=300):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("queries", nargs="+", help='"Artist" or "Artist: title words"')
+    ap.add_argument("queries", nargs="*", help='"Artist" or "Artist: title words"')
+    ap.add_argument("--loose", action="store_true", help="skip the artist check; curate by eye")
+    ap.add_argument("--drop", nargs="+", default=[], help="files (as in manifest.json) to remove; the sheet is rebuilt")
     ap.add_argument("--out", required=True)
     ap.add_argument("--per", type=int, default=4, help="works to keep per query")
     ap.add_argument("--sources", default="aic,met,commons")
     a = ap.parse_args()
+    global LOOSE
+    LOOSE = a.loose
 
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -164,6 +192,11 @@ def main():
     manifest = json.loads(man_path.read_text()) if man_path.exists() else []
     seen = {(m["source"], m["id"]) for m in manifest}
     fetchers = {"aic": from_aic, "met": from_met, "commons": from_commons}
+
+    for f in a.drop:
+        manifest = [m for m in manifest if m["file"] != f]
+        (out / f).unlink(missing_ok=True)
+        print(f"dropped {f}")
 
     for query in a.queries:
         artist, _, words = (s.strip() for s in query.partition(":"))

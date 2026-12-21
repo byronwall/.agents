@@ -12,7 +12,7 @@ Byron asks for a surface to "feel like art". This skill turns that wish into a s
 
 1. **Every device has a job.** Each color, line weight, texture, pattern, gap or motion carries one fact: a metric, structure, a state, brand or a story. A key or the layout tells the viewer which fact. A device with no job reads as noise or as a bug. In srcly, paper grain looked "like blur or some sort of rendering error". Blue tiles were "confusing", because they meant nothing a viewer could name. In an app, art is restraint plus meaning.
 2. **Borrow levers, not pictures.** A style is a set of independent levers: ground, color budget, palette, line system, subdivision, negative space, texture, pattern, type, key, motion, depth ([levers.md](references/levers.md)). Measure each lever in real works, then set each one in the product. Never copy or trace a specific artwork.
-3. **Measure the gap.** "It doesn't feel like art" usually has a number. The srcly heat map was 13.6% saturated color plus 6.9% pastel tint, with orange, a hue none of the reference paintings use. Mondrian's grid works measure 1.4–7.1% color. The shipped calm map measures 3.9%. `art_metrics.py` gives these numbers in seconds.
+3. **Measure the gap.** "It doesn't feel like art" usually has a number, and it can point either way. The srcly heat map was 13.6% saturated color plus 6.9% pastel tint, with orange, a hue none of the reference paintings use. Mondrian's grid works measure 1.4–7.1% color. The shipped calm map measures 3.9%. Journeys was the reverse: 96% one cool gray, no dark ink, every line 1px, and five hues spread over tiny chips. `art_metrics.py` gives these numbers in seconds.
 
 ## Phases
 
@@ -33,7 +33,7 @@ Do not stop between phases except where Byron has a part. Phases 1–3 run in on
 
 **When Byron names an artist,** skip the wide search in phase 1. Build three directions: the named artist, plus one quiet and one active contrast. When he names none, build three or four.
 
-**Where files go.** With a task in scope: `~/Projects/planning/tasks/TASK-NNNN/art/` (`refs/`, `comps/`, `shots/`, `contracts.md`, `review.md`). Otherwise: `<repo>/tmp/art/<topic>/`. Reference artworks never go into a product repository's tracked files.
+**Where files go.** With a task in scope: `~/Projects/planning/tasks/TASK-NNNN/art/` (`refs/`, `comps/`, `shots/`, `contracts.md`, `review.md`). Otherwise: `<repo>/tmp/art/<topic>/`. Reference artworks never go into a product repository's tracked files, or into any repository that is pushed: the planning workspace has no remote, so its task folder is fine. A scratch checkout for screenshots goes in `~/Projects/planning/tmp/tasks/TASK-NNNN/`, on its own ports (srcly: `scripts/dev-server.sh`, ports from `scripts/dev-ports.sh`).
 
 **Load first.** `byron-ui-taste` in full. Its hard rules win over any artist: an artist does not license layout shift, padding, or a missing count. Read the repository's `DESIGN.md`. Load `dataviz` when color or size encodes values.
 
@@ -57,7 +57,7 @@ On a page, a game or a share image, a device may carry brand or story instead of
 ## 0. Ground
 
 1. List every place the style may reach: each view, zoom level, scope and state. In srcly the treemap led, but the sidebar, the Graph, tooltips, Changes and the scatter plot all had to follow.
-2. Screenshot the main view at its real width, and each other place once. Save them as `shots/0-current-<view>.png`.
+2. Screenshot the main view at its real width, and each other place once. Save them as `shots/0-current-<view>.png`. A view with modes (Journeys: Scenarios, Graph, step lanes) gets a shot per mode. When the app cannot show a state in one frame (a lit path zooms in), shoot the plain state and give the comp the real data for the state in words.
 3. Measure: `uv run <skill>/scripts/art_metrics.py measure shots/0-current-*.png`.
 4. Write a five-line brief in `contracts.md`:
    - **Surface and mode:** what it is, and whether people operate it, read it, are persuaded by it, or play it.
@@ -65,7 +65,7 @@ On a page, a game or a share image, a device may carry brand or story instead of
    - **"Art" means:** Byron's own words.
    - **Facts on screen:** the facts a device could carry (metrics, categories, structure, state, brand).
    - **Limits:** canvas or DOM, light and dark themes, the paint budget, fonts that must stay.
-5. Diagnose the gap in numbers: color area, tint, hue count, ink, line weights, unlabeled marks. Write it as a short Problem / Solution / First step.
+5. Diagnose the gap in numbers: color area, tint, hue count, `mark_hues` (hues in small chips), ink, line weights, unlabeled marks. Write it as a short Problem / Solution / First step. Too little can be the problem: no ink, one line weight, and color spread over tiny chips give the eye nowhere to land.
 
 ## 1. Candidates
 
@@ -85,13 +85,13 @@ On a page, a game or a share image, a device may carry brand or story instead of
    uv run <skill>/scripts/fetch_art.py "Piet Mondrian: Composition" "Sophie Taeuber-Arp" --out <art>/refs --per 4
    ```
    The sources are the Art Institute of Chicago, the Met and Wikimedia Commons. Public-domain works download at full size. Other works download only as a 400px thumbnail marked `restricted`.
-2. Open `refs/sheet.png` once and cut works that do not show the levers: works from before the style (Mondrian's 1916 farm scene), photos of objects, installation views. Fetch by title (`"Artist: title words"`) to fill a gap.
+2. Open `refs/sheet.png` once and cut works that do not show the levers: works from before the style (Mondrian's 1916 farm scene), photos of objects, installation views, signatures, duplicates. Cut with `fetch_art.py --out <art>/refs --drop <file>...`; the sheet is rebuilt. Fetch by title (`"Artist: title words"`) to fill a gap. Works credited to a team or studio (the Du Bois charts list "Atlanta University students") need `--loose --sources commons`.
 3. When the open collections hold nothing usable, say so, then use the first of these that fits:
    - A design with a published spec (a transit map's line colors, a brand guide, a standard): take the hexes from the spec, and link it.
    - A restricted thumbnail from step 1: measuring it on this machine is fine. Never send it on.
    - A public-domain artist with the same levers (for Marlow Moss, late Mondrian).
    - The levers from what you know, with one museum page linked.
-4. Measure each kept work: `art_metrics.py palette <work>` and `art_metrics.py measure <works>`. Write the hexes and area shares to `refs/palettes.md`. These numbers set the contract. A hex from a chat answer is a guess; a measured one is evidence.
+4. Measure each kept work: `art_metrics.py palette <work>` and `art_metrics.py measure <works>`. Write the hexes and area shares to `refs/palettes.md`. These numbers set the contract. A hex from a chat answer is a guess; a measured one is evidence. Old paper yellows: Minard's map measures 55% "color", mostly paper. Take an old work's ground from `palette`, then lighten it for a screen.
 5. Send the sheet to Byron with `SendUserFile`.
 
 **Rights.** Reference works are for study. Never ship one, commit one to a product repository, or publish one. Pass only public-domain works to an image generator, and only as a palette and line reference. For a living artist, or one whose works are still in copyright, borrow levers only: no image to the generator, no signature motif, and no artist name in product copy.
