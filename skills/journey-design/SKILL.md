@@ -1,11 +1,11 @@
 ---
 name: journey-design
-description: Design a change by walking named people's jobs through a srcly journeys map, today against each proposal, and let the walk find the moves the plan missed. Use for a new app with no code yet ("clean sheet"), or a change of any size to an existing app, "map the flows for this plan", "walk the jobs", "will this design work for people", "journeys for my new project", "score these options". Uses srcly-journeys for the YAML and the checks.
+description: Design a change by walking named people's jobs through a srcly journeys map, today against each proposal, with the chance and the time each step costs, and let the walk find the moves the plan missed. Use for a new app with no code yet ("clean sheet"), or a change of any size to an existing app, "map the flows for this plan", "walk the jobs", "will this design work for people", "journeys for my new project", "score these options". Uses srcly-journeys for the YAML and the checks.
 ---
 
 # Journey design
 
-Design with jobs, not screens. Name the outcome a person wants. Walk their job as it works today, then through each proposal, with an estimate of the chance that they get each step right. The walk finds what the plan missed: a step nobody can do, a step that needs memory, a control nobody can see. Each of those is a small move. Byron keeps or drops each move.
+Design with jobs, not screens. Name the outcome a person wants. Walk their job as it works today, then through each proposal, with an estimate of the chance that they get each step right and the time each step costs them. The walk finds what the plan missed: a step nobody can do, a step that needs memory, a control nobody can see. Each of those is a small move. Byron keeps or drops each move.
 
 This skill is the design process. The `srcly-journeys` skill holds the mechanics: the odds table, `check`, `show`, `stamp`. Read it and srcly's `docs/journeys/README.md` before you write YAML. [example/](example/) is a small clean-sheet map that passes `check --strict`: copy its shape.
 
@@ -99,7 +99,7 @@ This step makes the skill worth running. Score each path by these rules:
 - **Hidden means no sign.** `hidden` is only for a move the screen gives no sign of: a shortcut, a gesture, a hover, a typed command. A visible text or button is never `hidden`. A hidden move is `told: false` unless the proposal adds the hint; put the hint in `adds`.
 - **Uptake stays out of `p`.** A new feature gets `uptake: {aware, chooses, source: estimate}`. Today's habits work the same way: "parents rarely open the sheet" is `uptake` on today's sheet step. `show` labels every uptake line "after launch"; on a today path read it as "the share who do this now".
 - **Outcomes.** `wrong-result` is a screen that contradicts what the person asked or was told. `friction` is a step that works but costs effort or time. `blocked` is a step nothing does.
-- **Time.** `p` cannot say when the person learns something. When the bound in the outcome matters, put the delay in the `Wait` step's `do` ("for the alert, same afternoon" against "at pickup"), and compare the delays in the report.
+- **Effort.** Give each step that takes 30 seconds or more a time in its `note`: `time: 5m active` for the person's own time, `time: 1d wait` for time the job waits on someone else, or both (`time: 5m active, 1d wait`). Give the scenario `note: "runs: 3 per week"`. See [Effort](#effort).
 
 Then read every step of every proposed path, and today's paths too. Ask "what is the smallest move that removes this step or lifts it?" at each step that has:
 
@@ -134,12 +134,14 @@ Fix every error and warning, as `srcly-journeys` step 10 says. Then read:
 - **`core` prints 0 points.** Judge it by the shapes that use it.
 - The `Decision:` line of each scenario, the hardest step today, and whether a proposal removes it.
 - The no-win scenario: it must still be hard after the base proposals.
+- **Losses.** srcly's points add a proposal's gains and leave out the scenarios it makes worse. Read each scenario's row under `--proposal <id>`, and report every loss beside the gains. The job-hunt walk's spreadsheet option gained 83 points and lost 14 on claim checks, which the points did not show.
+- **Effort.** Run `uv run --with pyyaml python ~/.agents/skills/journey-design/effort.py <repo> docs/journeys/<map>.yaml`. It prints each path's odds, active time, wait, active time per success, and active time a month. Two options at the same odds often differ most here.
 
 Suspect your scores when every proposed path is 0.9 or more and every today path is 0.3 or less. Read the proposed steps again under the same-trigger and same-scale rules.
 
 Test the weakest number. Move the lowest-confidence `p` on the winning path by 0.2 each way and run `show` again. Say in the report whether the ranking holds.
 
-Open the view (the URL that `show` prints) when you can serve it. A check can pass while a title splits in two. When you cannot, say so; `show --scenario` covers the text.
+Open the view (the URL that `show` prints) when you can serve it. A check can pass while a title splits in two. When you cannot, say so; `show --scenario` covers the text. An installed srcly can carry an older client with no Journeys view; serve from the `~/Projects/srcly` checkout then.
 
 ### 7. Get a cold review
 
@@ -148,6 +150,8 @@ Start a subagent that has not read the plan. Give it the map, the proposals, the
 - rescore every step from the odds table and the house priors, and name the step where it disagrees most
 - check every `cite`, and in a clean sheet every `Guess:` a score rests on
 - check the same-trigger rule on each proposed path's first step
+- find a step that assumes a record, a setup or a habit that no earlier step creates (the job-hunt reviewer found a path that assumed every interrupted application already had a pending record)
+- rescore the `time:` notes from the time priors
 - name a job the map left out
 
 Fold in what it proves. The findings walk's reviewer corrected cites and odds and added three jobs.
@@ -156,11 +160,12 @@ Fold in what it proves. The findings walk's reviewer corrected cites and odds an
 
 Start with Problem / Solution / First step. Then give:
 
-- A scorecard: one row per scenario, with today's outcome and odds, and each proposal's from `--proposal <id>`.
+- A scorecard: one row per scenario, with today's outcome and odds, and each proposal's from `--proposal <id>`. Add active time per success and wait from `effort.py`, and each proposal's losses.
 - Each found move as a decision: what it adds, the step it lifts and by how much, its own effort. Ask which to keep, in one pick-any question.
 - How much of each shape's lift the smallest change or a cheap win already gets, and which scenarios only the shape lifts.
 - The no-win scenario, and what it leaves out.
-- The weakest numbers: each `p` with no table row, each house prior, each `Guess:` a score rests on, every `uptake` figure, and the result of the weakest-number test. Say they are estimates.
+- The weakest numbers: each `p` with no table row, each house prior, each `Guess:` a score rests on, every `uptake` figure, every `time:` note, and the result of the weakest-number test. Say they are estimates.
+- The first step that measures: a short test with real people that records each step's success and time. Its figures replace the estimates in `p` and `time:`.
 - The warnings you left, and why.
 
 ### 9. Fold back
@@ -239,6 +244,36 @@ The odds table measures finding a control. Steps outside an app fail on other th
 | Type a command the person uses each week | 0.9 (the known-shortcut row) |
 | Recall a flag or command used once | 0.3 |
 
+## Effort
+
+Odds say whether a person gets through. Effort says what it costs them: two options with the same odds can differ a lot in time. ISO 9241-11 names both, effectiveness and efficiency. Record three things.
+
+- **Active time:** the person's own minutes on the step, eyes and hands and head. Think steps (`Work out`, `Recall`, writing an answer) are often where the minutes are.
+- **Wait:** elapsed time while the job sits with someone else (a reply, a review, CI). It is not effort, but it decides whether an outcome's bound ("by Tuesday night") holds. A notice that arrives the same afternoon and one that arrives at pickup can have the same odds.
+- **Runs:** how often the job happens. A 5-minute saving on a daily job beats a 30-minute saving on a yearly one.
+
+`effort.py` adds these up. It reports active time per success as active time divided by the path's odds, on the rough view that a failed try costs about a full try. Read it as a way to rank paths, not as a forecast.
+
+srcly does not yet have fields for time, so it lives in `note`, which srcly allows on steps and scenarios and shows in the view. Write it as `time: <n><s|m|h|d> active` and `time: <n><s|m|h|d> wait`, and `runs: <n> per <day|week|month>`, so the script can read it.
+
+Leave steps that take seconds untimed; the script counts them as quick steps. In an app, seconds rarely decide a design; the minutes are in reading, writing, copying and waiting. For the rest, use these priors. The first three rows round the Keystroke-Level Model (Card, Moran and Newell, 1980). The rest are agreed defaults for consistency, not research; name the prior in `why` or `note`, and list each one in the weakest numbers.
+
+| Step | Active time |
+| --- | --- |
+| Click a visible control | 3s |
+| Type a short name or a search | 5s |
+| Read a labelled value | 3s |
+| Scan a list of about 20 rows for one item | 30s |
+| Write a short message | 1m |
+| Write a paragraph answer or a claim | 5m |
+| Copy one item between two tools by hand | 30s |
+| Tally rows by hand | 10s a row |
+| Search mail or chat history for one item | 3m |
+| Recall a fact with no cue | 2m, when it works at all |
+| Set up a new tool or account | 10m |
+
+Wait has no default: take it from the evidence ("most replies come the next evening"), and mark it `Guess:` when you have none.
+
 ## YAML that parses
 
 - Write steps in block style, one key per line, as [example/](example/) does. Flow style (`{at: x, do: y}`) breaks on an unquoted `?`, `:`, `#` or comma, and a parse error refuses the whole map with no other report.
@@ -257,6 +292,7 @@ The odds table measures finding a control. Steps outside an app fail on other th
 - Shapes ranked from the All view. Read each with `--proposal <id>`.
 - No smallest-change shape. The app is then compared only with the worst version of today.
 - Uptake folded into `p`. Keep it in `uptake`, today's habits too.
+- Odds with no effort. A smallest-change option often ties an app on odds and loses on minutes a month, or the other way round. Time the steps that take 30 seconds or more.
 - Found moves folded into the base proposal. Byron cannot keep or drop them one by one.
 - Invented evidence in a clean sheet. Label every guess.
 - A stale map fixed whole before the walk. Fix only the surfaces your jobs cross.

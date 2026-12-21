@@ -20,12 +20,14 @@ paths:
       - at: p_board_week
         verbs: [Click, Read]
         do: "the board link, then Open drives"
+        note: "time: 30s active"
         p: 0.95
         why: "Same as the board."
         adds: Exists in board
       - at: group_text
         verbs: [Click]
         do: "Ask for a driver"
+        note: "time: 10s active"
         p: 0.9
         why: "Same as the board."
         adds: Exists in board
@@ -35,3 +37,4 @@ paths:
         p: 0.7
         why: "House prior, one named person (0.7): a direct ask, not the thread."
         adds: "Texts the three parents with the fewest drives"
+        note: "time: 1m active, 2h wait"

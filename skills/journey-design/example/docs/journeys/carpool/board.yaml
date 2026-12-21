@@ -33,6 +33,7 @@ paths:
       - at: p_board_week
         verbs: [Click, Read]
         do: "the board link, then Open drives"
+        note: "time: 30s active"
         see: "Two empty drives at the top"
         p: 0.95
         why: "Visible control in the person's words."
@@ -44,6 +45,7 @@ paths:
       - at: group_text
         verbs: [Click]
         do: "Ask for a driver"
+        note: "time: 10s active"
         p: 0.9
         why: "A labelled button."
         adds: "Ask for a driver sends a claim link into the text"
@@ -53,3 +55,4 @@ paths:
         p: 0.6
         why: "House prior, group reply (0.5), up a little: one tap, not a typed answer. Weakest number."
         adds: "A one-tap claim page"
+        note: "time: 1m active, 4h wait"
