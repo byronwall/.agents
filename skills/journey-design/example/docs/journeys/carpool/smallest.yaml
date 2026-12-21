@@ -22,18 +22,19 @@ paths:
         p: 0.95
         why: "Read a labelled value, after a visible link (0.95)."
         adds: "An Open drives line at the top of the sheet"
-        note: "time: 30s active"
+        _time: 30s
       - at: group_text
         verbs: [Type]
         do: "who can drive Thursday? into the message box"
         p: 0.95
         why: "Same as today."
         adds: Exists today
-        note: "time: 1m active"
+        _time: 1m
       - at: group_text
         verbs: [Wait]
         do: "for a parent to answer"
         p: 0.5
         why: "Same as today: the reply is still the slow part."
         adds: Exists today
-        note: "time: 5m active, 1d wait"
+        _time: 5m
+        _wait: 1d

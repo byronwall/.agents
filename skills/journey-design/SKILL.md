@@ -55,7 +55,8 @@ Take jobs from this list. Use only the kinds the change touches.
 4. **The data break.** A field the request makes plural (one team becomes many), or a fixed constant the new case does not fit. Cite the field or constant on the step that breaks. Count the real records too: the check-in dry run found that 9 of 11 waiting tasks would be due on day one, because 10 had no date. A list of 9 is a different design from a list of 3. In a clean sheet, the plural case often shows as a `work` item in `core`, not as a failing step: say so in the report.
 5. **The regression job** (change mode, M and up). An existing job that crosses a screen the change touches. A busier screen lowers the odds on jobs that never asked for the change.
 6. **The first-time job** (clean sheet, or a change that adds a role). The same core job by someone who just arrived. Mark what nobody told them with `hidden` and `told: false`.
-7. **The no-win job.** A job that stays hard or blocked after every base proposal. It draws the scope line. Say in its `story` what the proposals leave out. If every scenario improves, the map describes the proposals, not the product. A found move may later lift it; if Byron keeps that move, name a new no-win job or say in the report that none is left.
+7. **The upkeep job.** For each record a path reads (a row, a status, a saved sentence), the job that writes it. When one option writes it by hand and another writes it on its own, walk that job with its own `_runs`. Without it, a hand-kept sheet looks free on every job that reads its rows: in the job-hunt map, logging each attempt cost the spreadsheet about 20 minutes a month and the web app 30 seconds.
+8. **The no-win job.** A job that stays hard or blocked after every base proposal. It draws the scope line. Say in its `story` what the proposals leave out. If every scenario improves, the map describes the proposals, not the product. A found move may later lift it; if Byron keeps that move, name a new no-win job or say in the report that none is left.
 
 A job that two people share (a parent taps "Can't make it", then the manager covers the drive) is two scenarios, one per person. Name the other scenario in each `story`. The first person's uptake limits the second person's result: say so in the report.
 
@@ -101,7 +102,7 @@ This step makes the skill worth running. Score each path by these rules:
 - **Hidden means no sign.** `hidden` is only for a move the screen gives no sign of: a shortcut, a gesture, a hover, a typed command. A visible text or button is never `hidden`. A hidden move is `told: false` unless the proposal adds the hint; put the hint in `adds`.
 - **Uptake stays out of `p`.** A new feature gets `uptake: {aware, chooses, source: estimate}`. Today's habits work the same way: "parents rarely open the sheet" is `uptake` on today's sheet step. `show` labels every uptake line "after launch"; on a today path read it as "the share who do this now".
 - **Outcomes.** `wrong-result` is a screen that contradicts what the person asked or was told. `friction` is a step that works but costs effort or time. `blocked` is a step nothing does.
-- **Effort.** Give each step that takes 30 seconds or more a time in its `note`: `time: 5m active` for the person's own time, `time: 1d wait` for time the job waits on someone else, or both (`time: 5m active, 1d wait`). Give the scenario `note: "runs: 3 per week"`. See [Effort](#effort).
+- **Effort.** Give each step `_time` (active time for one try) and each wait `_wait`; give the scenario `_runs`. Mark setup `_once: true`. See [Effort](#effort).
 
 Then read every step of every proposed path, and today's paths too. Ask "what is the smallest move that removes this step or lifts it?" at each step that has:
 
@@ -113,7 +114,7 @@ Then read every step of every proposed path, and today's paths too. Ask "what is
 - two steps on one surface that one control could join
 - a wrong turn
 
-Write each move as its own small proposal that `uses` the proposal it improves. Put the scenario id and step in its `summary` ("Found by walking fill_week step 4: …"): `show` and the view print the summary, not YAML comments. Give it a `work` item or a screen with an `effort`. Do not fold a found move into its base proposal: Byron keeps or drops each one on its own. A move that fits several shapes is one file, on the shape you recommend; say which other shapes it fits in `summary`.
+Write each move as its own small proposal that `uses` the proposal it improves. Copy each step it repeats from the base whole, `uptake` and `_time` included: the example's nudge move dropped the board's uptake once, and looked better than it was. Put the scenario id and step in its `summary` ("Found by walking fill_week step 4: …"): `show` and the view print the summary, not YAML comments. Give it a `work` item or a screen with an `effort`. Do not fold a found move into its base proposal: Byron keeps or drops each one on its own. A move that fits several shapes is one file, on the shape you recommend; say which other shapes it fits in `summary`.
 
 A move that lifts today's path with no base is a cheap win. Write it with no `uses`.
 
@@ -137,7 +138,7 @@ Fix every error and warning, as `srcly-journeys` step 10 says. Then read:
 - The `Decision:` line of each scenario, the hardest step today, and whether a proposal removes it.
 - The no-win scenario: it must still be hard after the base proposals.
 - **Losses.** srcly's points add a proposal's gains and leave out the scenarios it makes worse. Read each scenario's row under `--proposal <id>`, and report every loss beside the gains. The job-hunt walk's spreadsheet option gained 83 points and lost 14 on claim checks, which the points did not show.
-- **Effort.** Run `uv run --with pyyaml python ~/.agents/skills/journey-design/effort.py <repo> docs/journeys/<map>.yaml`. It prints each path's odds, active time, wait, active time per success, and active time a month. Two options at the same odds often differ most here.
+- **Effort.** Run `uv run --with pyyaml python ~/.agents/skills/journey-design/effort.py <repo> docs/journeys/<map>.yaml`. It prints each path's odds, active time per run with failed tries repeated, think minutes, tool switches, setup, wait, and minutes a month, mixed by uptake. It stops on a value it cannot read and on a think step with no time. Two options at the same odds often differ most here.
 
 Suspect your scores when every proposed path is 0.9 or more and every today path is 0.3 or less. Read the proposed steps again under the same-trigger and same-scale rules.
 
@@ -153,7 +154,7 @@ Start a subagent that has not read the plan. Give it the map, the proposals, the
 - check every `cite`, and in a clean sheet every `Guess:` a score rests on
 - check the same-trigger rule on each proposed path's first step
 - find a step that assumes a record, a setup or a habit that no earlier step creates (the job-hunt reviewer found a path that assumed every interrupted application already had a pending record)
-- rescore the `time:` notes from the time priors
+- re-time the steps from the time priors, and report the spread: if two people's times differ by more than the gap between options, time cannot decide the choice
 - name a job the map left out
 
 Fold in what it proves. The findings walk's reviewer corrected cites and odds and added three jobs.
@@ -166,8 +167,8 @@ Start with Problem / Solution / First step. Then give:
 - Each found move as a decision: what it adds, the step it lifts and by how much, its own effort. Ask which to keep, in one pick-any question.
 - How much of each shape's lift the smallest change or a cheap win already gets, and which scenarios only the shape lifts.
 - The no-win scenario, and what it leaves out.
-- The weakest numbers: each `p` with no table row, each house prior, each `Guess:` a score rests on, every `uptake` figure, every `time:` note, and the result of the weakest-number test. Say they are estimates.
-- The first step that measures: a short test with real people that records each step's success and time. Its figures replace the estimates in `p` and `time:`.
+- The weakest numbers: each `p` with no table row, each house prior, each `Guess:` a score rests on, every `uptake` figure, every `_time` and `_wait`, and the result of the weakest-number test. Say they are estimates.
+- The first step that measures: a short test with real people that records each step's success and time. Its figures replace the estimates in `p`, `_time` and `_wait`.
 - The warnings you left, and why.
 
 ### 9. Fold back
@@ -248,33 +249,57 @@ The odds table measures finding a control. Steps outside an app fail on other th
 
 ## Effort
 
-Odds say whether a person gets through. Effort says what it costs them: two options with the same odds can differ a lot in time. ISO 9241-11 names both, effectiveness and efficiency. Record three things.
+Odds say whether a person gets through. Effort says what it costs them: two options with the same odds can differ a lot in time. ISO 9241-11 names both, effectiveness and efficiency.
 
-- **Active time:** the person's own minutes on the step, eyes and hands and head. Think steps (`Work out`, `Recall`, writing an answer) are often where the minutes are.
-- **Wait:** elapsed time while the job sits with someone else (a reply, a review, CI). It is not effort, but it decides whether an outcome's bound ("by Tuesday night") holds. A notice that arrives the same afternoon and one that arrives at pickup can have the same odds.
-- **Runs:** how often the job happens. A 5-minute saving on a daily job beats a 30-minute saving on a yearly one.
+### What to record
 
-`effort.py` adds these up. It reports active time per success as active time divided by the path's odds, on the rough view that a failed try costs about a full try. Read it as a way to rank paths, not as a forecast.
+srcly skips keys that start with `_`, so these pass `check --strict`. They do not show in the view yet; real srcly fields are TASK-0194 W7.5.
 
-srcly does not yet have fields for time, so it lives in `note`, which srcly allows on steps and scenarios and shows in the view. Write it as `time: <n><s|m|h|d> active` and `time: <n><s|m|h|d> wait`, and `runs: <n> per <day|week|month>`, so the script can read it.
+| Field | On | Means |
+| --- | --- | --- |
+| `_time: 2m` | step | The person's active time for one try: eyes, hands and head. Units s, m, h, d, w. |
+| `_wait: 1d` | step | Elapsed time while the job sits with someone else, for one round. Not effort, but it decides whether the outcome's bound holds. |
+| `_each: 4` | step | The step repeats per item (four dates, twelve listings); its time is multiplied. Write `p` for all the items together, as srcly reads it. |
+| `_once: true` | step | Setup paid once (an account, an upload, a first import). Reported apart, never multiplied by runs. |
+| `_fail: restart` | step | What a failure costs. `retry` (default): the step is tried again. `restart`: the work before it is lost too (a form that times out). `stop`: the job ends (a missed deadline). |
+| `_runs: 3/week` | scenario | How often the job happens: per day, week or month. |
 
-Leave steps that take seconds untimed; the script counts them as quick steps. In an app, seconds rarely decide a design; the minutes are in reading, writing, copying and waiting. For the rest, use these priors. The first three rows round the Keystroke-Level Model (Card, Moran and Newell, 1980). The rest are agreed defaults for consistency, not research; name the prior in `why` or `note`, and list each one in the weakest numbers.
+Give `_time` as the time for one try, and let `p` carry the failures. Do not do both: a search that takes 20 minutes because it fails often is either 5 minutes at p 0.4, or 20 minutes at p near 1, never 20 minutes at 0.4.
 
-| Step | Active time |
+### What the script reports
+
+`effort.py` reports these per path, and gives no single figure:
+
+- **Per run:** active time, with failed tries repeated. A step costs `t / p` under `retry`. A missed click repeats the click, not the whole path.
+- **Think:** the minutes on `Recall`, `Work out`, `Decide` and `Wait` steps: how hard the job feels, not only how long.
+- **Switches:** moves between tools. Each one costs a moment to find your place again.
+- **Setup:** once, apart.
+- **Wait:** elapsed, per round.
+- **Month:** per run × runs. For a proposal with `uptake`, the figure in brackets mixes in today's best path for the people who do not move. That is the saving you can expect, not the saving for those who move.
+
+A think step with no `_time` stops the script: the minutes are in those steps. Other untimed steps count 3 seconds.
+
+### Time priors
+
+Read the figure for one try. The click and type rows round the Keystroke-Level Model (Card, Moran and Newell, 1980). The reading rate is from Brysbaert (2019), a review of silent reading rates. The rest are agreed defaults for consistency, not research. Name the prior in `why`, and list each one in the weakest numbers.
+
+| Step | Time for one try |
 | --- | --- |
-| Click a visible control | 3s |
-| Type a short name or a search | 5s |
+| Click a visible control | 3s (KLM) |
+| Type a short name or a search | 5s (KLM) |
 | Read a labelled value | 3s |
+| Read prose | about 240 words a minute (Brysbaert 2019) |
+| Judge one item against a list of criteria | 1m |
 | Scan a list of about 20 rows for one item | 30s |
 | Write a short message | 1m |
 | Write a paragraph answer or a claim | 5m |
 | Copy one item between two tools by hand | 30s |
 | Tally rows by hand | 10s a row |
 | Search mail or chat history for one item | 3m |
-| Recall a fact with no cue | 2m, when it works at all |
-| Set up a new tool or account | 10m |
+| Recall a fact with no cue | 2m |
+| Set up a new tool or account | 10m, `_once` |
 
-Wait has no default: take it from the evidence ("most replies come the next evening"), and mark it `Guess:` when you have none.
+Wait has no default: take it from the evidence ("most replies come the next evening"), and mark it `Guess:` when you have none. Seconds matter on a job that runs daily or more: 6 seconds saved 50 times a day is about 2 hours a month. Time the short steps of such a job too.
 
 ## YAML that parses
 
@@ -294,7 +319,9 @@ Wait has no default: take it from the evidence ("most replies come the next even
 - Shapes ranked from the All view. Read each with `--proposal <id>`.
 - No smallest-change shape. The app is then compared only with the worst version of today.
 - Uptake folded into `p`. Keep it in `uptake`, today's habits too.
-- Odds with no effort. A smallest-change option often ties an app on odds and loses on minutes a month, or the other way round. Time the steps that take 30 seconds or more.
+- Odds with no effort. A smallest-change option often ties an app on odds and loses on minutes a month, or the other way round. Time every think step and every step over a few seconds.
+- Setup charged every run. Mark it `_once`.
+- A hand-kept record with no upkeep job. The option that keeps it looks free.
 - Found moves folded into the base proposal. Byron cannot keep or drop them one by one.
 - One box for a whole new page. Split it into the parts people use, each with its own effort.
 - Invented evidence in a clean sheet. Label every guess.

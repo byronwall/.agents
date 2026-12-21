@@ -32,7 +32,7 @@ gaps:
 scenarios:
   - id: fill_week
     title: Fill every empty drive for the week
-    note: "runs: 1 per week"
+    _runs: 1/week
     who: The team manager, Sunday night, with four dates to cover
     question: Which drives are still empty, and who takes them?
     story: >-
@@ -56,13 +56,13 @@ scenarios:
             see: "Eight cells, two blank"
             p: 0.85
             why: "Interpret a list (0.85)."
-            note: "time: 2m active"
+            _time: 2m
           - at: group_text
             verbs: [Type]
             do: "who can drive Thursday? into the message box"
             p: 0.95
             why: "Type into a visible box."
-            note: "time: 1m active"
+            _time: 1m
           - at: group_text
             verbs: [Wait]
             do: "for a parent to answer"
@@ -70,6 +70,7 @@ scenarios:
             why: "No table row. About half answer within a day (house prior, group reply)."
             outcome: friction
             cite: "docs/research/manager-week.md::SlowReplies"
-            note: "time: 5m active, 1d wait"
+            _time: 5m
+            _wait: 1d
     gaps:
       - Open drives are found by scanning the sheet
