@@ -1,0 +1,37 @@
+# Found by walking fill_week, step 4 (Wait 0.6).
+proposal: Nudge the likely drivers
+summary: "Found by walking fill_week step 4: Ask for a driver texts the three parents who drove least, not the whole thread."
+uses:
+  - board
+work:
+  - id: nudge-least
+    title: Pick the three parents with the fewest drives and text them the claim link
+    effort: S
+paths:
+  fill_week:
+    name: Week board, nudge the likely drivers
+    steps:
+      - at: group_text
+        verbs: [Read]
+        do: "the Team group text"
+        p: 0.97
+        why: "Same start as today."
+        adds: Exists today
+      - at: p_board_week
+        verbs: [Click, Read]
+        do: "the board link, then Open drives"
+        p: 0.95
+        why: "Same as the board."
+        adds: Exists in board
+      - at: group_text
+        verbs: [Click]
+        do: "Ask for a driver"
+        p: 0.9
+        why: "Same as the board."
+        adds: Exists in board
+      - at: group_text
+        verbs: [Wait]
+        do: "for one of three named parents to tap the claim link"
+        p: 0.7
+        why: "House prior, one named person (0.7): a direct ask, not the thread."
+        adds: "Texts the three parents with the fewest drives"

@@ -1,0 +1,55 @@
+proposal: Week board
+summary: One screen shows the week, empty drives first; a parent claims one with a tap from a text link.
+uses:
+  - core
+closes:
+  - Open drives are found by scanning the sheet
+  - Parents do not open the sheet
+surfaces:
+  p_board_week:
+    title: Week board
+    group: app
+    controls: [Open drives, Ask for a driver]
+    effort:
+      size: M
+      reason: "One screen over the core store, plus the text-link sign-in"
+transitions:
+  - from: group_text
+    to: p_board_week
+    label: the board link
+  - from: p_board_week
+    to: group_text
+    label: Ask for a driver
+paths:
+  fill_week:
+    name: Week board
+    steps:
+      - at: group_text
+        verbs: [Read]
+        do: "the Team group text"
+        p: 0.97
+        why: "Same start as today: the manager begins in the text."
+        adds: Exists today
+      - at: p_board_week
+        verbs: [Click, Read]
+        do: "the board link, then Open drives"
+        see: "Two empty drives at the top"
+        p: 0.95
+        why: "Visible control in the person's words."
+        adds: "Week board with Open drives first"
+        uptake:
+          aware: 0.9
+          chooses: 0.7
+          source: estimate
+      - at: group_text
+        verbs: [Click]
+        do: "Ask for a driver"
+        p: 0.9
+        why: "A labelled button."
+        adds: "Ask for a driver sends a claim link into the text"
+      - at: group_text
+        verbs: [Wait]
+        do: "for a parent to tap the claim link"
+        p: 0.6
+        why: "House prior, group reply (0.5), up a little: one tap, not a typed answer. Weakest number."
+        adds: "A one-tap claim page"

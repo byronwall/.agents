@@ -1,0 +1,6 @@
+proposal: Core
+summary: Work every app shape needs. It prints 0 points; judge it by the shapes that use it.
+work:
+  - id: store
+    title: Team, dates and drivers store, with sign-in by text link
+    effort: M

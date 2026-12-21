@@ -1,0 +1,71 @@
+# Today: the tools the team uses now. Proposals live in carpool/.
+map: carpool
+title: Team carpool
+subtitle: Empty drives surface at pickup, not before
+modalities: [click]
+verbs:
+  Wait:
+    does: Wait for another person to answer
+    kind: think
+groups:
+  outside: What they use now
+  app: The new app
+surfaces:
+  group_text:
+    title: Team group text
+    group: outside
+    controls: [the message box, the thread]
+  drive_sheet:
+    title: Drive sheet
+    group: outside
+    controls: [a row per date, the driver cells]
+transitions:
+  - from: group_text
+    to: drive_sheet
+    label: the sheet link
+  - from: drive_sheet
+    to: group_text
+    label: a screenshot into the text
+gaps:
+  - Open drives are found by scanning the sheet
+  - Parents do not open the sheet
+scenarios:
+  - id: fill_week
+    title: Fill every empty drive for the week
+    who: The team manager, Sunday night, with four dates to cover
+    question: Which drives are still empty, and who takes them?
+    story: >-
+      Done when every date has a named driver and every parent sees the same list.
+    expect:
+      - value: A named driver for each date by Tuesday night
+        where: The drive list
+    paths:
+      - name: Text and sheet today
+        kind: click
+        steps:
+          - at: group_text
+            verbs: [Read]
+            do: "the Team group text"
+            see: "The thread, newest first"
+            p: 0.97
+            why: "Read a labelled value."
+          - at: drive_sheet
+            verbs: [Click, Work out]
+            do: "the sheet link, then which driver cells are empty"
+            see: "Eight cells, two blank"
+            p: 0.85
+            why: "Interpret a list (0.85)."
+          - at: group_text
+            verbs: [Type]
+            do: "who can drive Thursday? into the message box"
+            p: 0.95
+            why: "Type into a visible box."
+          - at: group_text
+            verbs: [Wait]
+            do: "for a parent to answer"
+            p: 0.5
+            why: "No table row. About half answer within a day (house prior, group reply)."
+            outcome: friction
+            cite: "docs/research/manager-week.md::SlowReplies"
+    gaps:
+      - Open drives are found by scanning the sheet

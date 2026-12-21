@@ -1,0 +1,36 @@
+proposal: Smallest change to today's tools
+summary: An "Open drives" count line at the top of the sheet, pasted into the text. No app.
+closes:
+  - Open drives are found by scanning the sheet
+work:
+  - id: count-line
+    title: A COUNTBLANK line at the top of the sheet
+    effort: S
+paths:
+  fill_week:
+    name: Count line in the sheet
+    steps:
+      - at: group_text
+        verbs: [Read]
+        do: "the Team group text"
+        p: 0.97
+        why: "Same as today."
+        adds: Exists today
+      - at: drive_sheet
+        verbs: [Click, Read]
+        do: "the sheet link, then the Open drives line"
+        p: 0.95
+        why: "Read a labelled value, after a visible link (0.95)."
+        adds: "An Open drives line at the top of the sheet"
+      - at: group_text
+        verbs: [Type]
+        do: "who can drive Thursday? into the message box"
+        p: 0.95
+        why: "Same as today."
+        adds: Exists today
+      - at: group_text
+        verbs: [Wait]
+        do: "for a parent to answer"
+        p: 0.5
+        why: "Same as today: the reply is still the slow part."
+        adds: Exists today
