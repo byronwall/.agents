@@ -1,0 +1,4 @@
+interface:
+  display_name: "Explainer Editor"
+  short_description: "Edit infographics, visual sequences and print guides"
+  default_prompt: "Use $explainer-editor to turn my source material into a self-contained visual explanation for a new reader."
