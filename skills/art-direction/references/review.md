@@ -21,7 +21,7 @@ uv run $S/art_metrics.py squint refs/<one kept work> shots/final-main.png --out 
 | `cvd` | Every signal color is at least ΔE 20 from the others and from the ground, under normal, protan and deutan vision. A weaker pair needs a second cue (a hatch, a label). |
 | Squint | At 240px and blurred, the eye lands first on the marks that matter, and the screen looks kin to the reference. |
 | Labels | Count the colored or marked items with no label. Every one is too small for text, and the count is in the report. |
-| Contrast | Label text on each colored fill is at least 4.5:1 (read the tokens, or sample in the browser). |
+| Contrast | Label text on each colored fill is at least 4.5:1. Probe it in the page ([live.md](live.md) section 3): tokens lie when opacity or a parent fill is involved. |
 | Agreement | When the style spans surfaces, the dev check (such as srcly's `?signalcheck`) reads 0 mismatches at every scope you tried. |
 
 ## 2. Fresh-eyes critic
