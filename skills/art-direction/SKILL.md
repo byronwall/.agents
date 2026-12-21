@@ -126,6 +126,9 @@ Set **Layout: keep** or **Layout: change**. Keep is the default for an app: the 
 3. Canvas surface: one style object per direction, read by the real painter (srcly: `artStyles.ts` and `paintArt`). DOM surface: one set of CSS variables per direction, or the `ui-mockups` method for page-scale changes. Diagram: one style object per direction for the renderer; with **Layout: change**, the routing or layout step reads it too.
 4. Give Byron the live URL for every flag value in the same message. He should never have to ask "what is the URL?".
 5. Screenshot each direction at one fixed size, measure it, and put the numbers under each image: color %, tint %, hues, unlabeled colored marks.
+6. **Prove the default is untouched.** Without the flag, every view is pixel-identical to the base, and a trial control (a style switch) shows only when the flag is in the URL. Method and gotchas: [live.md](references/live.md).
+7. Check hover and every other state you can reach now, not in phase 7: one shot per state. A lit or hovered state is where labels collide.
+8. Run the measured checks of phase 8 part 1 on these shots (`budget`, `cvd`, label contrast) and fix what fails, then stop. **Do not sweep before Byron reacts.** Phase 6 starts with the lever he reacted to first.
 
 ## 6. Lever sweeps
 
