@@ -5,44 +5,54 @@ description: "Turn source material into a self-contained infographic, short visu
 
 # Edit an explainer
 
-Own the story through the final proof. The reader may only get this artifact.
+Assume the reader gets only the finished piece. Read the evidence before choosing a headline. Infer audience and medium from the request. Assume a newcomer when unspecified. Ask only if an unknown changes the answer or intended use.
 
-## Find the reader’s question
+## Choose one question
 
-Read the evidence before choosing a headline. Infer audience and medium from the request. Assume a newcomer when unspecified. Ask only if an unknown changes the answer or intended use.
+Write the reader’s main question and its shortest accurate answer. Identify two likely wrong answers and the facts that rule them out. Keep the list of likely mistakes private.
 
-Write down the question the reader should be able to answer and two likely wrong answers. Identify the fact that rules each one out. Keep this working note out of the artifact.
+Decide whether you are teaching a rule or explaining one case. For a rule, start with the condition and action. Use a case only to clarify a difficult boundary. For a case, name the outcome and the fact that decided it. Keep that same purpose throughout.
 
-Check each consequential claim against the supplied material or appropriate primary sources. Preserve dates, status, units, scope, baseline, conditions and uncertainty. Attribute exact quotations. Mark examples as fictional where necessary. If a source cannot settle a claim, qualify it or omit it. Never manufacture a number to make a graphic.
+Check consequential claims against the supplied material or appropriate primary sources. Preserve dates, units, scope, baseline, status and uncertainty. Attribute quotations. Label fictional examples. Never invent a rate, probability, condition or next step to complete an example. Missing records leave a question open.
 
-## Choose what the reader should see
+## Give the answer once
 
-Draft two credible openings. One can start with a concrete decision, the other with an unexpected result. Keep the one that still makes sense without the caption. Match the subject of the headline to the evidence. A school budget cannot answer how much one player earns.
+Lead with a short question when the reader needs context to interpret the answer. Follow it immediately with the answer, including the condition that could change it. Then show the evidence. A direct headline works when it already names the subject and settles the question.
 
-Choose a visual form by the question. These are prompts for judgment.
+> **Are 37 tokens enough to rent five audio players?**
+>
+> No. You need 38 at the desk. You get 10 back when you return all five intact.
 
-- **Which option changes the outcome?** Align the alternatives and compare the same period. Name the important difference. A rare outcome can be desirable.
-- **Does an event fall within a period?** Confirm a common origin and units. Place the event and endpoints on one scale. If dates cannot be reconciled, use labeled cases.
-- **What contributes to the total?** Verify a common population and period. Check overlap, maximums and whether all amounts can coexist. Keep “up to” attached. Use a table if addition would mislead.
-- **What happens next, and why?** Show the smallest chain that explains the mechanism. Distinguish sequence from cause. Label branches with the deciding condition.
-- **Which rule applies to me?** Pair each condition with the action. Test the mixed case. A sentence or lookup table can do the whole job.
+A table can then compare the options, including the final cost after the refund.
 
-Use plain descriptions where visual precision would be false. Remove a mark if deleting it costs no meaning, orientation or necessary emphasis. Keep illustration when it helps a reader recognize the subject or follow a recurring person.
+Use concrete headings such as “When is the bowl checked?” or “Which show is confirmed?” Cut generic headings such as “What the records can and cannot show.” Use ordinary words and short sentences. Read the copy aloud.
+
+Give each element a job. Drop the subtitle if the headline is enough. Cut prose that reads a table back to the reader. Skip a closing recap when the answer is already clear. Keep units, labels and essential qualifications wherever readers need them.
+
+## Choose the evidence
+
+- **Comparisons.** Put alternatives side by side in a table. Align the units and time period. Separate the amount due today from the final cost. State the difference that changes the decision.
+- **Numbers.** Enlarge a single value when it answers the question. Label its meaning and units beside it. For a large date, a label like “Earliest confirmed public show” can be enough. Several competing amounts need labels and a common basis for comparison.
+- **Dates.** Use a timeline for chronology and a dated table for records that establish different facts. Separate what each record says from what it establishes. An advertisement cannot confirm that a show took place. Use a shared origin and scale when distances represent elapsed time.
+- **Rules and processes.** Pair each condition with its action. Use a flow diagram only when a branch, dependency or mechanism helps the reader. Keep the shortest useful path. Remove nodes that repeat the copy. Test the mixed case.
+- **Totals.** Check the population, period, overlap and whether all amounts can coexist. Keep “up to” attached to a maximum. Show alternatives separately when adding them would mislead.
+
+Match the space to the evidence. Try a narrow vertical diagram beside short text, or stack them when labels need more room. Use color only when it helps readers follow a distinction. Label that distinction in words. Keep illustrations that help readers recognize the subject. Remove a diagram if the answer is just as clear without it.
 
 ## Edit for the destination
 
-**One image.** Lead with one consequence. Put the evidence directly beside it. Keep the qualification that prevents the wrong conclusion. Remove secondary facts before sacrificing readability.
+**One image.** Keep the question, answer and decisive evidence together. Remove secondary facts before reducing type. Check the first glance at phone width and thumbnail size.
 
-**Sequence.** Lead with the strongest independent image. Give each later image a different question. Keep terms, scale, series order and color meanings consistent. Preserve context and status on anything that might travel alone.
+**Sequence.** Make the first image useful alone. Each later image must answer a different follow-up question. Keep terms, scale, order and color meanings consistent. Restore necessary context on images that can travel alone. Honor an exact count. When the count is flexible, stop as soon as the explanation is complete.
 
-**Print.** Give the conclusion early. Define an unfamiliar term at first use. Carry one worked example through the difficult part. Keep the question and answer together. Vary page structure with the reader’s task. Use navigation only where it saves searching. Include enough source information to locate the evidence on paper. End on a decision or implication.
+**Print.** Treat a page limit as a ceiling. Start with one compact section per question. Give a worked example only where it resolves a difficulty. Define unfamiliar terms at first use. Include enough source information to locate the evidence on paper. Keep headings, figures and keys with the material they explain.
 
-## Hand off and inspect
+## Inspect the export
 
-Supply finished copy, evidence in reading order, units, intended visual relationships, emphasis, conditions, sources and the requested output. A human designer can use that directly. For Draftably, use its separate language skill and the installed version’s supported features. Write an editable draft and keep source assets beside it. Avoid custom renderers, full-page screenshots and invented syntax. When a chart is unsupported, choose an accurate native alternative and record the limitation.
+Supply finished copy, reading order, visual relationships, sources and output requirements. For Draftably, use its separate language skill and the installed version’s supported features. Write editable source and keep assets beside it. Avoid custom renderers, full-page screenshots and invented syntax. Choose an accurate native alternative when needed and record the limitation.
 
-Run the target’s checks. Inspect the actual export. View phone art at its intended width and as a small thumbnail. Check likely crops. For print, read consecutive pages at trim size. Check figures, page turns, captions, source locators, link destinations and the ending.
+Run the target’s checks. Inspect every exported page at its intended size, even when the draft exceeds the limit. Check crops, page turns, labels, legends, captions, links and overflow. If a diagram clips, simplify it, change its arrangement or use a table. Cut repetition before shrinking type. Preserve the requested trim and essential caveats. Render again after changes.
 
-Cover the headline and read the evidence. Does it support the exact claim? Read the headline alone. Could it imply either wrong answer? Correct the copy or change the visual. Recheck after edits. Never delete a caveat merely to clear overflow.
+Read the first image alone. Can a newcomer tell what question it answers, what to do and when the answer changes? Cover the headline. Does the evidence support the exact claim? Delete any line or visual that adds nothing. Check that the shorter version still rules out both likely mistakes.
 
-Deliver the final files, editable source and alt text for images. State any unresolved factual or production limit. Keep the critique and working notes separate unless requested.
+Deliver the final files, editable source and image alt text. State unresolved factual or production limits. Keep working notes separate.
