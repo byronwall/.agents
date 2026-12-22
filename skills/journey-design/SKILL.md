@@ -72,6 +72,10 @@ Add your scenarios to an existing map only when its surfaces are the ones your j
 
 After the walk, write the map's `gaps:`: what today's paths show is broken, one short title each, as a block list. Proposals `close` them.
 
+**A dense app.** When the app shows several panes at once, also describe the whole window with a `viewport:` block (`srcly-journeys`, "describe the whole window"; it needs a srcly whose journeys README has "A whole viewport"). Each finding is a candidate gap: a pick the next view drops, a gesture with two results, a right-click that works in one pane only. Clean sheets and page-by-page apps skip it.
+
+**Power users.** When the app has or could have shortcuts, a context menu or a command palette, walk each core job a second time with `user: power`. A proposal can be right for power users only; `show` says so.
+
 ### 4. Write the proposals
 
 One file per proposal in `docs/journeys/<map>/`. Each one has:
@@ -129,7 +133,7 @@ for id in <each proposal file name>; do srcly journeys show <repo> --map docs/jo
 srcly journeys show <repo> --map docs/journeys/<map>.yaml --scenario <id>
 ```
 
-Fix every error and warning, as `srcly-journeys` step 10 says. Then read:
+Fix every error and warning, as `srcly-journeys` says under "Check, then stamp". Then read:
 
 - **Each proposal on its own.** Plain `show` is the All view: it keeps the best path of any proposal for each scenario. It hides the comparison between shapes, and it hides a regression that one proposal causes. Read every proposal with `--proposal <id>`.
 - **`proposal no better than today`.** srcly prints it when a proposal does not lift a scenario. It can mean the proposal is weak, or that today's path stops short of the `expect`.
@@ -310,6 +314,7 @@ Wait has no default: take it from the evidence ("most replies come the next even
 
 ## What goes wrong
 
+- A control argued away because another control could hold its action. Several routes to one result are a choice for different people. Compare where each works, its hint and its steps, and keep both.
 - Screens first. The map lists screens and no job. Write the outcome and the jobs first.
 - `who: a user`. Name the role, the stake and the moment.
 - One scenario that holds two jobs. Split it.
