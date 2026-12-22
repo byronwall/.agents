@@ -14,6 +14,15 @@ This file is the one source for Claude and Codex. `~/.claude/CLAUDE.md` and `~/.
 - Wait on a background job through its exit notice or a file it writes, not `pgrep -f <pattern>`. The waiting shell's own command line contains the pattern, so `until ! pgrep -f ...` never ends.
 - Unset `GIT_DIR` and other `GIT_*` variables before a git hook runs tests. Otherwise a test's `git init` or commit acts on the real repository.
 
+## Work material in personal repositories
+
+- Keep employer and customer material out of Byron's personal repositories, including private repositories.
+- This includes code, internal project names, paths, data, benchmarks, screenshots, and references to work tasks or pull requests.
+- Use examples from Byron's personal projects or create synthetic examples from scratch. Changing names alone does not make work material safe.
+- Check code, comments, tests, fixtures, docs, generated files, and commit messages before committing.
+- Before pushing or publishing, check outgoing history, issue and PR text, and attachments. Never restore removed work material through old branches or tags.
+- If you find work material, stop before committing or publishing it. Tell Byron where you found it without copying it.
+
 ## Project scale and implementation
 
 - Byron is a personal developer who mainly builds personal projects.
