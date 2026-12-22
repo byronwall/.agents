@@ -20,7 +20,7 @@ const packageName = slugify(args.name || basename(target));
 const appTitle = args.title || titleCase(packageName);
 
 if (!packageName) fail("A valid package name is required.");
-if (Number(process.versions.node.split(".")[0]) < 20) fail("Node.js 20 or newer is required.");
+if (Number(process.versions.node.split(".")[0]) < 24) fail("Node.js 24 or newer is required.");
 
 await mkdir(target, { recursive: true });
 const files = await listFiles(templateRoot);

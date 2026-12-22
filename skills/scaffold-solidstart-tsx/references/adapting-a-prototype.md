@@ -9,7 +9,7 @@ Copy or move the original file to a clear archive path before migration. A usefu
 ## Split by responsibility
 
 - Move global CSS into `src/styles.css`.
-- Move static sample data into `src/data/`.
+- Move static sample data into `SEED` in `src/server/store.ts`.
 - Move data contracts into `src/types/`.
 - Move stable page regions into TSX components.
 - Move direct manipulation, routing, or canvas logic into focused files under `src/lib/`.
@@ -23,6 +23,6 @@ Preserve fallback behavior before replacing a remote dependency. Test pointer in
 
 ## Server JSON
 
-Put the starter JSON in `src/data/`. Import it only from the server route. Let the page request the API endpoint.
+Put the starter data in `SEED` in `src/server/store.ts`. Import that file only from API routes. Let the page request the API endpoint.
 
 Local browser edits can remain in `localStorage` when persistence is not yet part of the product scope.

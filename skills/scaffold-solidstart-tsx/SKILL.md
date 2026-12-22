@@ -1,6 +1,6 @@
 ---
 name: scaffold-solidstart-tsx
-description: Scaffold a new small SolidStart SPA with TypeScript, TSX, pnpm, and a server-served JSON endpoint. Use for an empty or minimal repository root, or when converting a simple HTML prototype into a SolidStart project. Do not use for an established application that already has a framework structure.
+description: Scaffold a new small SolidStart 2 app with TypeScript, TSX, pnpm, plain CSS and data in local JSON files that updates the page live. Use for a personal tool, or for an empty or minimal repository root, or when converting a simple HTML prototype into a SolidStart project. Do not use for an established application that already has a framework structure.
 ---
 
 # Scaffold SolidStart TSX
@@ -29,9 +29,11 @@ Use `--install` to let the script run `pnpm install`. Use `--verify` to run type
 - The target is the repository root unless `--dir` says otherwise.
 - All application source uses `.ts` or `.tsx`.
 - SolidStart runs as an SPA with `ssr: false`.
-- `GET /api/app-data` serves JSON from the server bundle.
-- The page loads that endpoint through a typed Solid resource.
-- The template uses SolidStart 1 on Node 20–22. This avoids SolidStart 2's Node 24 requirement.
+- `src/server/store.ts` owns the data folder: `DATA_DIR`, or `data/`. It writes one change at a time and swaps the whole file, so a reader never sees half of it.
+- `GET` and `POST /api/app-data` read and change the data. `GET /api/changes` tells the page when any program changes a file in the folder.
+- Colors use `light-dark()`, so the app follows the computer's theme with no script.
+- The template uses SolidStart 2, Vite 8 and Nitro 3 on Node 24. Nitro is pinned to a release candidate.
+- It has no sign-in. For accounts, payments, a database or a component library, start from `solid-start-panda-park-ui` instead.
 - pnpm 11 build approvals live in `pnpm-workspace.yaml`.
 - The script never deletes unrelated files.
 

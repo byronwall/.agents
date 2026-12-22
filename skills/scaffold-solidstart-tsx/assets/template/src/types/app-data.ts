@@ -1,5 +1,9 @@
-export interface AppData {
-  name: string;
+export interface Item {
+  id: string;
   title: string;
-  description: string;
+  done: boolean;
+}
+
+export interface AppData {
+  items: Item[];
 }
