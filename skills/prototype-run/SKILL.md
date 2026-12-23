@@ -71,7 +71,7 @@ Exit: the intent brief is written.
 
 ## Phase 2: Mockups, breadth
 
-Follow the `ui-mockups` skill, steps 1 to 6: a scratch checkout on its own port (check sibling design sessions' ports and data first), 3 to 5 fundamentally different directions built inside the running app with its real tokens, components and data as throwaway edits that are never committed, labels unique across rounds, screenshots at every width into `<task>/mockups/`, and a Mockups, round 1 section in the task. Ask Byron which directions to push.
+Follow the `ui-mockups` skill, steps 1 to 6: a scratch checkout on its own port (check sibling design sessions' ports and data first), 3 to 5 fundamentally different directions built inside the running app with its real tokens, components and data as throwaway edits that are never committed, labels unique across rounds, screenshots at every width into `<task>/mockups/`, and a Mockups, round 1 section in the task. Ask Byron which directions to push. Every live mock server carries that skill's mock switcher: the quiet icon in the bottom left corner that lists each mock with a summary.
 
 Exit: Byron's read is recorded: kept, dropped, blended.
 

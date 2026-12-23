@@ -25,7 +25,7 @@ This skill is app-agnostic. Take the app's facts (how to start it, its ports, it
 A round costs tokens mostly through calls on a long context, not through the code written. In TASK-0110 one Opus thread built two rounds: 3.35M input-token units in 36 minutes, 66% of it cache reads of a 166k–369k context. Round 1 alone took 52 calls at an average of 247k. Split the work so the long, careful context stays small:
 
 1. **Fresh lead.** Start the mockup work in its own session, or after a clear. Give it the task ID and the intent, not the history of the search that came before. The lead holds the intent, the reviewer's reads and the write-ups, and never needs the mock code in its context. End each round with run state in the task. When the lead is past about 150k and the reviewer's read will come after the prompt cache expires (an hour), start a parked fresh lead for the next round (its brief: wait for the read, then continue from the task's run state) and point the reviewer to it, instead of resuming a context that sat idle.
-2. **The lead keeps the judgment.** It reads the real page (step 2), probes the data, mounts the switch (step 3), and writes the kit once: shared components, `mockdata.json`, a `shoot.sh <label> [width]` script, and a README in the mock folder with the port, flag and screenshot command. Round 2 reuses the kit.
+2. **The lead keeps the judgment.** It reads the real page (step 2), probes the data, mounts the switch and the mock switcher (step 3), and writes the kit once: shared components, the switcher's list of mocks, `mockdata.json`, a `shoot.sh <label> [width]` script, and a README in the mock folder with the port, flag and screenshot command. Round 2 reuses the kit.
 3. **One spec per view, about 15 lines:** the jobs it supports, the layout at the main width, which data fields it shows, and one hard case.
 4. **Builders in parallel.** Start one Sonnet subagent per view, all in one message. Each edits only its own file (the lead pre-creates a stub per label in the switch), runs the type check and `shoot.sh`, looks at its own screenshot at half scale, fixes it, and returns the path, what did not fit, and what it changed from the spec. Builders do not edit the kit.
 5. **One painter, one builder.** When every direction hooks the same shared code (one canvas painter, one animation layer), parallel builders would edit the same file. Start one builder subagent for the whole round instead. It reads the reviewer's own words in the intent and feedback sections, reads the painter at the hook points the kit names, writes one module with a branch per label, type-checks, shoots every label with the kit, looks at its own shots at half scale, fixes what's broken, and returns the paths, each label's trade-off line and what it couldn't show. Give it the model the workspace's routing policy names for mockup builds; a builder stronger than the lead is fine, since the code quality is made here. Send fix passes to the same builder with `SendMessage` while the round is open, and start a fresh one for the next round.
@@ -50,11 +50,16 @@ For a single quick mockup (below), skip the builders; the lead does it directly.
 
 1. Put all mock code in one folder, such as `src/mock-<topic>/`: one component per mockup and one shared data file.
 2. Add one small switch to the real page that renders a mockup when a URL hash or query flag is set, for example `#mock=r1-a`. With no flag, the app is unchanged. The flag value is the mockup's label, so a URL always names exactly one mockup.
-3. Render each mockup inside the real shell. Replace or add only the part under design; keep the navigation, the other panels and the page around it real.
-4. Use the app's own components and tokens: its CSS variables or theme values for color, type, spacing, radius and shadow. Add no new colors, fonts or sizes. When a direction needs something the app does not have, build it from the app's tokens so it looks native.
-5. Make a mockup interactive only where the interaction is the point (a hover card, an open menu, a step through a list). Otherwise a static state is enough, with each important state as its own label or flag.
-6. **Build it live when HTML can't stand in.** When the feature is a transition or an animation, or the surface is drawn by a canvas or WebGL painter, build each direction as a flag-switched layer in the real painter, fed by the app's real data path, in a scratch checkout cut from the branch the reviewer names. One mock folder, one switch, labels and screenshots still apply. Settle it once, as the last of the intent questions, never as a separate stop: "Mock or live? I'd build round 1 live on `<branch>` because `<reason>`; it stays scratch unless you say it becomes the prototype." Ask even when the answer looks obvious; it costs nothing in a list he is already answering.
-7. Never commit, push or open a PR from these edits. They are throwaway. Keep the scratch checkout until the build is done, because the build uses the mock code as a reference. When the reviewer calls a mockup "the prototype" or asks to get it implemented, ask in one line, before the next round, whether the scratch checkout becomes the prototype's branch (`prototype-run` Phase 6) or stays scratch.
+3. **Mount the mock switcher, every time.** The reviewer never has to know a URL: "we need to render a little dev icon in the bottom left corner of the screen that just lets you switch between the different mocks… You click on it, it then pops open with a list of the available mocks and a summary of what they are." Copy [`assets/mock-switcher.ts`](assets/mock-switcher.ts) into the mock folder (no framework, no dependencies) and call `mountMockSwitcher` once at the app root, so the icon is there on every page, with or without a mock open.
+   - List every mockup by topic, with a plain name, one sentence on what it does and what to try, whether you recommend it, and every extra state as its own link. The first row goes back to the app with no mock.
+   - The list is part of adding a mockup: one that isn't in it doesn't exist for the reviewer. Update it in the same edit that adds, renames or drops a label, in every round.
+   - Keep it quiet: a faint 24px icon that covers none of the app's own controls and moves nothing. If the app has a control in that corner, raise the icon just above it.
+   - Before you hand over, start from the plain URL, open each row and state from the icon, and look at what comes up.
+4. Render each mockup inside the real shell. Replace or add only the part under design; keep the navigation, the other panels and the page around it real.
+5. Use the app's own components and tokens: its CSS variables or theme values for color, type, spacing, radius and shadow. Add no new colors, fonts or sizes. When a direction needs something the app does not have, build it from the app's tokens so it looks native.
+6. Make a mockup interactive only where the interaction is the point (a hover card, an open menu, a step through a list). Otherwise a static state is enough, with each important state as its own label or flag.
+7. **Build it live when HTML can't stand in.** When the feature is a transition or an animation, or the surface is drawn by a canvas or WebGL painter, build each direction as a flag-switched layer in the real painter, fed by the app's real data path, in a scratch checkout cut from the branch the reviewer names. One mock folder, one switch, labels and screenshots still apply. Settle it once, as the last of the intent questions, never as a separate stop: "Mock or live? I'd build round 1 live on `<branch>` because `<reason>`; it stays scratch unless you say it becomes the prototype." Ask even when the answer looks obvious; it costs nothing in a list he is already answering.
+8. Never commit, push or open a PR from these edits. They are throwaway. Keep the scratch checkout until the build is done, because the build uses the mock code as a reference. When the reviewer calls a mockup "the prototype" or asks to get it implemented, ask in one line, before the next round, whether the scratch checkout becomes the prototype's branch (`prototype-run` Phase 6) or stays scratch.
 
 ## 4. Round 1: breadth
 
@@ -67,6 +72,8 @@ Label every mockup so that the label is unique across all rounds: `R1-A`, `R1-B`
 
 ## 5. Screenshots
 
+Add `shot` to the URL (`#mock=r1-a&shot`) so the switcher's icon stays out of the picture.
+
 1. For each mockup and each important state: navigate to its URL, then resize the window, then take the screenshot. A blank tab can't be resized, so always navigate first.
 2. Take a screenshot at every width the feature can live at: a wide desktop, a narrow panel or split view, a phone when the app supports one. A layout that only works at one width is a finding.
 3. **Motion.** For a transition, shoot frame strips with a script (headless Playwright, since the browser tool can't hold a 60 ms cadence): about 12 frames 60 ms apart from the trigger and 8 frames 40 ms apart from the dismissal, tiled into one image per label (`r1-a-motion-open.png`, `r1-a-motion-close.png`). When the feature waits on data, add a flag that holds the data back (`&slow=6000`) and shoot the wait. Look at each strip once, at half width or less; the full-size strip goes to the reviewer.
@@ -75,6 +82,8 @@ Label every mockup so that the label is unique across all rounds: `R1-A`, `R1-B`
 6. Browser traps: run JavaScript as its own call, never as a placeholder inside a batch of actions; take a fresh screenshot before you click by coordinate after the page changes; prefer element refs, read from the current page.
 
 ## 6. Show them and record the read
+
+When the mocks are live, hand over one link, the plain app URL, and say to click the icon in the bottom left corner. Don't hand over a list of `#mock=` URLs.
 
 1. Write a **Mockups, round N** section where the reviewer reads: one paragraph on how they were built (checkout, flag, port, data, screenshot size), the images in a row, and a table with label, direction and trade-off. Show it to the reviewer and ask which directions to push. Don't pick for him.
 2. Record his read under **Round N feedback**: for each label, kept, dropped or blended, with his words where they decide something. Record concerns as concerns; round 2 has to answer each one.
@@ -112,6 +121,7 @@ When work already under way needs one surface that no mockup shows (a feedback r
 - Mockups are real HTML in the running app, with its tokens, components and data.
 - Directions differ in structure, not in theme.
 - Labels are unique across rounds.
+- The live mocks have a switcher icon in the bottom left corner that lists every mock with a summary, so he never needs a URL.
 - Every decision includes a "leave it as is" choice, and each mockup says where in the UI it appears (layout, panel, how to get there).
 - Every width the feature can live at has a screenshot.
 - The hard cases are in round 2, not discovered in the build.
@@ -127,7 +137,7 @@ When work already under way needs one surface that no mockup shows (a feedback r
 | Artifact | Path |
 | --- | --- |
 | Mock code | `src/mock-<topic>/` in the scratch checkout only |
-| Mock kit (shared components, data, `shoot.sh`, README) | `src/mock-<topic>/` in the scratch checkout only |
+| Mock kit (shared components, data, switcher list, `shoot.sh`, README) | `src/mock-<topic>/` in the scratch checkout only |
 | Screenshots | `<mockups folder>/r<round>-<letter>-<name>[-<width>].png` |
 | Rounds, feedback, praised list, picked mockups, coverage | Sections of the task or the mockups README |
 | Flow diagram | Beside the task's other diagrams, embedded in the round 2 section |
