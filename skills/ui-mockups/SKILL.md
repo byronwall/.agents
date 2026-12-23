@@ -1,6 +1,6 @@
 ---
 name: ui-mockups
-description: "Build UI mockups as real HTML inside the running app with its own tokens, components and data, so they look like screenshots of the finished feature. Use for mockups, \"mock it up\", design directions, \"show me some options\", mockup rounds, phases 2-3 of `prototype-run`, or UI with no approved mockup."
+description: "Build UI mockups as real HTML inside the running app with its own tokens, components and data, so they look like screenshots of the finished feature. Use for mockups, \"mock it up\", design directions, \"show me some options\", mockup rounds, phases 2-3 of `prototype-run`, UI with no approved mockup, or writing or reverse-engineering the brief for one."
 ---
 
 # UI mockups
@@ -16,7 +16,7 @@ This skill is app-agnostic. Take the app's facts (how to start it, its ports, it
 ## Before you start
 
 - Load `byron-ui-taste` in full, and its `references/dense-apps.md` when the screen has records, tables or charts to explore. Answer that file's "Plan the depth" questions in the round's notes before you draw. Load `dataviz` when a mockup has a chart. Read the repository's design rules and its token file; the app's explicit choices win over both skills. For a new app or a new kind of feature, get the reviewer's preferences before round 1 and write them down.
-- Know the intent: a brief, a pitch, or the reviewer's answers to questions. A mockup round with no intent produces pretty guesses.
+- **Start from a brief.** Read [references/briefs.md](references/briefs.md) and the closest representative brief it lists. Fill in its parts from the reviewer's message, his past rounds and the app, and ask only about the gaps. The two that cost the most when missing are how he goes through this work today and how he gives his answer. A mockup round with no intent produces pretty guesses.
 - Pick the folder where the mockups land: the task folder in a planning workspace (`<task>/mockups/`), or `docs/mockups/<topic>/` in the repository when there is nothing else. Screenshots never go in the app's source tree.
 - `codex-visual-assets` and other image tools are for raster art. Do not use them for these mockups.
 
@@ -68,7 +68,7 @@ For a single quick mockup (below), skip the builders; the lead does it directly.
 3. **Say what the person is doing.** One line per option: what they came to find out, what on the screen answers it, and how they'd know what to click next. ("What's on screen, and the options they have next… and then how they know to choose the correct option", Dec 2026.)
 4. **Say how it fits with its neighbors.** When an option shares a space with an existing screen or another mockup, say when each one shows and which replaces which. Two good mockups for one space, with no rule between them, got "when do we show one versus the other?" (Dec 2026).
 5. **Start from what he already praised.** Search earlier rounds and prototypes for the same job first, and make one option the direct descendant of the best one, named in its `From:` line.
-6. Match the round to the choice. A small or settled choice gets one option (see "A quick mockup"), not a round. When he says he needs to think about it, stop: no further round until he asks.
+6. Match the round to the choice. A small or settled choice gets one option (see "A quick mockup"), not a round. When the brief already settles the layout, draw one version of it, and options only for what the brief leaves open. When he says he needs to think about it, stop: no further round until he asks.
 
 ### Labels
 
@@ -123,6 +123,10 @@ When a shape or a plan exists for the feature, check that the mockups cover it b
 ## A quick mockup for one new surface
 
 When work already under way needs one surface that no mockup shows (a feedback round settles on a new view, mode or panel), skip the breadth round. Make **one best-guess mockup** by steps 1 to 3 and 5: in the real page, with the app's tokens and data, at the width it lives at. Base the guess on the closest praised mockup or existing view and on the intent, not on a literal reading of a passing phrase. Show the screenshot with a line on what it assumes, take the reviewer's read, and only then build it. Label it in the round's sequence (`R3-A`). A guess that's wildly off costs minutes as a mockup and a rebuild once it's built.
+
+## After a win: keep the brief
+
+When he calls the built feature a win, offer to write the brief that would have asked for it in one message, and add it to the representative briefs. The steps are under "Adding one" in [references/briefs.md](references/briefs.md).
 
 ## Things the reviewer should never have to say
 
