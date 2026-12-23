@@ -55,6 +55,7 @@ Wide-and-empty is as bad as cramped. ("We're not using the space well. We're jus
 - Cap every table at the sum of its columns' real widths, every chart at the width its marks need, and prose at a reading width. The eye should not cross a gap to match a name to its value.
 - Spend the width that's left on a second column of related content, not on stretching the first. Height is scarce and width isn't.
 - Put what he needs next near the left edge or near his last click. A link at the far right of a wide header doesn't get seen.
+- Give each side a job. Filters, commentary and what matters most go in a rail on the left that stays put while he scrolls. Facts about the selection, and anything opened to read, go on the right.
 - A panel that is empty at rest is wasted. So is a gutter that holds only a number.
 - Check at 1600 and 2400 wide: no table or chart has a gap wider than its widest column.
 
