@@ -7,7 +7,14 @@ description: "Byron Wall's UI and diagram preferences: ten hard rules (no layout
 
 Byron reviews UI on a large monitor and works through it quickly. He wants calm, dense, stable screens where the most useful thing is obvious. Each rule below is a correction he has made more than once.
 
-**How to use this skill.** Load it in full before you design, build or review. The hard rules come first: check every screen you change against each one, and treat a miss as a defect, not a preference. The sections after them hold the detail and the patterns he has approved. **For a screen that a person explores over several clicks (records, tables, charts, dashboards, inspectors, maps), also load [references/dense-apps.md](references/dense-apps.md) before you lay it out.** It says what each click, hover card and panel does, and how to use a wide screen. When the repository has its own design guide (`DESIGN.md`, frontend standards), read it first. It overrides a rule here only where it says so and gives a reason in writing; where it is silent, these rules apply.
+**How to use this skill.** Load it in full before you design, build or review. The hard rules come first: check every screen you change against each one, and treat a miss as a defect unless the app chose otherwise (next paragraph). The sections after them hold the detail and the patterns he has approved. **For a screen that a person explores over several clicks (records, tables, charts, dashboards, inspectors, maps), also load [references/dense-apps.md](references/dense-apps.md) before you lay it out.** It says what each click, hover card and panel does, and how to use a wide screen.
+
+**The app's own choices win.** Everything here, hard rules included, is a default for when the app hasn't decided. ("The overrides truly need to dominate. We can't come in with global guidance that contradicts what an app wants to do", Dec 2026.)
+
+- Read the app's design guide (`DESIGN.md`, frontend standards) first. For a new app or a new kind of feature, ask the designer what they want different before you design, and write the answers in that guide.
+- An explicit choice needs no reason and no argument. It counts when the guide, an approved mockup or the designer says it. A pattern that is only sitting in the code is not a choice.
+- When building, follow a choice that cuts against a rule here without changing it or raising it. In an audit, flag it as the app's choice, with what it costs, and don't count it as a defect.
+- When someone complains about usability and such a choice looks like the cause, say so and apply the rule here.
 
 ## Hard rules
 
@@ -36,7 +43,7 @@ Byron reviews UI on a large monitor and works through it quickly. He wants calm,
 Before you design or restyle an app, list how it shows each state and move, in its design guide (`DESIGN.md` or similar), with one CSS token or shared class for each. ("You should really think deeply about how you're going to indicate all these stateful transitions. That way they're consistent throughout", Dec 2026.)
 
 - Cover at least: a link that navigates, a record he can click, hover, pressed, selected, current page, filtered, needs a look, error, and disabled.
-- The choices belong to the app, not to this skill. There is no house color for "needs a look" and no house look for a link. Follow the app's guide. Where it is silent, pick one treatment, write it in the guide and say so.
+- There is no house color for "needs a look" and no house look for a link. Where the guide is silent, pick one treatment, write it in the guide and say so.
 - One treatment means one thing. An underline may mark clickable records in one app, navigation in a content site, or the current tab, but only one of those in any app.
 - Check: for each signal, find its line in the guide and its token in the CSS, then search for places that show it another way. A signal with no entry, or with two looks, is a defect.
 

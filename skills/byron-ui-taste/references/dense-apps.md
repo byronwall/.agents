@@ -1,6 +1,6 @@
 # Dense, interactive data apps
 
-Load this for any screen with linked records, tables or charts that a person explores over several clicks: a record page, an explorer, a dashboard, an inspector, a map with a side panel. The hard rules in `SKILL.md` still apply. This file says how depth, space and context work on top of them.
+Load this for any screen with linked records, tables or charts that a person explores over several clicks: a record page, an explorer, a dashboard, an inspector, a map with a side panel. The hard rules in `SKILL.md` still apply, and an app's explicit choices win over both. This file says how depth, space and context work on top of them.
 
 The aim: a lot of information and little ink. Byron rarely objects to the amount on screen. He objects when he can't tell what he's looking at, when a click costs him his place, and when space goes to things that tell him nothing.
 
