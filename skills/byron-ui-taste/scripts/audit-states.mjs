@@ -551,14 +551,14 @@ for (const url of urls) {
         const twv = (v) => (v.startsWith("var(") ? `(${v.slice(4, -1)})` : `[${v.replace(/\s/g, "_")}]`);
         const pv = (v) => (v.startsWith("var(--colors-") ? `"${v.slice(13, -1).replace(/-/g, ".")}"` : JSON.stringify(v));
         const fix = m.util === "panda" || m.recipe
-          ? [cur && `cursor: "pointer"`, need("hover") && `_hover: { bg: ${pv(fill)} }`, need("pressed") && `_active: { bg: ${pv(pressFill)}${m.compact ? `, transform: "scale(0.97)"` : ""} }`, need("focus ring") && `_focusVisible: { outline: "2px solid", outlineOffset: "${need("focus ring clipped") ? "-2px" : "2px"}" }`].filter(Boolean)
-          : [cur && "cursor-pointer", need("hover") && `hover:bg-${twv(fill)}`, need("pressed") && `active:bg-${twv(pressFill)}`, need("pressed") && m.compact && "active:scale-[0.97]", need("focus ring") && `focus-visible:outline-2 focus-visible:${need("focus ring clipped") ? "-outline-offset-2" : "outline-offset-2"}`].filter(Boolean);
+          ? [cur && `cursor: "pointer"`, need("hover") && `_hover: { bg: ${pv(fill)} }`, need("pressed") && `_active: { bg: ${pv(pressFill)} }`, need("focus ring") && `_focusVisible: { outline: "2px solid", outlineOffset: "${need("focus ring clipped") ? "-2px" : "2px"}" }`].filter(Boolean)
+          : [cur && "cursor-pointer", need("hover") && `hover:bg-${twv(fill)}`, need("pressed") && `active:bg-${twv(pressFill)}`, need("focus ring") && `focus-visible:outline-2 focus-visible:${need("focus ring clipped") ? "-outline-offset-2" : "outline-offset-2"}`].filter(Boolean);
         if (fix.length) css.tw.push(`"${m.label}" (${m.k.slice(0, 40)}…): ${m.recipe ? `in the Panda ${m.recipe}, add { ${fix.join(", ")} }` : m.util === "panda" ? `add to its css({ ${fix.join(", ")} })` : `add classes ${fix.join(" ")}`}`);
         continue;
       }
       if (need("hover")) (m.textLink ? css.link : css.hover).push(m.row && !m.wide ? `${m.row}:has(${m.sel}:hover)` : m.sel + ":hover");
       if (cur) css.other.push(`${m.sel}:not(:disabled) { cursor: pointer; }`);
-      if (need("pressed")) css.press.push(`${m.sel}:active` + (m.compact ? "|scale" : ""));
+      if (need("pressed")) css.press.push(`${m.sel}:active`);
       if (need("focus ring") || need("focus ring clipped")) css.focus.push(need("focus ring clipped") || m.wide ? `${m.sel}:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }` : `${m.sel}:focus-visible { ${ringCss}; }`);
       if (need("keyboard")) css.other.push(`/* ${m.sel}: use a <button> (or tabindex="0" plus Enter and Space) so the keyboard can reach it */`);
       if (need("hover changes size") || need("focus changes size")) css.other.push(`/* ${m.sel}: keep font-weight, border width, and padding the same in every state */`);
@@ -567,9 +567,7 @@ for (const url of urls) {
     }
     const lines = [];
     if (css.hover.length || css.link.length) lines.push("@media (hover: hover) {", ...(css.hover.length ? [`  ${css.hover.join(",\n  ")} { background: ${fill}; }`] : []), ...(css.link.length ? [`  ${css.link.join(",\n  ")} { text-decoration: underline; text-underline-offset: 2px; }`] : []), "}");
-    const sc = css.press.filter((s) => s.endsWith("|scale")).map((s) => s.slice(0, -6));
-    if (css.press.length) lines.push(`${css.press.map((s) => s.replace("|scale", "")).join(",\n")} { background: ${pressFill}; }`);
-    if (sc.length) lines.push(`${sc.join(", ")} { transform: scale(0.97); }`);
+    if (css.press.length) lines.push(`${css.press.join(",\n")} { background: ${pressFill}; }`);
     lines.push(...css.focus, ...new Set(css.other));
     if (lines.length || css.tw.length) {
       console.log(`\n  suggested fix (from this app's ${meta.tokens ? "tokens and states" : "states"}; put it in the Controls section, then check it looks right):`);

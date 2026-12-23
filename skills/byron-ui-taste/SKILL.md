@@ -1,13 +1,13 @@
 ---
 name: byron-ui-taste
-description: "Byron Wall's UI and diagram preferences: ten hard rules (no layout shift, dense, summary first, true counts, one look per entity, 100ms clicks, clean type) plus detail. Use before designing, restyling, \"punching up\" or reviewing any interface or diagram for Byron; `10x`/`100x` audit against it."
+description: "Byron Wall's UI and diagram preferences: ten hard rules (no layout shift, dense, summary first, true counts, one look per entity, 100ms clicks, clean type), plus how data-dense apps handle drill-in, hover cards, tables and wide screens. Use before designing, restyling, \"punching up\" or reviewing any interface or diagram for Byron; `10x`/`100x` audit against it."
 ---
 
 # Byron UI Taste
 
 Byron reviews UI on a large monitor and works through it quickly. He wants calm, dense, stable screens where the most useful thing is obvious. Each rule below is a correction he has made more than once.
 
-**How to use this skill.** Load it in full before you design, build or review. The hard rules come first: check every screen you change against each one, and treat a miss as a defect, not a preference. The sections after them hold the detail and the patterns he has approved. When the repository has its own design guide (`DESIGN.md`, frontend standards), read it first. It overrides a rule here only where it says so and gives a reason in writing; where it is silent, these rules apply.
+**How to use this skill.** Load it in full before you design, build or review. The hard rules come first: check every screen you change against each one, and treat a miss as a defect, not a preference. The sections after them hold the detail and the patterns he has approved. **For a screen that a person explores over several clicks (records, tables, charts, dashboards, inspectors, maps), also load [references/dense-apps.md](references/dense-apps.md) before you lay it out.** It says what each click, hover card and panel does, and how to use a wide screen. When the repository has its own design guide (`DESIGN.md`, frontend standards), read it first. It overrides a rule here only where it says so and gives a reason in writing; where it is silent, these rules apply.
 
 ## Hard rules
 
@@ -16,16 +16,17 @@ Byron reviews UI on a large monitor and works through it quickly. He wants calm,
    - Show detail in an overlay (popover, hover card, peek) or in space reserved before it is needed, never by pushing content down. Loading reserves the final height. Use `scrollbar-gutter: stable` where a scrollbar can appear. A state never changes a control's size (see "Controls and states").
    - The only allowed change is a whole view replaced by another, such as an empty state in place of a table.
    - Check: in the browser, record `getBoundingClientRect()` of every toolbar control, column header and first-row cell, do each interaction, and compare. Any move over 0.5px is a defect. Do this with real data, not by eye.
-2. **Dense by default.** "Over-padded", "airy", "floaty", "too cardy" and "over drop-shadowed" are his most frequent complaints. Why: on a large monitor, idle space hides the content he came for. Tighten padding before adding anything. Group with sections and whitespace, not stacked cards; never nest cards or borders. Size buttons to their job. Check: real content fills the first viewport, and no card sits inside a card.
+2. **Dense, but never stretched.** "Over-padded", "airy", "floaty", "too cardy" and "over drop-shadowed" are his most frequent complaints. Why: on a large monitor, idle space hides the content he came for. Tighten padding before adding anything. Group with sections and whitespace, not stacked cards; never nest cards or borders. Size buttons to their job. Cap a table, chart or paragraph at the width its content needs, and use the rest for a second column: "we're just filling it, things are wide and then they're impossible to read" (Dec 2026). Check: real content fills the first viewport, no card sits inside a card, and no table has a gap wider than its widest column.
 3. **Summary first, detail one step away.** Show the few items that matter, ranked, and put the rest behind one hover or click. Why: a long list "just goes on and on", and detail shown inline for every row buries the summary (Dec 2026).
    - Rank a long list by relevance first (the canonical item, such as the task whose title names this PR), then by most recent edit. Show about 8 rows, then **Show N more**, which stays open for that item.
    - Per-row detail (where a document mentions the item, evidence, sub-sections) goes in a hover card or popover on the row, not under it. Each entry in that card links straight to its place.
-   - Never more than one step: no detail behind three clicks, and no hover card that only repeats what the row shows.
-   - Check: no list on the screen shows more than about 8 rows before a "Show more", and no row expands inline to show its detail.
+   - One floating layer at a time: a card or popover never opens another ("it frustrates the user immediately", Dec 2026). Something with levels of its own gets a full page or canvas. No hover card only repeats what the row shows.
+   - A long table opens in full over the page, never by growing in it. Prose behind a picked answer may open in place, in space its selector owns.
+   - Check: no list on the screen shows more than about 8 rows before a "Show more", no row expands inline to show its detail, and nothing opens from inside a popover.
 4. **Every number is true for what is on screen.** A count reflects every filter, search and scope currently applied. Why: "it says 6, but there's only 3" (Dec 2026); one wrong count makes him distrust the rest. Compute each count from the same list the view renders, under the filters already set. Check: try each filter alone and together, and compare each count to the rows shown.
 5. **I can read state and order at a glance.** Show the facts he scans for on every row: who (an avatar), how big (`+120 −40`), and the state he acts on (draft or ready, failing, approved), with the same icon everywhere the item appears. When a list has a direction, show its anchor, such as the base branch at the top of a commit list, so nobody has to guess which end is newest. Why: "I can't tell which direction these go"; "something can be reviewed but still a draft" (Dec 2026). Check: a newcomer can answer "which is newest?" and "is this ready?" without hovering.
 6. **One thing, one look.** The same entity (a commit, a PR, a task) renders through one shared component everywhere it appears, with the same icons, facts and actions. Why: he asked for commits to be "consistent across everywhere that we display commits" (Dec 2026). Check: search the code for every place the entity renders, and confirm they share the component.
-7. **Keep my place.** Opening something from a peek, hover card or link lands on the exact section, not the top of the page, and a refresh keeps the selection (put it in the URL). A single click on an index row shows it in place (inspector, reader column or peek); leaving the page takes an explicit open (see "Interaction"). Why: "I lose the section reference, and so I have to go scroll again" (Dec 2026). Check: open a deep item from each entry point (click, Enter, the Open button) and confirm it lands on the section.
+7. **Keep my place, and say what I'm looking at.** Opening something from a peek, hover card or link lands on the exact section, not the top of the page, and a refresh keeps the selection (put it in the URL). A single click on an index row shows it in place (inspector, reader column or peek); leaving the page takes an explicit open (see "Interaction"). Back restores the selection, filters, expanded parts and scroll; Escape closes only the top layer. The page's top names the kind of thing shown, how he got there and every filter in force. Why: "I lose the section reference, and so I have to go scroll again"; "it is not clear if this is a filtered query at all" (Dec 2026). Check: open a deep item from each entry point (click, Enter, the Open button), confirm it lands on the section, then press Back and compare.
 8. **Every control shows its states; focus is selection, not a ring.** Hover, pressed and pointer cursor on every interactive element. Keyboard focus lives at the level of the app's own highlight or selection: moving focus moves the selection, and there is never a second "focused but not selected" layer to track. Never the browser's native focus ring, and no ring of your own. Why: "it never works to just put a giant blue ring on everything"; a separate focus layer means "multiple layers of what am I interacting with?", which he calls "a huge red flag" (Dec 2026). Accessibility will be handled separately; don't bring rings back to meet it. Check: `audit-states.mjs` exits 0, and arrowing through a list leaves exactly one highlighted row.
 9. **A click answers in about 100ms.** Why: a 2–3s click is "terrible" (Nov 2026). Check: measure click to paint (see "Speed").
 10. **Clean structure and type.** Each region has one clear hierarchy: one row per entity, a title, then one muted meta line. No grab-bag of mixed sizes, weights and pills. Why: a list he called "messy… poorly structured and the typography is kind of gross" (Dec 2026). Check: at most 3–4 type sizes and 2 weights in a view, and each row in a list has the same shape.
@@ -53,7 +54,7 @@ Byron reviews UI on a large monitor and works through it quickly. He wants calm,
 - Truncate only inline references, around 28–48 characters, and back them with a hover card (not a `title` attribute) that adds information beyond the name.
 - Every truncation needs a way to see the full content.
 - A list pane never scrolls sideways. Set `overflow-x: hidden` on list panes, cap every chip to the row width (`max-width: 100%` with an ellipsis), and give long values a short form. One sentence-long chip (684px) made a whole list scroll sideways (Nov 2026).
-- Hover cards sit close to the trigger and above everything else. Remove hover cards that only repeat what is visible; Byron finds them annoying.
+- Hover cards sit close to the trigger, above everything else, and never over the value they explain. Remove hover cards that only repeat what is visible; Byron finds them annoying.
 
 ## Worst-case data
 
@@ -75,12 +76,12 @@ Before you report a data screen as done, show it with hostile data.
 
 ## Entity hover cards
 
-Byron likes dense hover cards on entity links (a company, person, project, or task). The goal is to understand the entity without navigating to its page.
+Byron likes dense hover cards on entity links (a company, person, project, or task). The goal is to understand the entity without navigating to its page: the card previews what a click would open.
 
-- Add a hover card to most entity links whose page holds more than the name. A card that saves a page visit is better than a link alone.
+- Add a hover card to every entity link whose page holds more than the name ("a universal rule", Dec 2026). A card that saves a page visit is better than a link alone.
 - Open after a slight delay, about 400–500ms, so a passing pointer does not open it. Open at once on keyboard focus.
 - Keep it open while the pointer is on the link or the card, with a short close delay (about 150ms) to cross the gap. Links inside the card must be clickable. Esc, blur, and click close it.
-- Make it dense. Pick the facts most likely to be useful in this context, not a copy of the page. For a company seen from one of its products: what it does, size, location, concerns, and its other products with the current one highlighted.
+- Make it dense: the facts most useful in this context, not a copy of the page. For a company seen from one of its products: what it does, size, location, concerns, and its other products with the current one highlighted.
 - Use a compact layout: a header with logo, name, and status badges; a label/value grid with joined values (`Founded 2016 · San Francisco · 200–500 people`); clamped notes; a short ranked list with "+N more"; a footer link to the full page.
 - Render it in a portal with fixed position, so a scrolling pane cannot clip it. Flip it above the trigger when there is no room below. Keep it about 400–450px wide.
 - Read from data the page already has (the shared index). Do not fetch on hover when the data can come with the list.
@@ -91,7 +92,6 @@ Byron likes dense hover cards on entity links (a company, person, project, or ta
 - Primary actions sit at the top, aligned with the content they act on, not at the bottom or far right.
 - When something has low value, remove it rather than restyle it. He regularly deletes secondary links, unused pages, decorative logos, and sidebar buttons.
 - Offer the same action everywhere the same item appears.
-- Persist selection in the URL so a refresh keeps it.
 - Every breadcrumb segment is clickable, and a child document always offers an obvious path back to its parent.
 - Keep prose at a comfortable reading width; let tables bleed wider than the text column.
 - In two-button dialogs, spread the buttons so the next action is clearly the primary one.
@@ -176,7 +176,7 @@ Byron called the result of these rules "really nice" (Nov 2026, on a master/deta
 - Never use `window.alert`, `window.confirm`, or `window.prompt`. Ask for input (a reason, a note, a name) in a popover anchored to the control that started the action, with an auto-sized text area, Enter to submit, and Esc or Cancel to back out. Confirm a destructive action in that popover or with an undo. Show an error as an inline message or a toast. ("Very gross … just terrible", Nov 2026, about a `prompt` dialog.)
 - Interactive states are a must-have, not polish. A UI that lacks them is not complete; do not report it as done. ("Table stakes", Nov 2026.) Every interactive element (button, link, clickable row, tile, toggle, chip, tab, menu item, icon button) has all four:
   - A visible hover under `@media (hover: hover)`. A one-shade text color shift on small text does not count. Fill the row or the control, or change the color clearly. (Nov 2026: Srcly file links went blue-600 to blue-700 on hover, and Byron saw no hover.)
-  - A pressed state (`:active`).
+  - A pressed state (`:active`), by color only.
   - No focus ring, native or custom. Set `outline: none` on focusable controls so the browser's blue ring never shows. Focus shows through the app's own highlight: the selected or active look the control already has, never a style that exists only for focus.
   - The pointer cursor, or a cursor that names the action (`zoom-in`, `grab`, `move`).
 - Tailwind 4 gives `button` `cursor: default`. Every button then looks inert. In a Tailwind 4 app, add `button:not(:disabled) { cursor: pointer; }` to the base layer.
@@ -185,14 +185,14 @@ Byron called the result of these rules "really nice" (Nov 2026, on a master/deta
 - A control that appears on row hover also shows on `:focus-within` and under `@media (hover: none)`. Otherwise keyboard and touch users never see it. Showing it is not a ring: reveal the control, don't outline it.
 - Write the states once, on the shared component, in the app's own system:
   - Raw CSS: in the "Controls" section. Start from [references/controls-layer.css](references/controls-layer.css).
-  - Tailwind 4: `cursor-pointer outline-none hover:bg-(--hover) active:bg-(--press) active:scale-[0.97]` on the component, not on each use. Tailwind 4 `hover:` already applies only under `@media (hover: hover)`.
+  - Tailwind 4: `cursor-pointer outline-none hover:bg-(--hover) active:bg-(--press)` on the component, not on each use. Tailwind 4 `hover:` already applies only under `@media (hover: hover)`.
   - Panda: `_hover`, `_active`, `outline: "none"`, and `cursor: "pointer"` in the recipe base, and in each variant whose fill differs. A variant with `_hover` but no `_active` is the usual miss.
 - Prove the states with `audit-states.mjs` (see "Working method"), not by eye.
 - Use `emil-design-eng` motion: short color fades of 120–160ms, no `transition: all`, respect reduced motion. Rows and menu items that the pointer sweeps across get no hover fade; their hover fill switches at once.
 - A dialog containing typed text does not close on a backdrop click; require Cancel. An empty dialog may close on any outside click.
 - A dialog or menu with a text filter focuses it on open, and only Esc (or ×) closes it. No letter key closes or toggles it while the filter has focus, including the key that opened it; every letter must be searchable.
-- **A single click on an index row shows its information in place; leaving the page takes an explicit open.** Clicking a row, report, recommendation, step or reference to find out what it is selects it and shows it in the page's inspector or reader column, or in a peek over the page, with the selection in the URL. A page change takes a double click, an Open button or a modifier click; keep real `href`s so those work. Act where you see it: the same decision works in every place it appears, through one handler, so no page forces a jump to act. ("An investigatory click is jumping you around, which is not what we want", Nov 2026; "I don't want to leave this routines page just to see what this information is", Dec 2026.) Check: on each list page, a plain click on every kind of row and link leaves `location.pathname` and `?view=` unchanged.
-- **No new UI on a single kind of row.** Every row on a list page, whatever it is (a stream, a PR, a routine report, a commitment), selects the same way and shows in the same inspector or reader column. Don't give one row kind its own popover, disclosure or inline expansion, even when it has fewer actions than its neighbors; an inspector with no buttons is fine. ("It's really goofy that they open a disclosure there instead of opening the inspector… we should avoid inventing new UI on single rows like this", Dec 2026, about routine report rows on Needs you.) Check: click one row of each kind on the page and confirm all of them land in the same pane.
+- **A single click on an index row shows its information in place; leaving the page takes an explicit open.** It selects the row and shows it in the page's inspector or reader column, or in a peek, with the selection in the URL. A page change takes a double click, an Open button or a modifier click; keep real `href`s so those work. The same decision works in every place it appears, through one handler, so no page forces a jump to act. ("An investigatory click is jumping you around, which is not what we want", Nov 2026.) Check: on each list page, a plain click on every kind of row and link leaves `location.pathname` and `?view=` unchanged.
+- **No new UI on a single kind of row.** Every row on a list page, whatever it is, selects the same way and shows in the same inspector or reader column. Don't give one row kind its own popover, disclosure or inline expansion; an inspector with no buttons is fine. ("We should avoid inventing new UI on single rows like this", Dec 2026.) Check: click one row of each kind on the page and confirm all of them land in the same pane.
 - Text areas auto-size so the full contents are visible.
 - Toasts go in a corner, not as a banner.
 - A copy action confirms with a subtle animation on the clicked element, not with inserted text.
@@ -209,7 +209,7 @@ Byron called the result of a controls pass with these rules much better than bef
 - Tokens cover color scales and semantic names, type, space, control heights, radius, elevation, durations, and easings. Keep the app's colors. Organize them; don't rebrand.
 - Use one state model everywhere:
   - Hover is one step stronger, and only under `@media (hover: hover)`.
-  - Press is two steps stronger, plus `scale(0.97)` on compact controls. It snaps in at the instant duration.
+  - Press is two steps stronger, in color only. It snaps in at the instant duration. Nothing scales or shifts: he called a `scale(0.97)` press "way too much movement" (Dec 2026).
   - Selected uses the accent tint and switches at once. Only hover fades, and not on rows or menu items.
   - Focus is selection. In a list, tree, menu or tab row, arrow keys (and Tab, where it fits) move the selection itself, and Enter acts on what is selected; there is no focus cursor that roams apart from it. Where a control can be focused without a selection model (a lone button, a field), focus uses the same look as its hover or active state, integrated with the rest of its styles. A field shows focus by its caret and at most its hover border. Moving focus in code (opening a dialog, returning focus after an edit) must not bring up a ring either. A screen where focus and selection can sit on two different items is a defect.
   - Disabled is 45% opacity with a not-allowed cursor.

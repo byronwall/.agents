@@ -60,12 +60,12 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --press-scale: 0.97;
-  --press-scale-sm: 0.9;
+  --press-scale: 1; /* press is a color change only; raise these only if the app wants movement */
+  --press-scale-sm: 1;
 }
 
 /* ===== Controls =====
-   hover = one step stronger (pointer devices only) · press = two steps + scale, snaps in
+   hover = one step stronger (pointer devices only) · press = two steps, color only, snaps in
    selected = accent tint, no fade · focus = the selection or hover look, never a ring · disabled = 45%, not-allowed
    Selection never changes weight, border width, or padding: the control must not change size. */
 
