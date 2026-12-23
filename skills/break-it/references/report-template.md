@@ -60,9 +60,9 @@ One line each for **note** candidates: the holes, who'd hit it, and why it's acc
 
 First line, the denominator: `<n> changed functions, <m> swept by srcly (<k> mutants: <a> killed, <b> survived, <c> N/A); <d> defenses the change adds, <e> mutated by hand`.
 
-Second line, from `cheese.py finish`: survivors triaged (real, equivalent, noise), tests proven, properties that kill a mutant.
+Second line, from `cheese.py finish`: survivors to answer, how many a test in the pull request now kills, how many have a reason, and how many are off the change and not read.
 
-Then behavior that held but that the suite would not catch if it regressed: each surviving mutant (srcly ID, file:line, old → new) with its triage. Under each real survivor on a defense, the proven test as a suggestion, in full in a code block, with the replay receipt that shows it passes on the original and kills the mutant; or its `no_test` reason. Weak kills, where only an unrelated test failed, go here too.
+Then behavior that held but that the suite would not catch if it regressed: each survivor on a changed line or a defense (srcly ID, file:line, old → new) with its `why`. For a proven test, name the file and the commit that adds it; print it in full only when it is `not_landed`. Weak kills, where only an unrelated test failed, go here too.
 
 ### Properties
 

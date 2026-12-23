@@ -58,7 +58,7 @@ Only `held` needs the control object. Record `failure-observed` only when the sa
 
 ## Mutation
 
-The ledger's top-level `mutation` object holds the srcly evidence from step 4. `cheese.py finish` refuses a ledger without it, and `cheese.py corpus` copies it into the mutation corpus once finish passes.
+The ledger's top-level `mutation` object holds the srcly evidence from step 4. `cheese.py finish` refuses a ledger without it.
 
 ```json
 "mutation": {
@@ -66,11 +66,10 @@ The ledger's top-level `mutation` object holds the srcly evidence from step 4. `
   "receipts": ["mut-1.json", "mut-defenses.json"],
   "unswept": {"server/pkg/src/big.py::Loader.run": "over the cap of 15 functions"},
   "survivors": [
-    {"id": "m314424b6276", "label": "real", "reason": "a log whose settings row is past index 1", "defense": "C1",
-     "test": {"file": "test_restate_latest_settings.py", "receipt": "replay-m314424b6276.json"}},
-    {"id": "m7d2bb8318cb", "label": "real", "reason": "...", "defense": "C2", "no_test": "needs a refused-delta fixture; adapter owner"},
-    {"id": "m9a0b1c2d3e4", "label": "real", "reason": "...", "not_defense": "a telemetry branch the change does not touch or claim"},
-    {"id": "m2f1e0c9a8b7", "label": "noise", "reason": "only the write-back span's outcome label changes"}
+    {"ids": ["m314424b6276", "m5c0d1e2f3a4"],
+     "test": {"file": "test_restate_latest_settings.py", "receipt": "replay-m314424b6276.json", "commit": "4be1f02"}},
+    {"id": "m7d2bb8318cb", "why": "needs a refused-delta fixture; the adapter owner writes it"},
+    {"id": "m2f1e0c9a8b7", "why": "only the write-back span's outcome text changes"}
   ],
   "properties": [
     {"claim": "\"renaming a calendar preserves its saved time zone\" (PR body)", "law": "two views agree",
@@ -85,14 +84,11 @@ The ledger's top-level `mutation` object holds the srcly evidence from step 4. `
 | `changes` | The saved `srcly changes --json` output. Every changed code function in it needs a receipt that covers its first line, or an `unswept` entry |
 | `unswept` | `{"<path>::<name>": "<why>"}` for each changed function left unswept: over the cap, no runner reaches it |
 | `receipts` | srcly `--receipt` files (schema 1, as srcly wrote them: `srcly`, `command`, `started`, `checkout` and `counts` that match the rows) of the sweep and the defense mutants, N/A ones included, all on one commit (`target.head` when set). A whole-diff receipt (`functions[]`, srcly `--changed`) counts for each function in it, and its `changed.skipped` reasons stand in for `unswept`. Proof receipts never go here. Or `"skipped": "<why>"` instead, only when `changes` lists no changed code function |
-| `survivors[]` | One per mutant id that survived in any receipt, no more, no fewer: `id`, `label` (`real`, `equivalent`, `noise`) and `reason`. A `coverage: none` survivor (no test ran its lines; for a drop-guard, its body) not labeled real also needs `dead_line` |
-| `defense`, `not_defense` | A real survivor needs one: the candidate whose defense holds the line, or why the change claims nothing there. A surviving agent-written mutant always has `defense`. A real survivor with `defense` needs `test` or `no_test` |
-| `test` | `file` (the new test, in the run folder) and `receipt` (one name or a list): a srcly run on the sweep's commit, not N/A, control killed, that lists the test and shows this id killed with a failure in that file (any failure, when the new test is the only one listed: `node --test` names no file). Only a `real` survivor gets one |
-| `no_test` | Why no test was written in the gate, and who writes it |
+| `survivors[]` | One entry for each statement: `id` or `ids`, and `test` or `why`. It must cover every survivor on a line in the function's `changed_lines` and every surviving `--replace` or `--patch` mutant. `finish` only counts the others. A receipt with no `changed_lines` (a run without `--base`) puts every survivor in scope |
+| `why` | One line that says why no test is written |
+| `test` | `file` (a copy of the new test, in the run folder), `receipt` (one name or a list) and `commit`. The receipt is a srcly run on the sweep's commit, not N/A, control killed, that lists the test and shows each id killed with a failure in that file (any failure, when the new test is the only one listed: `node --test` names no file). `commit` is the pull request commit that adds the file; `finish` looks it up in the checkout. When the test can't go in, `not_landed` says why |
 | `properties[]` | `claim` quoted with where it is made; `file`, which calls `@given(` or `fc.property(` and fixes the seed in code (`derandomize=True`, `@seed(N)` or fast-check `seed: N`); `oracle`, the reader it asserts through, as the file calls it; `kills`, every id it kills, at least one of them a survivor of the sweep; and `receipt` showing each killed by a failure in that file |
-| `target` | Top level, optional: `{"gate": "TASK-NNNN/gate-<pr>", "pr": <n>, "repo": "<name>", "head": "<sha>"}`. Names the gate in the corpus when the run folder's path doesn't, and pins the commit every receipt must be on |
-
-The corpus row per mutant keeps the gate, the receipt's path, the mutant (id, function, line, operator, old and new text), its outcome, runner and coverage, and the triage: label, reason, defense, test and the properties that kill it.
+| `target` | Top level, optional: `{"gate": "TASK-NNNN/gate-<pr>", "pr": <n>, "repo": "<name>", "head": "<sha>"}`. Names the review, and pins the commit every receipt must be on |
 
 ## Frequency ladder (per hole)
 

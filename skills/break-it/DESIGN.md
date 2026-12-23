@@ -81,13 +81,14 @@ Dimensions: **find the break in ten seconds** (put the result in diagrams and ta
 
 Exercise the ordinary user action before probing unusual states. Show the layer each probe reached and the visible outcome on the boundary diagram. Verify fixes at the same entry point.
 
-## Survivors become tests, claims become properties, labels become a corpus
+## Survivors become tests in the pull request, claims become properties
 
-Before this, a srcly survivor usually ended as a line in Test gaps, break-it wrote no properties, and each gate's survivor labels were thrown away. Three changes, each checked by code where code can check it:
+A retro over 64 real sessions set these rules. 70% of the survivors shown were on lines the change did not touch, and under 1% of those got a test. Reviewers wrote about 5,200 labels that nobody used. Proven tests stayed in run folders, so the gaps they closed were still open on `main`.
 
-- **A proven test, not a remark.** A real survivor on a defense the change claims needs a test proved by a srcly receipt (passes srcly's baseline, kills that mutant through a failure in the new test, on the sweep's commit), or a `no_test` reason. `cheese.py finish` reads the receipt; it does not trust the claim. srcly reads `--tests` only inside the checkout and break-it never writes there, so the proof runs in a scratch clone of the pinned head in the work folder.
+- **Changed lines only.** `finish` asks for an answer on changed lines and on defense mutants, and counts the rest. In 18 of 19 past reviews this kept a survivor that got a test.
+- **A test or one reason, no label.** The labels fed a corpus and a report that did not change a review, so both are gone.
+- **The test lands.** `finish` reads the srcly receipt that proves the test, then looks up the commit that adds it. The proof still runs in a scratch clone, so an unproven test never enters the branch.
 - **A property counts only when it kills.** One Hypothesis or fast-check property per law-shaped claim, with the seed fixed in the file and the consumer as the oracle. A property that kills no srcly mutant proves nothing a reviewer can use, so it is not shipped.
-- **Keep labels in the configured corpus.** `cheese.py corpus` records mutation results and survivor labels. `scripts/tune.py report` summarizes operator yield and noise. Keep this evidence in the project’s designated storage.
 
 ## Receipt tests
 
