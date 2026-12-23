@@ -8,13 +8,14 @@ Distilled from 37 screen recordings and his notes on mockup rounds, October to D
 
 ## Plan the depth before the layout
 
-Write these down for the screen, then draw it:
+First settle the app's signals (see "Name the app's signals first" in `SKILL.md`). Then write these down for the screen, and draw it:
 
 1. What does the page answer first, in one line?
 2. What does a first click on each kind of thing show, and where?
 3. What does the hover card before that click preview?
 4. What takes him to another page, and what does Back restore?
 5. What is the deepest thing here, and which full surface holds it?
+6. Before anything is selected, where does he start, and what does the inspector show?
 
 ### Each step previews the next and adds something
 
@@ -32,6 +33,11 @@ A hover card or popover never opens another one, and a dialog never opens a dial
 - Anything with levels of its own (how a number is calculated, what depends on what, a comparison of records) gets a full canvas or page, with the levels laid out side by side and real values in them. He called that version of a trace "exceptional" and the stacked-card version of the same trace "terrible".
 - Don't squeeze the deep thing into a side panel or an inspector tab. "You can't get a meaningful view in that narrow viewport." The panel holds facts about the selection and a way to open the canvas.
 - On a canvas, a node expands in place without moving the view, and selecting one highlights its path.
+- There is no set number of levels to show at once. Decide by whether he can see where to start:
+  - The whole thing fits and reads well (one complete calculation): show all of it.
+  - Each level offers a choice: show one level, and reveal the next as he picks. Expanding every branch hides the entry point.
+  - It's too big to read whole but the context matters: show it all, and open zoomed to the part in focus.
+  - Never open on dozens of connected things with no clear entry point.
 
 ### Where each kind of detail opens
 
@@ -56,7 +62,8 @@ Wide-and-empty is as bad as cramped. ("We're not using the space well. We're jus
 - Spend the width that's left on a second column of related content, not on stretching the first. Height is scarce and width isn't.
 - Put what he needs next near the left edge or near his last click. A link at the far right of a wide header doesn't get seen.
 - Give each side a job. Filters, commentary and what matters most go in a rail on the left that stays put while he scrolls. Facts about the selection, and anything opened to read, go on the right.
-- A panel that is empty at rest is wasted. So is a gutter that holds only a number.
+- An inspector that is always visible is never blank. With nothing selected, it gives a short overview of the page and places to start, and clicking one fills it with that selection. ("A truly empty inspector is just a waste", Dec 2026.) If that overview isn't useful, fix the content; don't remove the inspector.
+- A gutter that holds only a number is wasted.
 - Check at 1600 and 2400 wide: no table or chart has a gap wider than its widest column.
 
 ### Lead with the answer; the table is a step away
@@ -77,7 +84,7 @@ Wide-and-empty is as bad as cramped. ("We're not using the space well. We're jus
 Ask of each count, rule, label and icon: does it support something useful, is this the best place for it, does it repeat something? The usual cuts:
 
 - Counts nobody acts on, repeated on every row. A count that shows which thing is big or needs attention stays.
-- Divider lines between rows and sections, and underlines on links at rest.
+- Divider lines between rows and sections, and underlines that mark every link.
 - Comma-separated dumps. List the items as links, or leave them out.
 - Labels for the obvious, a second copy of a button, a summary that restates the line above it, inline keyboard hints, a tall legend.
 - A long reason in place of a blank value. Show the dash and a small mark, and put the reason in a hover card.
@@ -97,7 +104,8 @@ Check: open the same page from three different places, and answer all four from 
 
 ## Hover
 
-- A chart's label sits at the mark being pointed at, joined by a faint line when it has to stand off. Never pin it to a corner of the chart. ("You want the tooltip to show up where the mouse is.")
+- Hover content opens near the mouse, because that's where he's looking: "if you're going to pop up content anywhere else, it's just not going to get seen" (Dec 2026). Never pin it to a corner of the chart. When it has to stand off from its mark, join them with a faint line.
+- By default it stays where it opened. It follows the mouse only when the surface under it is large and he moves the mouse across it to show what he's looking at, such as a big treemap or a wide plot.
 - A card opens beside its subject and never covers the value it explains.
 - He can move onto a card, select its text and click its links. One hover layer at a time, never a tooltip and a card.
 - Hover may light up the same item in a linked view (list and map, step and graph). It doesn't restyle related items around the page: "it's just confusing to have a bunch of stuff changing all the time."
@@ -116,6 +124,6 @@ Check: open the same page from three different places, and answer all four from 
 
 ## Color
 
-- Selection has one color, and nothing else on the screen uses it.
+- Selection has one color, and nothing else on the screen uses it. The app's guide says which, along with the color for "needs a look".
 - A category keeps its color across every chart on the page. Two charts never share a color for different things.
 - Everything that is neither selected nor a named category is gray.

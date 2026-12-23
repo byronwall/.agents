@@ -15,7 +15,7 @@ This skill is app-agnostic. Take the app's facts (how to start it, its ports, it
 
 ## Before you start
 
-- Load `byron-ui-taste` in full, and its `references/dense-apps.md` when the screen has records, tables or charts to explore. Answer that file's five "Plan the depth" questions in the round's notes before you draw. Load `dataviz` when a mockup has a chart. Read the repository's design rules and its token file.
+- Load `byron-ui-taste` in full, and its `references/dense-apps.md` when the screen has records, tables or charts to explore. Answer that file's "Plan the depth" questions in the round's notes before you draw. Load `dataviz` when a mockup has a chart. Read the repository's design rules and its token file.
 - Know the intent: a brief, a pitch, or the reviewer's answers to questions. A mockup round with no intent produces pretty guesses.
 - Pick the folder where the mockups land: the task folder in a planning workspace (`<task>/mockups/`), or `docs/mockups/<topic>/` in the repository when there is nothing else. Screenshots never go in the app's source tree.
 - `codex-visual-assets` and other image tools are for raster art. Do not use them for these mockups.

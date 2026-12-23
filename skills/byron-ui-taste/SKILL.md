@@ -31,6 +31,15 @@ Byron reviews UI on a large monitor and works through it quickly. He wants calm,
 9. **A click answers in about 100ms.** Why: a 2–3s click is "terrible" (Nov 2026). Check: measure click to paint (see "Speed").
 10. **Clean structure and type.** Each region has one clear hierarchy: one row per entity, a title, then one muted meta line. No grab-bag of mixed sizes, weights and pills. Why: a list he called "messy… poorly structured and the typography is kind of gross" (Dec 2026). Check: at most 3–4 type sizes and 2 weights in a view, and each row in a list has the same shape.
 
+## Name the app's signals first
+
+Before you design or restyle an app, list how it shows each state and move, in its design guide (`DESIGN.md` or similar), with one CSS token or shared class for each. ("You should really think deeply about how you're going to indicate all these stateful transitions. That way they're consistent throughout", Dec 2026.)
+
+- Cover at least: a link that navigates, a record he can click, hover, pressed, selected, current page, filtered, needs a look, error, and disabled.
+- The choices belong to the app, not to this skill. There is no house color for "needs a look" and no house look for a link. Follow the app's guide. Where it is silent, pick one treatment, write it in the guide and say so.
+- One treatment means one thing. An underline may mark clickable records in one app, navigation in a content site, or the current tab, but only one of those in any app.
+- Check: for each signal, find its line in the guide and its token in the CSS, then search for places that show it another way. A signal with no entry, or with two looks, is a defect.
+
 ## Borders, pills, and color
 
 - No border around content that is one line tall. Bordered one-liners read as "chipification".
@@ -43,8 +52,9 @@ Byron reviews UI on a large monitor and works through it quickly. He wants calm,
 
 ## Links
 
-- Links are colored text only: same weight as body text, no underline, no background fill.
-- All link types share one subtle hover. Do not give one type (for example tasks) a different hover.
+- Never underline something just because it is a link: "that never works in a data app because you end up with underlines all over the place" (Dec 2026). Use an underline sparingly, for the one purpose the app has named (see "Name the app's signals first").
+- Where the app has named nothing, links are colored text only: same weight as body text, no underline, no background fill.
+- Links that do the same thing share one subtle hover. Do not give one type (for example tasks) a different hover.
 - Never break a link across lines.
 - External references get a small source icon (GitHub, Linear, Jira, Slack, task). Detect references only when they are standalone tokens, never inside branch names or paths.
 
@@ -176,11 +186,11 @@ Byron called the result of these rules "really nice" (Nov 2026, on a master/deta
 - Never use `window.alert`, `window.confirm`, or `window.prompt`. Ask for input (a reason, a note, a name) in a popover anchored to the control that started the action, with an auto-sized text area, Enter to submit, and Esc or Cancel to back out. Confirm a destructive action in that popover or with an undo. Show an error as an inline message or a toast. ("Very gross … just terrible", Nov 2026, about a `prompt` dialog.)
 - Interactive states are a must-have, not polish. A UI that lacks them is not complete; do not report it as done. ("Table stakes", Nov 2026.) Every interactive element (button, link, clickable row, tile, toggle, chip, tab, menu item, icon button) has all four:
   - A visible hover under `@media (hover: hover)`. A one-shade text color shift on small text does not count. Fill the row or the control, or change the color clearly. (Nov 2026: Srcly file links went blue-600 to blue-700 on hover, and Byron saw no hover.)
-  - A pressed state (`:active`), by color only.
+  - A pressed state (`:active`), as slight as it can be and still show: a color change by default.
   - No focus ring, native or custom. Set `outline: none` on focusable controls so the browser's blue ring never shows. Focus shows through the app's own highlight: the selected or active look the control already has, never a style that exists only for focus.
   - The pointer cursor, or a cursor that names the action (`zoom-in`, `grab`, `move`).
 - Tailwind 4 gives `button` `cursor: default`. Every button then looks inert. In a Tailwind 4 app, add `button:not(:disabled) { cursor: pointer; }` to the base layer.
-- When a link sits in a row, the whole row is the hover target and gets the fill. A small standalone text link gets an underline instead.
+- When a link sits in a row, the whole row is the hover target and gets the fill. A small standalone text link changes color clearly instead, or uses the hover the app has named.
 - The current tab or radio does nothing on click, so it needs no hover, pressed state, or pointer.
 - A control that appears on row hover also shows on `:focus-within` and under `@media (hover: none)`. Otherwise keyboard and touch users never see it. Showing it is not a ring: reveal the control, don't outline it.
 - Write the states once, on the shared component, in the app's own system:
@@ -209,7 +219,7 @@ Byron called the result of a controls pass with these rules much better than bef
 - Tokens cover color scales and semantic names, type, space, control heights, radius, elevation, durations, and easings. Keep the app's colors. Organize them; don't rebrand.
 - Use one state model everywhere:
   - Hover is one step stronger, and only under `@media (hover: hover)`.
-  - Press is two steps stronger, in color only. It snaps in at the instant duration. Nothing scales or shifts: he called a `scale(0.97)` press "way too much movement" (Dec 2026).
+  - Press is two steps stronger, in color only. It snaps in at the instant duration. He wants "the subtlest of change on press". By default nothing changes size, shape or position on hover or press. An exception has to be barely noticeable and never shift the control by visible pixels; he called a `scale(0.97)` press "way too much movement" (Dec 2026).
   - Selected uses the accent tint and switches at once. Only hover fades, and not on rows or menu items.
   - Focus is selection. In a list, tree, menu or tab row, arrow keys (and Tab, where it fits) move the selection itself, and Enter acts on what is selected; there is no focus cursor that roams apart from it. Where a control can be focused without a selection model (a lone button, a field), focus uses the same look as its hover or active state, integrated with the rest of its styles. A field shows focus by its caret and at most its hover border. Moving focus in code (opening a dialog, returning focus after an edit) must not bring up a ring either. A screen where focus and selection can sit on two different items is a defect.
   - Disabled is 45% opacity with a not-allowed cursor.

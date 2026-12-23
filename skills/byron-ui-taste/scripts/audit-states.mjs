@@ -566,7 +566,7 @@ for (const url of urls) {
       if (need("hidden on touch")) css.other.push(`@media (hover: none) { ${m.sel} { opacity: 1; visibility: visible; } }`);
     }
     const lines = [];
-    if (css.hover.length || css.link.length) lines.push("@media (hover: hover) {", ...(css.hover.length ? [`  ${css.hover.join(",\n  ")} { background: ${fill}; }`] : []), ...(css.link.length ? [`  ${css.link.join(",\n  ")} { text-decoration: underline; text-underline-offset: 2px; }`] : []), "}");
+    if (css.hover.length || css.link.length) lines.push("@media (hover: hover) {", ...(css.hover.length ? [`  ${css.hover.join(",\n  ")} { background: ${fill}; }`] : []), ...(css.link.length ? [`  ${css.link.join(",\n  ")} { background: ${fill}; } /* or the link hover this app has named */`] : []), "}");
     if (css.press.length) lines.push(`${css.press.join(",\n")} { background: ${pressFill}; }`);
     lines.push(...css.focus, ...new Set(css.other));
     if (lines.length || css.tw.length) {
