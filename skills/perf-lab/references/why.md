@@ -1,0 +1,37 @@
+# Why it is slow: `why`
+
+The command is `node ~/Projects/perf-lab/src/cli.ts`. The program under test needs no change.
+
+| You have | Command |
+|---|---|
+| A command | `why -- node build.js`, `why -- python job.py` |
+| A server | `why --port 3000 --drive 'node load.mjs' -- node server.js` |
+| A click or a page load | `why --url URL --click '#save' --click '#next' -- node server.js` |
+| A Node server that already runs | `attach :3000 --seconds 10 --drive '...'` (no restart) |
+| A recording | `explain DIR`, `root DIR N`, `page DIR --open`; `explain DIR --json` for a program |
+| Two recordings | `compare BEFORE AFTER` |
+
+`why` stops the server when the drive command ends. Use a port of its own: do not stop or record a server that Byron runs.
+
+## Read it
+
+1. Read the table of kinds: which kind is slow, and what it waited for.
+2. Read the first three findings. Each has evidence, how it is known, the saving, the limit and the next step.
+3. Open one example with `root DIR N`, and check the finding against the code before you change it.
+
+- **measured**, **inferred** and **bound** are not the same. Say which one you quote. A bound is "at most".
+- **unknown** is time that nothing recorded explains. Say it. Do not guess what it was.
+- A saving comes from a replay of the recording. It is a prediction: prove the fix with `perf.py run`.
+- "queue behind other work" means that the step was ready and another request's code held the thread. Fix that other code.
+- The end of the output says what the recorder did not see. Read it before you say that something did not happen.
+
+## Traps
+
+- The recorder costs time: about 10 to 25% for normal requests, and 2 to 3 times for code that does little but await. Quote shares and causes, not milliseconds.
+- One request at a time shows no queue. Drive the server with the concurrency that real use has.
+- A busy Mac changes the result. `compare` gives no verdict when the machine was busier in one of the two.
+- Lines of a recording can hold paths and URLs of the program. Do not publish a page from work material.
+
+## Names
+
+The SDK is optional (`sdk/js`, `sdk/python/perf_lab.py`): `span`, `root` (a job), `note` (facts, so that the slow ones can be compared), `usable`, and names for locks, pools and queues. It does nothing without the recorder. Add it when a finding says "unknown" or "(anonymous)", or to learn what the slow requests share.

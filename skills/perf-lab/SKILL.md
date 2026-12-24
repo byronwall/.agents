@@ -1,6 +1,6 @@
 ---
 name: perf-lab
-description: "Load this before you time, profile or explain anything slow, even one command. It answers \"why is X slow\", \"show me before and after\", \"make X faster\", \"is this PR faster\", \"what made it slower\", \"flame graph\", \"benchmark\", memory growth, and slow clicks or page loads, with one CLI in place of your own timing script. It draws a one-page report: before/after bars, flame graphs, a worker timeline, memory over time. Python, Node, native programs and browser pages on this Mac. Not for slow CI or tests (`test-speed-quality`) or freeing memory (`memory-free`)."
+description: "Load this before you time, profile or explain anything slow, even one command. It answers \"why is X slow\", \"show me before and after\", \"make X faster\", \"is this PR faster\", \"what made it slower\", \"flame graph\", \"benchmark\", memory growth, slow clicks or page loads, "what is it waiting for", event loop stalls, locks, pools and slow awaits, with one CLI in place of your own timing script. It draws a one-page report: before/after bars, flame graphs, a worker timeline, memory over time. Python, Node, native programs and browser pages on this Mac. Not for slow CI or tests (`test-speed-quality`) or freeing memory (`memory-free`)."
 ---
 
 # Perf lab
@@ -12,11 +12,24 @@ P=~/.agents/skills/perf-lab/scripts/perf.py     # macOS, Python 3.11 or later, n
 python3 $P --help
 ```
 
+## Why is it slow, and what is it waiting for?
+
+Use `why` when a program waits: a server, a click, workers, locks, many awaits. It records every async step of a stock Node, Python or browser program, gives each microsecond one cause and one culprit, and says what a fix would save. Read [references/why.md](references/why.md) first.
+
+```bash
+W=~/Projects/perf-lab/src/cli.ts     # a local repository on Byron's Mac, with no remote yet
+node $W why --port 3000 --drive 'node load.mjs' -- node server.js
+node $W why --url http://localhost:3000 --click '#save' -- node server.js   # click, request and service, linked
+node $W attach :3000 --seconds 10                                           # a Node server that already runs
+```
+
+It explains. It does not time a change: use `run` below to prove that a fix is faster. If the file `$W` is not there, use `stacks`.
+
 ## Steps
 
 1. **Write the question and the scope.** Time what a person waits for (the whole command, click to paint). A part that is 5x faster can leave the whole unchanged.
 2. **Pick the inputs.** Use the real one that is slow, one normal one and one large one. One click took 34 s where every other click took 0.7 s.
-3. **Look first.** Run one arm, record its stacks, and read the page before you change code. If elapsed is much more than CPU, the program is waiting: look at "What ran when", not at the flame graph.
+3. **Look first.** Run one arm, record its stacks, and read the page before you change code. If elapsed is much more than CPU, the program is waiting: use `why`, not the flame graph.
 4. **Measure before and after** with `run`. Give each version its own folder (a worktree or a clone), built the same way.
 5. **Record both** with `stacks`, write the `report`, and open it.
 6. **Answer** with the number, the range, the scope, and what proved the output the same. Say which part of the time is left.
@@ -38,6 +51,8 @@ python3 $P report OUT          # writes OUT/report.html
 
 | Question | Command |
 |---|---|
+| What does this request, click or job wait for? | `why`, then read the first findings and open the page |
+| Which request blocks the others? Is a lock or a pool too small? | `why` |
 | Is B faster than A? | `run` with two arms |
 | Is it faster on all our files? | `run --inputs 'corpus/**/*.json'`, which adds a row for all of them together |
 | Where does the time go? | `run` with one arm, then `stacks` and `report`. `--stage NAME=REGEX` groups functions into stages. |
