@@ -1,0 +1,87 @@
+[
+ {
+  "repo": "srcly",
+  "action": "full scan, round 1 profile only (known yes)",
+  "total_ms": 7092,
+  "stages": [
+   {
+    "name": "git",
+    "ms": 44,
+    "kind": "outside"
+   },
+   {
+    "name": "listing",
+    "ms": 155,
+    "kind": "own",
+    "lang": "python"
+   },
+   {
+    "name": "worker boot",
+    "ms": 948,
+    "kind": "own",
+    "lang": "python",
+    "speedup": 8
+   },
+   {
+    "name": "analyze on 10 workers",
+    "ms": 3944,
+    "kind": "own",
+    "lang": "python",
+    "stays_ms": 402
+   },
+   {
+    "name": "build tree",
+    "ms": 1455,
+    "kind": "own",
+    "lang": "python",
+    "speedup": 8
+   },
+   {
+    "name": "JSON",
+    "ms": 547,
+    "kind": "own",
+    "lang": "python",
+    "speedup": 8
+   }
+  ],
+  "memory_mb": 929,
+  "memory_stays_mb": 104
+ },
+ {
+  "repo": "gunk-patrol",
+  "action": "new map click (known no)",
+  "total_ms": 8.99,
+  "stages": [
+   {
+    "name": "generateSwamp",
+    "ms": 0.235,
+    "kind": "own",
+    "lang": "js"
+   },
+   {
+    "name": "sprites, HUD, paint",
+    "ms": 8.755,
+    "kind": "outside"
+   }
+  ]
+ },
+ {
+  "repo": "srcly",
+  "action": "TypeScript analyzer only (known: 4.07 s against 3.99 s)",
+  "total_ms": 7092,
+  "stages": [
+   {
+    "name": "TS analyzer, 69% of analysis",
+    "ms": 2721,
+    "kind": "own",
+    "lang": "python",
+    "stays_ms": 277
+   },
+   {
+    "name": "the rest stays in Python",
+    "ms": 4371,
+    "kind": "outside"
+   }
+  ]
+ }
+]

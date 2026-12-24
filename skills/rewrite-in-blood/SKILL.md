@@ -1,12 +1,13 @@
 ---
 name: rewrite-in-blood
-description: Rewrite the slow part of a project in Blood (blood-lang.org), prove the output is the same, measure it against an improved original, and say whether to ship. Use for "rewrite in Blood", "rewrite it in Blood", "try this in Blood", "port this to Blood", "would Blood make this faster", or a later migration of a trial that won.
+description: Find what is worth a rewrite in Blood (blood-lang.org), or do one: prove the output is the same, measure it against an improved original, and say whether to ship. Use for "should we rewrite this in Blood?", "what is worth a Blood rewrite?" (one repo or several, ranked), "rewrite in Blood", "try this in Blood", "port this to Blood", "would Blood make this faster", or a later migration of a trial that won.
 ---
 
 # Rewrite in Blood
 
 "Rewrite in Blood" is enough to start. The result is a decision with numbers: ship the improved original, ship Blood, or neither. "Blood is not worth it here" is a good result, and it can come at step 1.
 
+**Scan:** a question, not an order ("should we rewrite this in Blood?", "what is worth it?"). Follow [references/scan.md](references/scan.md) and stop at a ranked list. Do not write Blood.
 **Trial (the default):** work on copies outside the checkout. Do not change the project, push, or open a PR.
 **Migration:** only when the user says to ship or migrate. Do the trial first if there is none, then follow [references/shipping.md](references/shipping.md).
 
