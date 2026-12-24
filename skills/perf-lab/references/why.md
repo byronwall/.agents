@@ -9,9 +9,9 @@ The command is `node ~/Projects/perf-lab/src/cli.ts`. The program under test nee
 | A click or a page load | `why --url URL --click '#save' --click '#next' -- node server.js` |
 | A Node server that already runs | `attach :3000 --seconds 10 --drive '...'` (no restart) |
 | A recording | `explain DIR`, `root DIR N`, `page DIR --open`; `explain DIR --json` for a program |
-| Two recordings | `compare BEFORE AFTER` |
+| Two recordings | `compare BEFORE AFTER`, or `page AFTER --before BEFORE --open` |
 
-`why` stops the server when the drive command ends. Use a port of its own: do not stop or record a server that Byron runs.
+`why` ends with the program's own exit code, and it stops the server when the drive command ends. Use a port of its own: do not stop or record a server that Byron runs.
 
 ## Read it
 
@@ -21,7 +21,8 @@ The command is `node ~/Projects/perf-lab/src/cli.ts`. The program under test nee
 
 - **measured**, **inferred** and **bound** are not the same. Say which one you quote. A bound is "at most".
 - **unknown** is time that nothing recorded explains. Say it. Do not guess what it was.
-- A saving comes from a replay of the recording. It is a prediction: prove the fix with `perf.py run`.
+- A saving comes from a replay of the recording. It is a prediction: prove the fix with `perf.py run`. In a test with real fixes, the predicted saving was 1 to 25% higher than the measured one for the code that was fixed. Side effects on other requests were not reliable.
+- "Move off the loop" means that the code still takes its time for its own request, but the others do not wait for it.
 - "queue behind other work" means that the step was ready and another request's code held the thread. Fix that other code.
 - The end of the output says what the recorder did not see. Read it before you say that something did not happen.
 
