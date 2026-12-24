@@ -1,0 +1,17 @@
+/// The same part as a C function, for a caller that stays in its own process.
+namespace lane
+
+/// Writes the row to `out` and returns its length. A length over `out`'s size means nothing was written.
+/// A trap returns 0: read `blood_last_trap_code()`, and never treat 0 as an answer.
+@export("lane_answer")
+pub fn answer_c(src: [u8], mut out: [u8]) -> u64 {
+    provide { C } {
+        let row = std.bytes.Bytes.new()
+        answer(src, mut row)
+        if row.len() <= out.len() {
+            let b: [u8] = row
+            for i in 0..b.len() { out[i] = b[i] }
+        }
+        row.len()
+    }
+}

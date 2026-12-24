@@ -1,0 +1,5 @@
+.blood/
+*.dylib
+*.dSYM/
+/lane
+/lane.h

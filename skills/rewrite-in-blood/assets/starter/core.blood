@@ -1,0 +1,19 @@
+/// The part under test: bytes in, bytes out, no files and no clock. The program and the library both call it.
+namespace lane
+
+pub shareable extern service C {
+    fn sum(src: [u8]) -> u64 = "lane_sum"
+}
+
+/// Appends one JSON row for `src`.
+pub fn answer(src: [u8], mut out: std.bytes.Bytes) needs { C } {
+    let lines: u64 = 0
+    for b in src { if b == '\n' { lines += 1 } }
+    out.push_str("{\"bytes\":")
+    out.push_u64(src.len())
+    out.push_str(",\"lines\":")
+    out.push_u64(lines)
+    out.push_str(",\"sum\":")
+    out.push_u64(C.sum(src))
+    out.push_str("}\n")
+}

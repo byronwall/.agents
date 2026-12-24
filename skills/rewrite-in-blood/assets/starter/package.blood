@@ -1,0 +1,8 @@
+Package {
+    name: "lane"
+    entry: "lane.main"
+    ffi: Ffi {
+        symbols: ["lane_*"]
+        common: Link { c_sources: ["shim.c"], c_flags: ["-O2", "-std=c11"] }
+    }
+}

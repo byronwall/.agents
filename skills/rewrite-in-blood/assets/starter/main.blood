@@ -1,0 +1,26 @@
+/// `lane FILE...`: one row per file on stdout, in argument order. Exit 5: not handled, the caller uses its own code.
+namespace lane
+
+struct Row { ok: bool, out: std.bytes.Bytes }
+
+fn one(path: str) -> Row needs { C, std.sys.Fs } {
+    let out = std.bytes.Bytes.new()
+    let src = try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => return Row { ok: false, out } }
+    answer(src, mut out)
+    Row { ok: true, out }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env } fails { std.sys.IoError } {
+    provide { C, std.tasks.PoolTasks } {
+        let paths = std.os.args()
+        // Ordered results, work stolen one item at a time. BLOOD_THREADS sets the width.
+        let rows: Vec<Row> = std.tasks.par_map_dynamic(paths.view_of(), 1) { p => one(p) }
+        let all = std.bytes.Bytes.new()
+        for r in rows {
+            if !r.ok { return 5 }
+            all.push_bytes(r.out)
+        }
+        std.sys.Stdio.write_out(all)?
+    }
+    0
+}
