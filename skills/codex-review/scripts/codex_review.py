@@ -38,7 +38,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path.home() / ".agents" / "skills" / "break-it" / "scripts"))
 from cheese import FREQ, HARM, bucket, triage  # noqa: E402  (one triage rule, owned by break-it)
 
-MODEL = "gpt-6.2-sol"
+MODEL = "gpt-6.3-astra"
 EFFORT = "high"
 MAX_ROUNDS = 3
 STOP_HARMS = {"wrong", "exposure", "loss"}

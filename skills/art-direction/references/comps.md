@@ -8,7 +8,7 @@ Run one call per direction, each with `run_in_background`, all in one message:
 
 ```bash
 mkdir -p "<art>/comps"
-codex exec -m gpt-5.6-sol --skip-git-repo-check -s workspace-write \
+codex exec -m gpt-6.3-astra --skip-git-repo-check -s workspace-write \
   -C "<art>" -o "<art>/comps/r1-b-codex.txt" \
   -i "<art>/shots/0-current.png" \
   -- 'Use $imagegen (built-in image_gen tool). <prompt>. Copy the final PNG to ./comps/r1-b-moss.png. Reply with only the saved path.' < /dev/null

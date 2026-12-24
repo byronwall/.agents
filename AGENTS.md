@@ -123,14 +123,14 @@ Name every thread so Byron can read its state and topic in the sidebar. Use this
 Pick the best-fit model for each subagent, worker session, or dedicated task. Do not give a worker the orchestrator's model by default. Use the smallest model that can do the work reliably.
 
 - Mechanical, well-scoped work: rebases, conflict resolution with a clear rule, renames, moves, lint or type fixes, version bumps, data gathering, transcript or log searches, running checks and reporting.
-  - Claude: Sonnet 5.5 (`sonnet`). Use Haiku 5.5 (`haiku`) for pure lookups and file sweeps.
-  - Codex: GPT-6 Luna at medium reasoning.
+  - Claude: Sonnet 5.6 (`claude-sonnet-5-6`). Use Haiku 5.5 (`haiku`) for pure lookups and file sweeps.
+  - Codex: GPT-6.3 Astra (`gpt-6.3-astra`) at Medium reasoning.
 - Ordinary feature and fix work with a clear brief, and browser verification.
-  - Claude: Sonnet 5.5.
-  - Codex: GPT-6.1 Terra (`gpt-6.1-terra`) at High reasoning.
+  - Claude: Sonnet 5.6.
+  - Codex: GPT-6.3 Astra at High reasoning.
 - Judgment-heavy work: architecture or design choices, core logic (see "Reviewing a change"), unclear bugs after one failed attempt, product questions, and orchestration.
-  - Claude: Opus 5.5 (`opus`).
-  - Codex: GPT-5.6 Sol at High reasoning for an orchestrator. Terra High for workers.
+  - Claude: Opus 5.6 (`claude-opus-5-6`).
+  - Codex: GPT-6.3 Astra at High reasoning, for orchestrators and workers.
 - Frontier work: only when the `token-burn` skill picks it, or Byron asks. When Byron says Fable, use Fable 5.2 (`claude-fable-5-2`). Verify the returned model ID when available. The `fable` alias can select 5.1.
   - Run the session that builds and coordinates on Opus. Give Fable only to a subagent (`model: "claude-fable-5-2"` on the Agent tool) for the hard logical analysis: an ordering or race argument, a proof that two code paths agree, a design with no clear answer. A session that runs on Fable spends it on routine coordination.
   - This holds for burn runs too. Name in the brief the one or two pieces that get Fable.
@@ -138,7 +138,7 @@ Pick the best-fit model for each subagent, worker session, or dedicated task. Do
 Rules:
 
 - Choose the model from the task, not from the repository or the orchestrator. A rebase of a hard PR is still a rebase.
-- Set the model on every spawn (`model` on the Agent tool or `start_session`). Do not leave it to inherit.
+- Set the model on every spawn (`model` on the Agent tool or `start_session`). Do not leave it to inherit. Pass the full model ID to `start_session`. If the Agent tool accepts only an alias, use `opus` or `sonnet`.
 - State the model and the reason in one short phrase when you start the worker, for example "Sonnet: mechanical rebase".
 - Move up one tier when a worker fails twice on the same step or reports that the task needs judgment. Do not start at the higher tier "to be safe".
 - Byron's explicit model choice always wins.
@@ -173,8 +173,7 @@ When Byron mentions another thread or session (an `@[...]` mention, a link, or a
 - Use collaboration subagents for bounded workers on the current task. This includes investigation, implementation, and verification.
 - Pick each subagent's model and reasoning by "Model choice for workers" above. Give it only the context its role needs.
 - When Byron asks a thread to spawn a new persistent orchestrator, create it
-  with GPT-5.6 Sol at High reasoning. Never use GPT-6 Luna for that
-  orchestrator.
+  with GPT-6.3 Astra at High reasoning.
 - Default to a new subagent with empty context. Do not reuse a subagent only
   because it is available. Reuse it only when its prior context is materially
   useful, such as a focused repair of its own implementation.

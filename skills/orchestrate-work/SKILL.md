@@ -1,6 +1,6 @@
 ---
 name: orchestrate-work
-description: "Coordinate substantial work from one persistent Codex orchestrator with scoped collaboration subagents (Luna or Terra). Use for `$orchestrate-work`, \"be an orchestrator\", parallel implementation or investigation, splitting coding from verification. Create a new Codex task only when asked."
+description: "Coordinate substantial work from one persistent Codex orchestrator with scoped collaboration subagents (GPT-6.3 Astra). Use for `$orchestrate-work`, \"be an orchestrator\", parallel implementation or investigation, splitting coding from verification. Create a new Codex task only when asked."
 ---
 
 # Orchestrate Work
@@ -47,8 +47,9 @@ create dedicated tasks only to preserve the title family.
 - Use collaboration tools such as `spawn_agent`, `wait_agent`, `send_message`,
   `followup_task`, and `interrupt_agent`.
 - Pick each worker's model and `reasoning_effort` by "Model choice for
-  workers" in `~/.agents/AGENTS.md`. Mechanical work gets `"gpt-6-luna"` at
-  `"medium"`; feature and judgment work gets `"gpt-6.1-terra"` at `"high"`.
+  workers" in `~/.agents/AGENTS.md`. Every worker gets
+  `"gpt-6.3-astra"`: `"medium"` for mechanical work, `"high"` for feature and
+  judgment work.
 - Default to `fork_turns: "none"`. Use a small bounded turn count only when
   inherited context has clear value. Give each subagent a self-contained brief.
 - Default to a new subagent with empty context. Do not reuse a subagent only
@@ -89,8 +90,7 @@ When a dedicated task is justified:
   `send_message_to_thread`, and `set_thread_title` as needed.
 - Use the owning project's saved checkout and a local environment.
 - Never create a git worktree unless Byron explicitly requests one.
-- For a new persistent orchestrator, use GPT-5.6 Sol at High reasoning. Never
-  use GPT-6 Luna for that orchestrator.
+- For a new persistent orchestrator, use GPT-6.3 Astra at High reasoning.
 - For other dedicated tasks, pick the model by "Model choice for workers" in
   `~/.agents/AGENTS.md`.
 - For a worker in this orchestrator family, title it `<emoji> 01 · <short

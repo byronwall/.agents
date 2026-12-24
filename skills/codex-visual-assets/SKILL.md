@@ -17,12 +17,12 @@ This came from a site rebrand. A shared style block plus grid "contact sheet" pr
 ## Invocation
 
 ```bash
-codex exec -m gpt-5.6-sol --skip-git-repo-check -s workspace-write \
+codex exec -m gpt-6.3-astra --skip-git-repo-check -s workspace-write \
   -C "<project or output dir>" -o "<dir>/codex-last.txt" \
   'Use $imagegen (built-in image_gen tool). <prompt>. Copy the final PNG to ./tmp/assets/<name>.png. Reply with only the saved path(s).' < /dev/null
 ```
 
-- **Always pass `-m gpt-5.6-sol`** (or another model from `~/.codex/models_cache.json` with `visibility: list`). The default model in `~/.codex/config.toml` gets rejected by the CLI with "model is not supported when using Codex with a ChatGPT account".
+- **Always pass `-m gpt-6.3-astra`**, so a change to the default in `~/.codex/config.toml` does not change the model. If the CLI answers "model is not supported when using Codex with a ChatGPT account", pick a model from `~/.codex/models_cache.json` with `visibility: list`.
 - Say `$imagegen` and "built-in image_gen tool" explicitly. Otherwise Codex may fall back to its CLI path, which needs `OPENAI_API_KEY`.
 - Codex saves to `~/.codex/generated_images/<session>/exec-*.png`. **Always tell it where to copy the result** in the workspace. Never reference a file that only exists under `~/.codex`.
 - One image takes about 30 seconds; a grid takes 1–2 minutes. For several assets, run several `codex exec` calls with `run_in_background`, each writing its own file. Don't use one huge prompt.
