@@ -1,6 +1,6 @@
 ---
 name: write-byron-voice
-description: "Draft, revise or review text authored as Byron Wall in his voice: blog posts, updates, essays, emails, messages, bios, captions. Use for \"in my voice\", turning his notes or transcripts into prose, deslopping AI-written text, or checking fidelity to his language. Not for ordinary assistant replies."
+description: "Draft, revise or review text authored as Byron Wall in his voice: blog posts, X posts and replies, updates, essays, emails, messages, bios, captions. Use for \"in my voice\", turning his notes or transcripts into prose, deslopping AI-written text, or checking fidelity to his language. Not for ordinary assistant replies."
 ---
 
 # Write in Byron's Voice
@@ -22,6 +22,8 @@ Produce readable prose that thinks like Byron without reproducing raw dictation 
 Read [references/voice-profile.md](references/voice-profile.md) and [references/reasoning-and-structure.md](references/reasoning-and-structure.md) before drafting or substantially rewriting prose.
 
 Read [references/phrasing-and-examples.md](references/phrasing-and-examples.md) before drafting or substantially rewriting prose. Use it to calibrate sentence rhythm, transitions, questions, openings, endings, and how much roughness to retain.
+
+Read [references/x-posts.md](references/x-posts.md) before drafting or reviewing an X post, quote post or reply. On X, its rules win over the blog and structure guidance.
 
 Read [references/transcript-evidence.md](references/transcript-evidence.md) when auditing why a voice rule exists, updating this skill from new transcripts, or resolving tension between a draft and the profile.
 
