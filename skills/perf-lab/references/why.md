@@ -21,6 +21,8 @@ The command is `node ~/Projects/perf-lab/src/cli.ts`. The program under test nee
 
 For a person, open `page.html`. It starts on a timeline of all events (for a command: its steps). Drag to zoom, click an event, then click a part of it for the cause, the code and the fix. The URL keeps the state, so you can link to one event: `page.html#r=178`, one fix: `#f=F1`, or a time range in microseconds: `#t=2000000-3200000`.
 
+For memory, open the list Memory (`page.html#m=memory`): the most on the heap, what a full collection leaves, which functions allocate, and which events allocate most. The text output has one Memory line, and `root DIR N` says what that event allocated. RAM includes the recorder; the heap does not. Python gives only RAM.
+
 - **measured**, **inferred** and **bound** are not the same. Say which one you quote. A bound is "at most".
 - **unknown** is time that nothing recorded explains. Say it. Do not guess what it was.
 - A saving comes from a replay of the recording. It is a prediction: prove the fix with `perf.py run`. In a test with real fixes, the predicted saving was 1 to 25% higher than the measured one for the code that was fixed. Side effects on other requests were not reliable.
