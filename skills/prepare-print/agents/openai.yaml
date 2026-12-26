@@ -1,0 +1,4 @@
+interface:
+  display_name: "Prepare print"
+  short_description: "Review Bambu Studio plates offline before printing"
+  default_prompt: "Use $prepare-print to check this A1 project and report warnings for every plate."
