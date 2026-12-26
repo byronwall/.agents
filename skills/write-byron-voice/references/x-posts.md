@@ -24,7 +24,7 @@ The blog rule "open with the ordinary context" does not apply here. An X post op
 - Use one plain verb, not a doubled pair: "filter", not "slice and filter".
 - Name the exact payoff for the user: "paste it back into the editor to make changes", not "opens the real diagram".
 - Keep a post over 90 characters, so it carries substance.
-- Pair a standalone post with a clear visual (a screenshot or a before/after) when one exists.
+- When a post has no blog link, pair it with a clear visual (a screenshot or a before/after) if one exists.
 
 ## Proof
 
@@ -35,7 +35,9 @@ The blog rule "open with the ordinary context" does not apply here. An X post op
 
 - Write a post that stands on its own, with the tension and the result. Never open with "I wrote a post about...".
 - Lead with the result or number, not the activity.
-- When there is a strong visual, attach it to the post and put the blog link in a reply. A link card then does not shrink or compete with the image.
+- End the post with the blog link, and let the blog's share image be the visual. Do not attach other images, and do not put the link in a reply. Byron chose this on 2026-12-25.
+- Before you post, check that the blog page is live, its share image loads, and its card type is `summary_large_image`.
+- A quote post shows the quoted post and not the image card. Keep the blog link there too.
 
 ## Three modes
 
