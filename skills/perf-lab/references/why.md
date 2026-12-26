@@ -1,6 +1,6 @@
 # Why it is slow: `why`
 
-The command is `node ~/Projects/perf-lab/src/cli.ts`. The program under test needs no change.
+The tool is perfly (github.com/byronwall/perfly). The command is `npx perfly`. The program under test needs no change.
 
 | You have | Command |
 |---|---|
@@ -39,4 +39,4 @@ For memory, open the list Memory (`page.html#m=memory`): the most on the heap, w
 
 ## Names
 
-The SDK is optional (`sdk/js`, `sdk/python/perf_lab.py`): `span`, `root` (a job), `note` (facts, so that the slow ones can be compared), `usable`, and names for locks, pools and queues. It does nothing without the recorder. Add it when a finding says "unknown" or "(anonymous)", or to learn what the slow requests share.
+The SDK is optional (`sdk/js`, `sdk/python/perfly.py`): `span`, `root` (a job), `note` (facts, so that the slow ones can be compared), `usable`, and names for locks, pools and queues. It does nothing without the recorder. Add it when a finding says "unknown" or "(anonymous)", or to learn what the slow requests share.

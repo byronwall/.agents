@@ -17,13 +17,13 @@ python3 $P --help
 Use `why` when a program waits: a server, a click, workers, locks, many awaits. It records every async step of a stock Node, Python or browser program, gives each microsecond one cause and one culprit, and says what a fix would save. Read [references/why.md](references/why.md) first.
 
 ```bash
-W=~/Projects/perf-lab/src/cli.ts     # github.com/byronwall/perf-lab
-node $W why --port 3000 --drive 'node load.mjs' -- node server.js
-node $W why --url http://localhost:3000 --click '#save' -- node server.js   # click, request and service, linked
-node $W attach :3000 --seconds 10                                           # a Node server that already runs
+# perfly: github.com/byronwall/perfly, on npm
+npx perfly why --port 3000 --drive 'node load.mjs' -- node server.js
+npx perfly why --url http://localhost:3000 --click '#save' -- node server.js   # click, request and service, linked
+npx perfly attach :3000 --seconds 10                                           # a Node server that already runs
 ```
 
-It explains. It does not time a change: use `run` below to prove that a fix is faster. If the file `$W` is not there, use `stacks`.
+It explains. It does not time a change: use `run` below to prove that a fix is faster. If `npx perfly` cannot run (it needs Node 24.2 or later), use `stacks`.
 
 ## Steps
 
