@@ -20,6 +20,8 @@ Run one job at a time on the shared Mac. Finish each slice, geometry check or re
 
 Confirm the intended printer, nozzle, bed, material and process. Distinguish the full-size A1 from the A1 mini. Check object assignments in each plate's local coordinates. A project-wide bounding box can span several beds.
 
+For a generated Bambu project, list changed process keys in the process entry of `different_settings_to_system`. Preserve existing entries. Studio can silently restore preset defaults when this list is empty. On Pocket Pals, the CLI used tree supports but desktop Studio dropped them and flagged a floating region. Reopen the editable project in Studio. Verify the wall count, infill, support type, threshold and actual support paths after slicing. Compare grams and time with the offline slice. Correct missing overrides before handoff. A matching filename or thumbnail alone proves little.
+
 If a fresh slice is needed, use a new output directory and the installed Studio CLI. Run once for the whole project. Lower the scheduling priority on this Mac.
 
 ```sh
