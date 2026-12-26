@@ -3,7 +3,7 @@
 Usage: python3 -I build.py OUTDIR review.json out.html
 
 OUTDIR holds page.png and lines.json from extract.py. review.json holds
-{"meta": {...}, "notes": [...]}; see references/markup-artifact.md.
+{"meta": {...}, "notes": [...]}; see commands/markup.md.
 Checks the notes, then writes one self-contained HTML file.
 """
 import base64, json, pathlib, sys

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Resume"
+  short_description: "Interview, draft, edit and review resumes"
+  default_prompt: "Use $resume to look at my resume and tell me what to do first."

@@ -1,23 +1,11 @@
----
-name: review-resume
-description: "Review, critique, restructure or rewrite a resume from a PDF, DOCX, image, webpage or pasted text. Use to tighten content or layout, make a one-page industry resume, assess bullets and weak claims, compare variants, or produce a highlighted markup overlay with priority tiers."
----
+# review: diagnose a resume
 
-# Review Resume
-
-Review the resume as both a five-second human scan and an evidence-backed argument for a target role. Preserve facts. Improve the strongest truthful version of the candidate rather than manufacturing a more impressive one.
-
-Read [references/rubric.md](references/rubric.md) before reviewing or rewriting a resume. Read [references/markup-artifact.md](references/markup-artifact.md) before building a markup artifact.
+Read [the rubric](../references/rubric.md) first. Do not edit the source file.
 
 ## Workflow
 
 1. Extract the source while preserving its visible hierarchy: page count, line wrapping, section order, typography, job grouping, and whitespace. For a PDF, image, DOCX, or webpage, inspect the rendered artifact as well as extracted text. Use the applicable PDF, document, browser, or image-reading capability when available.
-2. Infer the requested mode:
-   - **Review:** diagnose and recommend; do not edit the source.
-   - **Rewrite:** produce improved content while flagging facts that need confirmation.
-   - **Artifact edit:** modify the requested file, render it, and visually verify the result.
-   - **Variants:** create meaningfully different positioning choices from the same verified facts.
-   - **Markup artifact:** publish the review as an overlay on the real resume page. Use it when Byron asks for an artifact, a markup, an overlay, or a page. Build it with the bundled scripts; see the reference.
+2. If the user wants edits, a new draft or a marked-up page, use that command from `SKILL.md`. If the page is short because facts are missing, say so and offer `interview`.
 3. Determine the likely target role from the request and resume. If unknown, give a strong general review and name the one or two targeting decisions that would most change the result. Do not block useful work on avoidable clarification. Apply the governing order rule: **put the most relevant thing first**. For an industrial role, put relevant industry experience before education, skills, research, leadership, or less relevant work.
 4. Build a private fact boundary before rewriting:
    - Treat employers, titles, dates, education, tools, responsibilities, outcomes, and numbers as claims that must come from the source or user.
@@ -65,7 +53,6 @@ Read [references/rubric.md](references/rubric.md) before reviewing or rewriting 
 12. When reviewing a student or recent graduate whose GPA is missing, ask for it and state the recommendation explicitly: use the target employer's known cutoff when available; otherwise use 3.0 as the general inclusion threshold. Recommend including a cumulative GPA at or above 3.0, and strongly recommend including one above 3.25. Reduce GPA emphasis after several years of relevant work.
 13. If the user has not yet answered, provide provisional language without fabricated placeholders masquerading as facts. Use bracketed prompts only when they make the next revision easier, such as `[monthly volume]` or `[time saved]`.
 14. Comment on the claims, not the person. Do not infer class year, seniority, or age from dates and frame critique around it ("for a sophomore…"). Say what a claim does: "claims more than the bullet shows", not "oversells a junior's work". When class year matters to the advice, ask.
-15. If editing an artifact, render and inspect every page. Verify page count, readable typography, accidental wraps, clipping, visual hierarchy, contact-line fit, whitespace balance, and print output.
 
 ## Evidence questions
 
@@ -107,15 +94,13 @@ For a review, return exactly these major sections:
 5. **Open decisions**
    - List only global facts or targeting choices that affect multiple lines or the whole document. Do not repeat line-specific questions here.
 
-For a markup artifact, link the published page and give only the main finding, the tier counts, and the decisions Byron should check. Do not repeat the notes in chat.
-
-For a rewrite, return the revised resume first, followed by a short evidence/question list. For an artifact edit, link the finished file and summarize only the material decisions and unresolved evidence gaps.
+For a markup artifact, link the published page and give only the main finding, the tier counts, and the decisions the user should check. Do not repeat the notes in chat.
 
 Stay candid about tradeoffs. Label field-specific exceptions, uncertain advice, and ATS assumptions rather than presenting folklore as fact.
 
 ## Brevity
 
-Make the review useful without becoming an essay. Byron found a full text review of a one-page resume "too crazy long"; when a text review would run past about one screen, say so and offer the markup artifact in one line.
+Make the review useful without becoming an essay. When a text review would run past about one screen, say so and offer `markup` in one line.
 
 - Keep **Review** to at most three short paragraphs.
 - Keep recurring themes to the few patterns that materially affect multiple lines.
