@@ -36,6 +36,27 @@ python3 scripts/plate_card.py "$out"
 
 The reader expects Studio 2.9 CLI result.json and plate_N.gcode files from one run. Exit 1 means incomplete evidence. Exit 2 means review warnings. Exit 0 only means the reader found no Studio warnings. Compare every object and setting with the request. Review Preview for unsupported regions, first-layer contact and trapped supports. Keep unknowns explicit.
 
+## Reduce print time without losing quality
+
+Prefer the fastest measured plate that preserves detail, strength, size, fit and reliable support removal. Keep the original project. Compare total Studio time including startup and grams including supports. Change one factor per comparison. Record any linked changes.
+
+1. Try a compact layout first. Keep scale, orientation, plate sequence, material and process fixed. Check travel, bed contact, cooling, part clearance and support paths for every object. Allow room for brims and trees. Never apply by-layer spacing to sequential prints.
+2. Check that Studio rendered the new layout. When repacking a 3MF, drop stale embedded PNG previews before Studio exports fresh ones. Verify object positions in the slice and compare actual toolpaths. Check nested warnings and Metadata/slice_info.config.
+3. Treat fewer walls as a strength trade-off. Treat thicker layers and changed support gaps as detail and underside trade-offs. Test these separately before combining them. Keep size changes separate and preserve functional clearances. Avoid making any of these defaults from slicer estimates alone.
+4. When available, compare a physical sample with the original. Inspect faces, small features, layer lines, overhangs, support marks, strength and any moving parts. Record actual elapsed time and defects. Apply a successful result only to comparable models and materials.
+
+Example from seven 80% Pocket Pals on an A1 with a 0.4 mm nozzle, Generic PLA, 10% gyroid and tree supports. All numbers are Studio estimates.
+
+| Layout | Layer mm | Walls | Total time | PLA g |
+| --- | ---: | ---: | ---: | ---: |
+| Spread | 0.20 | 3 | 2h 34m 25s | 49.89 |
+| Compact | 0.20 | 3 | 2h 31m 39s | 49.89 |
+| Compact | 0.20 | 2 | 2h 17m 36s | 41.95 |
+| Compact | 0.24 | 3 | 2h 21m 54s | 51.06 |
+| Compact | 0.24 | 2 | 2h 09m 30s | 43.34 |
+
+Packing saved 2m 46s. Two walls saved a further 14m 03s. The 0.24 mm tests also used 0.24 mm support gaps. They used more PLA than 0.20 mm at each wall count. Re-slice each new design before predicting savings.
+
 ## Return one card per plate
 
 Show object names, revision, profile, time and grams, warnings and the next check. Add top, side and detail views when available. For color work compare material per copy, flush, tower and swaps from actual slices. Distinguish project colors from physical slot assignments. Leave unmeasured quantities unknown.
