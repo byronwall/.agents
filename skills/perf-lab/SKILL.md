@@ -17,7 +17,7 @@ python3 $P --help
 Use `why` when a program waits: a server, a click, workers, locks, many awaits. It records every async step of a stock Node, Python or browser program, gives each microsecond one cause and one culprit, and says what a fix would save. Read [references/why.md](references/why.md) first.
 
 ```bash
-W=~/Projects/perf-lab/src/cli.ts     # a local repository on Byron's Mac, with no remote yet
+W=~/Projects/perf-lab/src/cli.ts     # github.com/byronwall/perf-lab
 node $W why --port 3000 --drive 'node load.mjs' -- node server.js
 node $W why --url http://localhost:3000 --click '#save' -- node server.js   # click, request and service, linked
 node $W attach :3000 --seconds 10                                           # a Node server that already runs
