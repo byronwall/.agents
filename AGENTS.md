@@ -204,6 +204,13 @@ When Byron mentions another thread or session (an `@[...]` mention, a link, or a
 - Keep working trees out of the task folder: a clone or copy of a repository, a fixture repository made with `git init`, installed dependencies, a generated input corpus. Put them in `~/Projects/planning/tmp/tasks/TASK-NNNN/<run>/`, which git ignores and the viewer never reads. In the task folder, say where each one is and the command that made it.
 - Do not commit in the planning workspace unless your task says so. Link the main report from the task file.
 
+## Disk use
+
+- Copy a large file or folder with `cp -c` (`cp -Rc` for a folder). It shares the bytes until one side changes. On macOS, Node's `copyFile`, `cpSync` and `COPYFILE_FICLONE`, and Python's `shutil.copy`, write every byte again.
+- A script that repeats a run (a timing test, a recording, a before-and-after comparison) keeps the numbers and deletes the raw output of each run. Keep one raw sample when a finding points to it.
+- A test or probe that makes a temp folder removes it when it ends, also when it fails.
+- `~/Projects/planning/scripts/disk-clean.py` lists scratch, temp files and merged worktrees that nothing changed for a day. Keep evidence in the task folder, not in scratch.
+
 ## Plans and retirement
 
 - A `docs/intent/<slug>` plan from the software-design-sleuth skill is temporary. Retire it when its work lands.
