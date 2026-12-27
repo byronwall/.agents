@@ -9,7 +9,7 @@ user-invocable: true
 
 Audit a site for bad links, fix them, then leave a check in the repo so they cannot come back. The check is a plain script. No agent clicks anything after this skill ends.
 
-**The standard:** each click takes a visitor to a useful HTML page. These fail: JSON, raw text, a bare picture, a blank page, an error, a missing section, a "not found" page, and a click that shows something else than the address does. A ZIP or a link with `download` may hand over a file.
+**The standard:** each click takes a visitor to a useful HTML page. These fail: JSON, raw text, a bare picture, a blank page, an error, a missing section, a "not found" page, and a click that shows something else than the address does. A ZIP or a link with `download` may hand over a file, and a PDF may open in the browser.
 
 ## Why ordinary checks miss these
 

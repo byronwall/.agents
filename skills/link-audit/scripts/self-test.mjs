@@ -17,10 +17,11 @@ const ROUTER = `<script>addEventListener('click', e => {
 })</script>`;
 
 const good = {
-  '/': html('Home', `<a href="/about">About</a> <a href="/about#team">Team</a> <a href="/study.zip">ZIP</a>
+  '/': html('Home', `<a href="/about">About</a> <a href="/about#team">Team</a> <a href="/study.zip">ZIP</a> <a href="/resume.pdf">Resume</a>
     <a href="/data.json" download>Save</a> <a href="/logout">Log out</a> <a href="mailto:a@b.test">Mail</a>`),
   '/about': html('About', '<h2 id="team">Team</h2><a href="/">Home</a>'),
   '/study.zip': ['application/zip', 'PK'],
+  '/resume.pdf': ['application/pdf', '%PDF'],
   '/data.json': ['application/json', '{}'],
 };
 const bad = {

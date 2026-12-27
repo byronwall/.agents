@@ -39,7 +39,7 @@ const sample = Number(opt.sample);
 const TABS = 6;
 /** A link that changes something when it is followed is never clicked. */
 const skip = [/\/(log-?out|sign-?out|unsubscribe|delete|revoke)\b/i, ...opt.skip.map(s => new RegExp(s))];
-/** Files a browser saves without leaving the page. */
+/** Files a browser saves without leaving the page. A PDF is fine too: a browser shows it as a document. */
 const DOWNLOAD = /^application\/(zip|gzip|x-gzip|octet-stream|x-apple-diskimage)/;
 
 const need = createRequire(path.join(process.cwd(), 'package.json'));
@@ -273,7 +273,7 @@ async function click(link) {
   const res = await request.get(link.target);
   const type = (res.headers()['content-type'] ?? 'no type').split(';')[0];
   if (!res.ok()) return `HTTP ${res.status()}`;
-  if (link.download || DOWNLOAD.test(type)) return null;
+  if (link.download || DOWNLOAD.test(type) || type === 'application/pdf') return null;
   if (!/^(text\/html|application\/xhtml)/.test(type)) return `it opens ${type}, not a page`;
 
   const target = link.target.split('#')[0];
