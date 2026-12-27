@@ -16,6 +16,15 @@ Run one job at a time on the shared Mac. Finish each slice, geometry check or re
 - Record expected shell counts. Moving links need separate shells. Never union them merely to clear a disconnected-shell warning.
 - Inspect the changed joint in section and at the first unsupported layer. For a container check the opening, usable volume and closure separately. Recommend a small physical sample for a new fit.
 
+## Moving creatures
+
+For requested movement, check the creature project's joint library before proposing a new mechanism.
+In Print Studio follow the expedition skill and Admin / Inventory → Joints. Record the matching preset and moving shells.
+Check the requested axis, travel and load against that example. A free hinge cannot guarantee a held pose.
+Resize the host in the recipe. Preserve working gaps in millimetres. Slice the regenerated model at 100%.
+Check retention in an axial section. Sweep the decorated parts together. Inspect support paths for bridges between moving shells.
+Use the actual preset settings. Separate digital clearance from physical release, wear and stability.
+
 ## Inspect the saved project
 
 Confirm the intended printer, nozzle, bed, material and process. Distinguish the full-size A1 from the A1 mini. Check object assignments in each plate's local coordinates. A project-wide bounding box can span several beds.
