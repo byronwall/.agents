@@ -56,6 +56,7 @@ if (!playwright) throw new Error('No Playwright here. Run from a project that ha
 
 const failures = new Map();
 const notes = [];
+const refused = new Map();
 /** One line for each destination and reason, with the first page that has the link. */
 const fail = (href, from, why) => {
   const key = `${href}: ${why}`;
@@ -75,7 +76,8 @@ async function each(items, work) {
 }
 
 const browser = await playwright.chromium.launch();
-const request = await playwright.request.newContext();
+// As a browser asks: some addresses answer other clients with plain text.
+const request = await playwright.request.newContext({ extraHTTPHeaders: { accept: 'text/html,*/*' } });
 
 /** Each visit is a first visit: a page that remembers the last one can show other links. */
 async function visit(work) {
@@ -334,7 +336,10 @@ if (opt.external)
       const type = (res.headers.get('content-type') ?? 'no type').split(';')[0];
       // Many sites refuse automated visits, so only a page that is gone is a dead link.
       if ([404, 410].includes(res.status)) fail(url, from, `HTTP ${res.status}`);
-      else if (!res.ok) notes.push(`${url} (on ${from}) refused the check: HTTP ${res.status}`);
+      else if (!res.ok) {
+        const why = `${new URL(url).host} refused the check with HTTP ${res.status}`;
+        refused.set(why, (refused.get(why) ?? 0) + 1);
+      }
       else if (/json|xml$|text\/plain/.test(type) && !/xhtml/.test(type))
         fail(url, from, `it opens ${type}, not a page`);
     } catch (error) {
@@ -345,6 +350,7 @@ if (opt.external)
 await browser.close();
 if (unopened) notes.push(`${unopened} pages were not opened. Raise --max-pages to open them.`);
 if (unclicked) notes.push(`${unclicked} links to alike pages were not clicked. Raise --sample to click them.`);
+for (const [why, n] of refused) console.log(`NOTE ${why}: ${n} links not checked`);
 for (const line of notes) console.log(`NOTE ${line}`);
 for (const [line, from] of failures) console.log(`FAIL ${line} (on ${from})`);
 console.log(

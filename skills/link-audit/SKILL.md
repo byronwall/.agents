@@ -55,7 +55,7 @@ Run the audit again until it reports 0 failed.
 
 1. Copy `check-links.mjs` to the repo's `scripts/` and add a package script, `check:links`. Add `playwright-core` as a dev dependency if the repo has no Playwright.
 2. **In CI, on each pull request:** build at the live base path, serve the build, and run `check:links http://localhost:<port> --as https://<live site>`. Leave out `--external`, so that another site cannot fail a pull request. Put it in a job that the branch rule requires; a new job is not required by default.
-3. **In the deploy:** run it on the build before the deploy, then on the live site with `--external` after it.
+3. **In the deploy:** run it on the build before the deploy, then on the live site with `--external` after it. Cloudflare's servers take a new build one after another, so first wait until ten answers in a row name the new build's script (`deployed()` in draftably's `scripts/prove-links.mjs`). Without the wait, the check reads old pages and fails a good deploy.
 4. If the local server does not run a service that the live site has (accounts, an API), serve a stand-in page for its pages. Use `--skip` only when you cannot, and say what it leaves out.
 5. Install the browser with `playwright-core install chromium-headless-shell`.
 6. Put the bug back, run the check, and see it fail. Then restore the fix. A check that has not failed once is not proven.
