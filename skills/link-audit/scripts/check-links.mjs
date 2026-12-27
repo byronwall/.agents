@@ -83,8 +83,11 @@ const request = await playwright.request.newContext({ extraHTTPHeaders: { accept
 async function visit(work) {
   const context = await browser.newContext();
   try {
-    // The check's own visits are not traffic.
+    // The check's own visits are not traffic, and it reads words, so pictures only slow it down.
     await context.route(/googletagmanager\.com|google-analytics\.com|plausible\.io/, r => r.abort());
+    await context.route(/\.(png|jpe?g|gif|webp|avif|mp4|webm|mov|woff2?)(\?|$)|\/_next\/image/i, r =>
+      r.request().isNavigationRequest() ? r.continue() : r.abort(),
+    );
     return await work(await context.newPage());
   } finally {
     await context.close();
@@ -301,7 +304,7 @@ async function click(link) {
     // A link in changing content (a feed) can be gone; its address was checked above.
     if (!clicked || address(new URL(link.target)) === address(before)) return null;
     const left = await page
-      .waitForURL(url => address(url) !== address(before), { timeout: 8000, waitUntil: 'load' })
+      .waitForURL(url => address(url) !== address(before), { timeout: 15000, waitUntil: 'commit' })
       .then(() => true)
       .catch(() => false);
     if (!left) return address(new URL(want.at)) === address(before) ? null : 'the click went nowhere';
