@@ -81,7 +81,7 @@ ordering argument.
 - **Three workers at a time.** Start the next one when one ends. Do not raise
   this because usage is left: only one heavy job runs at a time, so more workers
   wait in line, and each wait over 5 minutes reloads a whole conversation. That
-  was about 25% of the cost.
+  was about 34% of the cost.
 - Start no worker while `heavyq status` shows memory pressure above normal.
 - **A worker ends when its PR is open.** 23% of worker cost came after that
   point. You watch CI: one `gh pr checks <n> --watch` in the background for each
