@@ -1,6 +1,6 @@
 ---
 name: prepare-print
-description: Prepare or review a Bambu Studio 3MF, check a Bambu A1 plate, remix an articulated toy, or compare filament and time before printing. Use for offline checks and reprints.
+description: Design or review printable 3D models, CAD parts and articulated toys. Prepare Bambu Studio 3MF files, check A1 plates and compare filament and time offline.
 ---
 
 # Prepare a print
@@ -8,6 +8,17 @@ description: Prepare or review a Bambu Studio 3MF, check a Bambu A1 plate, remix
 Keep this workflow offline. Stop at review. Never connect to a printer, read live AMS status, upload, or start a print through this skill.
 
 Run one job at a time on the shared Mac. Finish each slice, geometry check or render before starting another. Reuse saved results for an unchanged project, slicer version and settings. Check the input hash and record it with the results.
+
+## Choose the 3D modeler and reviewer
+
+Follow the 3D modeling exception in `~/.agents/AGENTS.md` before assigning geometry work. Unless Byron specifies otherwise, only Opus and Astra may model or judge geometry.
+
+| Session | Builder | Preferred independent reviewer |
+|---|---|---|
+| Claude | Opus 5.6 | GPT-6.3 Astra |
+| Codex | GPT-6.3 Astra | Opus 5.6 |
+
+For a new design or substantial revision, request one focused review when available and permitted. Give the other model the brief, dimensions and matching one-color views of the export. Include joint sections and moved poses when relevant. Omit the maker's name and preferred answer. Ask what looks wrong, what could bind or break, and which change would help most. Check that change on the revised export. Keep blind trials independent until the designs are frozen.
 
 ## Select the geometry
 
@@ -20,7 +31,11 @@ Run one job at a time on the shared Mac. Finish each slice, geometry check or re
 
 For requested movement, check the creature project's joint library before proposing a new mechanism.
 In Print Studio follow the expedition skill and Admin / Inventory → Joints. Record the matching preset and moving shells.
-Check the requested axis, travel and load against that example. A free hinge cannot guarantee a held pose.
+Name the fixed part and moving part. Specify allowed rotations and translations in the parent frame, travel, load and any required return or holding force. A free hinge cannot guarantee a held pose.
+Distinguish a fixed pose, an available mechanism and an experimental design. Check the current grammar and an actual example before writing a recipe.
+For Print Studio beads, omit `angle`. Join only the top of the spoke to the host. Keep the moving rim clear throughout its sweep. Check the remaining wall and finger access.
+Inspect neutral, intermediate and extreme poses on the exported shells. Keep the eyes, pupils, muzzle and mouth together on the intended moving head. A visible feature can belong to the wrong shell.
+Check foot contact and balance for each animal after sizing and posing. A layout that works on one body can tip another.
 Resize the host in the recipe. Preserve working gaps in millimetres. Slice the regenerated model at 100%.
 Check retention in an axial section. Sweep the decorated parts together. Inspect support paths for bridges between moving shells.
 Use the actual preset settings. Separate digital clearance from physical release, wear and stability.

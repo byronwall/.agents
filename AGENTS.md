@@ -143,6 +143,15 @@ Rules:
 - Move up one tier when a worker fails twice on the same step or reports that the task needs judgment. Do not start at the higher tier "to be safe".
 - Byron's explicit model choice always wins.
 
+### 3D modeling exception
+
+Byron's explicit model choice wins. Otherwise this rule overrides the general tiers, retry escalation and frontier selection above.
+
+- In Claude, use Opus 5.6 (`claude-opus-5-6`). In Codex, use GPT-6.3 Astra (`gpt-6.3-astra`) at High reasoning.
+- Only these two models may design, sculpt, edit or judge 3D geometry, including CAD, procedural models, creature recipes and joint design. Apply this to the main session and every worker. If the current model differs, route the modeling work to the named model. If unavailable, use the other approved model when permitted. If neither is available, report the blocker. Do not silently substitute another model.
+- For a new design or substantial revision, seek an independent review from the other model when available and permitted. Give it the brief and actual views. Ask for the most useful concrete improvements. The builder decides what to change and checks the result. If review is unavailable, continue with the approved builder and disclose the gap.
+- Use `prepare-print` for printable models. Routine file handling and running prescribed checks without design judgment follow the general rules.
+
 ## Mentioned threads: new session, not a revive
 
 When Byron mentions another thread or session (an `@[...]` mention, a link, or a title) and gives work for it, start a NEW session for that work. Do not send the work to the old thread.
