@@ -38,7 +38,7 @@ An idea goes on the list only if it passes all six checks.
 4. **Fits the window.** The run can reach its gate before the reset with the
    usage that is left. If it cannot, cut it to the largest milestone that can.
    Name the point where the run stops. Usage that is left is not a reason to go
-   on: in the Dec 25 sweep, the last 64% of the tokens closed 30% of the issues.
+   on: in the Dec 25 sweep, the last 66% of the tokens closed 30% of the issues.
 5. **Lasting value.** The result ships, unblocks other work, or removes a real
    risk. A report that nobody reads does not count. Work that a cheaper model
    will do well next week is low value now.

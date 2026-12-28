@@ -10,7 +10,7 @@ stop and show what is left.** This session is the orchestrator. It triages,
 starts workers, reads diffs, merges and reports. Workers write the code.
 
 The rules come from the Dec 25 sweep (planning TASK-0257): 127 → 8 issues, 109
-PRs, 84 agents. The first 36% of the tokens closed 90 issues. The other 64%
+PRs, 84 agents. The first 34% of the tokens closed 90 issues. The other 66%
 closed 39, because most later PRs fixed findings from the sweep's own reviews.
 
 Use `gh-stack` for stack commands. This skill's rules win over
@@ -83,7 +83,7 @@ ordering argument.
   wait in line, and each wait over 5 minutes reloads a whole conversation. That
   was about 25% of the cost.
 - Start no worker while `heavyq status` shows memory pressure above normal.
-- **A worker ends when its PR is open.** 22% of worker cost came after that
+- **A worker ends when its PR is open.** 23% of worker cost came after that
   point. You watch CI: one `gh pr checks <n> --watch` in the background for each
   PR. Wake the worker only for a failure that needs its context.
 - One group per worker. Never give a finished worker a new group: its context
@@ -164,7 +164,7 @@ Add `--skip owner/repo#N` for each PR that another session merged.
 
 | Dec 25 baseline | |
 | --- | ---: |
-| Cost of reloads after a wait | 26% |
-| Worker cost after its first PR opened | 22% |
+| Cost of reloads after a wait | 34% |
+| Worker cost after its first PR opened | 23% |
 | PRs that closed no issue | 63 of 109 |
 | Times one question was repeated | 18 |

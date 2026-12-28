@@ -28,8 +28,9 @@ most 3 rounds. Run round 2 or 3 only if the round before found a real break.
 - If round 3 still breaks with harm `wrong`, `exposure` or `loss`, push the
   branch, open no PR, and report it as parked.
 
-**Checks.** Do not wait more than you must: after 5 minutes idle your whole
-conversation loads again.
+**Checks.** Do not wait more than you must. Put **one** wait in each message, of
+4 minutes or less. Two waits in one message run back to back, your cache
+expires, and your whole conversation loads again.
 - While you work, run only the tests for the files you changed.
 - Before the push, run typecheck, lint and those tests once. CI runs the full
   suite. Run a heavy suite here only if CI does not have it.

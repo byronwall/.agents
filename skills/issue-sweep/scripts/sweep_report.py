@@ -3,7 +3,7 @@
 
 sweep_report.py owner/repo ... --session <dir> --since <ISO> [--until <ISO>] [--skip owner/repo#N ...]
 <dir> is ~/.claude/projects/<project>/<session-id>, with its .jsonl beside it.
-Cost uses API price ratios: cache read 0.1, cache write 1.25 (2 for one hour), output 5.
+Cost uses API price ratios: cache read by model (READ), cache write 1.25 (2 for one hour), output 5.
 """
 import argparse, datetime as dt, glob, json, re, subprocess
 
@@ -16,6 +16,9 @@ ap.add_argument('--skip', nargs='*', default=[], help='PRs that other sessions m
 A = ap.parse_args()
 T = lambda s: dt.datetime.fromisoformat(s.replace('Z', '+00:00'))
 since, until = T(A.since), T(A.until) if A.until else dt.datetime.now(dt.timezone.utc)
+# cache read price as a share of the input price: platform.claude.com/docs/en/about-claude/pricing
+READ = [(r'(fable|mythos)-5-[12]', .025), (r'(opus|sonnet)-5-[56]', .05)]
+read_price = lambda model: next((v for k, v in READ if re.search(k, model or '')), .1)
 inside = lambda s: bool(s) and since <= T(s) < until
 
 
@@ -56,7 +59,7 @@ for f in [main] + glob.glob(A.session.rstrip('/') + '/subagents/*.jsonl'):
             w, rd = u.get('cache_creation_input_tokens', 0), u.get('cache_read_input_tokens', 0)
             h = (u.get('cache_creation') or {}).get('ephemeral_1h_input_tokens', 0)
             wc = 2 * h + 1.25 * (w - h)
-            c = u.get('input_tokens', 0) + .1 * rd + wc + 5 * u.get('output_tokens', 0)
+            c = u.get('input_tokens', 0) + read_price(m.get('model')) * rd + wc + 5 * u.get('output_tokens', 0)
             mine += c
             after += c if opened_pr else 0
             # most of a large context written again after 5 idle minutes: the cache was gone
