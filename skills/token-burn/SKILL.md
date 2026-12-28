@@ -1,6 +1,6 @@
 ---
 name: token-burn
-description: "Find work worth spare usage on the strongest frontier model before the weekly limit resets: survey repos and tasks, verify top picks, write a ranked list with a run prompt. Use for `/token-burn`, \"I have spare usage\", \"burn tokens\", \"what should Fable work on\". Not for running a pick."
+description: "Find work worth spare usage on the strongest frontier model before the weekly limit resets: survey repos and tasks, verify top picks, write a ranked list with a run prompt. Use for `/token-burn`, \"I have spare usage\", \"burn tokens\", \"what should Fable work on\". Not for running a pick, or for a burn on open issues (`issue-sweep`)."
 ---
 
 # Token Burn
@@ -10,6 +10,11 @@ and Byron's attention. The best idea turns many tokens into a result that a
 cheaper model could not reach, and it needs Byron only at the start and at the end.
 
 This skill finds and prepares that work. It does not run it.
+
+**If Byron asks for a burn on issues** ("token burn issue sweep", "burn down the
+issues", "resolve all the issues"), stop here and use `issue-sweep`. The issues
+are the list, so there is nothing to survey. Issue work rarely has a frontier
+delta: most of it goes to Sonnet and Opus workers.
 
 ## The bar
 
@@ -32,6 +37,8 @@ An idea goes on the list only if it passes all six checks.
    remaining question becomes a pre-flight question (see "Report").
 4. **Fits the window.** The run can reach its gate before the reset with the
    usage that is left. If it cannot, cut it to the largest milestone that can.
+   Name the point where the run stops. Usage that is left is not a reason to go
+   on: in the Dec 25 sweep, the last 64% of the tokens closed 30% of the issues.
 5. **Lasting value.** The result ships, unblocks other work, or removes a real
    risk. A report that nobody reads does not count. Work that a cheaper model
    will do well next week is low value now.

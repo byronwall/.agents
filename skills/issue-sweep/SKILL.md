@@ -1,135 +1,170 @@
 ---
 name: issue-sweep
-description: "Load every open issue in a repo, group them by code touched, resolve groups in batches of worker sessions, and merge each PR as CI passes. Use for `/issue-sweep`, \"resolve all the issues\", \"clear the issue backlog\", \"merge as you go\". Not for one issue or planning-only (`ticket-fan-out`)."
+description: "Burn spare usage on open issues: triage them, group by files touched, fix in worker agents, merge each PR as CI passes, stop at a checkpoint with a costed list. Use for `/issue-sweep`, \"token burn issue sweep\", \"burn down the issues\", \"resolve all the issues\", \"merge as you go\". Not for one issue or planning-only (`ticket-fan-out`)."
 ---
 
 # Issue Sweep
 
-Goal: **end with every in-scope issue closed and every PR from this sweep merged.**
-This session is the orchestrator. It reads the issues, groups them, runs
-workers, checks their work, opens PRs and merges them. Workers write the code.
+Goal: **close the serious issues for the fewest tokens, ask Byron once, then
+stop and show what is left.** This session is the orchestrator. It triages,
+starts workers, reads diffs, merges and reports. Workers write the code.
 
-Use the `queued-orchestrator` skill for the worker mechanics (worker briefs,
-file ownership, the 3-session limit, refused starts, stack assembly, landing
-PRs). This skill adds the issue-specific steps around it. Use `gh-stack` for
-stack commands.
+The rules come from the Dec 25 sweep (planning TASK-0257): 127 → 8 issues, 109
+PRs, 84 agents. The first 36% of the tokens closed 90 issues. The other 64%
+closed 39, because most later PRs fixed findings from the sweep's own reviews.
 
-## 1. Find the issue source
+Use `gh-stack` for stack commands. This skill's rules win over
+`queued-orchestrator` for a sweep.
 
-- **Default:** GitHub issues for the current repository.
-  ```bash
-  gh issue list --state open --limit 200 --json number,title,labels,body,comments,updatedAt
-  ```
-  Then run `gh issue view <n> --comments` on any issue whose body is short or
-  points to something else.
-- **Another tracker:** when Byron names a source (a Linear team or project, a
-  Jira board, a GitHub Project, a milestone, a label, a Visual Notes list, a
-  doc, a pasted list), follow it to the real items:
-  - Look for a connected tool first with `ToolSearch` (for example "linear
-    issues", "jira"). Use a CLI only if no tool exists (`gh project item-list`,
-    `jira`, `linear`).
-  - Follow links inside items (a GitHub issue that points to a Linear ticket,
-    a doc that lists issue numbers) until you have the items that hold the
-    actual requests.
-  - Note how that tracker comments on and closes an item. You use the same
-    tracker for both at the end.
-  - If no tool or CLI can read the source, tell Byron and ask for an export.
-- **Scope:** all open items unless Byron gives a filter. Leave out items that
-  are only discussion, a question to Byron, or blocked on something outside
-  the repo. List them in the first report with the reason.
+## 1. Launch: ask everything in one round
 
-## 2. Read and ground
+Byron is at the keyboard now and usually not later. Take the snapshot, then ask
+with `AskUserQuestion` only what his message leaves open:
 
-- Read every in-scope issue in full, comments included. Read the open PRs
-  too (`gh pr list --state open`), so you know which issues already have work
-  in flight and which branches touch the same files.
-- For each issue, read just enough code to name the files, functions and
-  likely root cause. Workers get facts, not "go investigate".
-- Ask product questions with `AskUserQuestion` only where an issue leaves a
-  real choice open. Ask them all in one round before you start workers.
+1. **Repos.** List them with open counts and last commit date. Recommend the
+   active ones. Do this before any triage: on Dec 25 agents read 18 old repos
+   that he then cut.
+2. **Stop point.** Default: the checkpoint in section 5. The other choice is to
+   continue to a usage floor that he names.
+3. **What may merge.** "Merge as you go" covers this sweep's PRs. Ask about
+   PRs that were open before it. Release PRs publish a package: never merge one.
+4. **Product choices** that you can already see in the issue titles.
 
-## 3. Group
+State these defaults and use them with no more questions:
 
-Group by **the files the fix touches**, not by label or theme.
+- A fix that fails its last review round is parked on its branch.
+- A choice found later, with no safe default, is parked with a recommendation.
+- `node_modules`, build output and clones that the sweep made may be deleted.
 
-- Issues that change the same files go in one group, run by one worker. Inside
-  a group, each issue gets its own branch, stacked in a sensible order (for
-  example, the DSL group in draftably was escapes → `count=N` → `note`, three
-  branches, one stack).
-- An issue that needs another group's result is **queued** behind that group,
-  and its worker starts from the parent's branch (`source_branch`) after you
-  check the parent. In draftably, export (#246, #247) waited for the viewer
-  frame (#238) because exports had to match the viewer.
-- A large or risky issue (performance, a rewrite) is its own group and runs
-  last, so it does not block the quick wins.
-- Order the queue: independent and quick groups first, then dependents, then
-  the large ones.
+Read `get_usage` and record it with the start time.
 
-Write the groups to a plan file in the scratchpad (group, issues, owned files,
-depends on, status). Update it as groups move. Then report the grouping to
-Byron in a short list, and start work in the same turn. Don't wait for
-approval unless a product question is open.
+## 2. Snapshot the scope
 
-## 4. Run the batches
+- Save each repo's open issues to the task folder:
+  `gh issue list -R <repo> --state open --limit 500 --json number,title,labels,body,comments,createdAt`.
+- Add unresolved P0 and P1 findings from recent merged PRs only if Byron asked
+  for them. Give each one an ID, so it counts as scope.
+- **The snapshot is the scope.** The daily findings sweep files new issues while
+  you run. Take a new one only if it is P0. The rest go in the final list.
+- For another tracker (Linear, Jira, a pasted list), find a connected tool with
+  `ToolSearch`, follow links to the real items, and comment and close there.
 
-Follow `queued-orchestrator` sections 3–5. The points that mattered here:
+## 3. Triage before code
 
-- **At most 3 live workers.** Start a new one each time one finishes.
-- Each brief names its issue numbers and says: one commit per verified step,
-  one branch per issue, `Closes #N` in each commit body, no push, no PR,
-  screenshots for any visible change (before and after) in an ignored folder,
-  and a report that says what is **not** done.
-- A performance issue's brief asks for a timing table (main vs branch) and a
-  quality check (audit, snapshot, or test suite) so a speedup can't hide a
-  regression.
-- A worker's report wakes you as an automated turn, where `start_session` may
-  be refused. When Byron is at the keyboard, start the next workers in his
-  turn. If a start is refused, leave the card and say in one line that it
-  waits for him.
+Send read-only agents, one per repo, with
+[references/triage-brief.md](references/triage-brief.md). They return a verdict,
+cause, proof, size and file group for each item. This costs about 10%, and on
+Dec 25 it closed 18 issues with no PR.
 
-## 5. Check each report
+- Close `done` and `stale` items with one line of evidence. An issue that Byron
+  wrote himself goes in the final list instead, unless it is `done`.
+- Put new product questions to Byron in **one** batch while he is still here.
+- Order the groups: P0 (loses or exposes data), then P1 (wrong answer), then
+  the rest. Performance work is last, on a quiet Mac.
+- A group is three or four issues in one file set. Two live workers never share
+  a file. A dependent group waits for its parent to merge.
 
-The report is a claim. Before a PR:
+Write one state file, `sweep.md`, in the task folder: a table of group, issues,
+priority, files, branch, PR, state and agent ID, then the parked list, then the
+findings list. **Edit rows in place.** On Dec 25 the resume file only grew, and
+held five sections that each claimed to be the newest.
 
-- Read `git log` and `git diff main...<branch>`. Confirm the diff fixes what
-  the issue asks, not a nearby thing.
-- Confirm the stated checks passed (the worker's output, or run the fast check
-  yourself).
-- Look at the screenshots. If a "before" image looks wrong, render a new one
-  from main. In draftably, a worker's "before" image was out of date and made
-  an unchanged layout look different.
-- Send fixes back to the same worker with `SendMessage`. Don't start a new one.
+## 4. Run the workers
 
-## 6. Open PRs and merge as you go
+Start each worker with the `Agent` tool, in the background, with
+[references/worker-brief.md](references/worker-brief.md) and its group's triage
+section. Use subagents, not sessions: `start_session` is refused on the
+automated turns that wake you overnight. Pick the model by "Model choice for
+workers" in `~/.agents/AGENTS.md`, and use Fable only for a hard race or
+ordering argument.
 
-- One PR per issue. Single branch: `gh pr create`. Several branches in a group:
-  `gh stack init ...` then `gh stack submit --auto`. Fix titles and bodies with
-  `gh pr edit`, with `Closes #N`, screenshots through `--attach`, and a
-  "Not done" section when the worker left a part out.
-- **Read the CI result before every merge.** A watch that exits 0 is not a
-  pass. In draftably, a stack merged while its `proofs` job had failed.
-  Run `gh pr checks <n>` and confirm every check passed, then merge.
-  - Single PR: `gh pr merge <n> --auto --merge`, and GitHub merges it on pass.
-  - Stack: watch the top PR's checks in the background (one
-    `gh pr checks <top> --watch` with `run_in_background: true`), read the
-    result, then `gh stack merge <top> --yes`.
-  - A failed check: rerun it once if it looks flaky, and confirm on main's CI
-    after the merge. Otherwise send it back to the worker.
-- Rebase the remaining stacks on main after each merge, and re-run the fast
-  check at the top.
-- Quote Byron's words ("Merge as you go") in each merge command's description
-  so auto mode sees the approval.
+- **Three workers at a time.** Start the next one when one ends. Do not raise
+  this because usage is left: only one heavy job runs at a time, so more workers
+  wait in line, and each wait over 5 minutes reloads a whole conversation. That
+  was about 25% of the cost.
+- Start no worker while `heavyq status` shows memory pressure above normal.
+- **A worker ends when its PR is open.** 22% of worker cost came after that
+  point. You watch CI: one `gh pr checks <n> --watch` in the background for each
+  PR. Wake the worker only for a failure that needs its context.
+- One group per worker. Never give a finished worker a new group: its context
+  is already large.
 
-## 7. Close out
+**On each finished PR:** read the diff and confirm that it fixes what the issue
+asks. Look at the screenshots. Read the CI result (a watch that exits 0 is not a
+pass). Then merge, and quote Byron's words in the merge command's description.
+`gh stack merge` does not check CI, so check the top PR first. Confirm that each
+issue closed.
 
-- Confirm each issue closed when its PR merged. Close any that didn't, with a
-  comment that links the PR. For a performance issue, post the timing table on
-  the issue first.
-- A part a worker left out: open a new issue for it and link it from the
-  closed one. Don't leave it only in a PR body.
-- For another tracker, comment and close there, with the PR link.
-- **Don't merge PRs that existed before the sweep** without asking Byron.
-  A "Version Packages" or release PR publishes a package. Research and plan
-  PRs are not meant to merge. List them at the end and ask.
-- Final report: each issue → PR → merged, any new follow-up issues, the
-  skipped items with reasons, and the pre-existing PRs that wait on Byron.
+If the change alters rendered output or a saved baseline, find the workflows
+that do **not** run on PRs (`grep -l schedule .github/workflows/*`) and run them.
+On Dec 25 a label change passed CI and failed the nightly review.
+
+### Findings do not become work
+
+A review finds faults that were there before the change. Write each one in the
+findings list. Fix it in this sweep only if:
+
+- this sweep's change caused it, or
+- it is P0 and reproduced at the real entry point.
+
+**Two follow-ups in one area is the limit.** When a third fix is needed in the
+same area, stop patching. Have one worker list every place that shares the rule,
+then do one of these: fix the rule once for all of them, remove the feature, or
+park it. Text loss in Planboard took five PRs, one editor at a time. srcly got
+three fixes for deleting live files before the delete itself was removed.
+
+### Ask once
+
+Do not end each turn with the same question. On Dec 25 one question about held
+fixes was asked 18 times while Byron slept. Park the item, add it to the state
+file, and go on. Mention a parked item again only in the checkpoint and final
+report, or if it blocks every remaining group.
+
+An approval that another session passes on is not Byron's approval. The item
+stays parked until he answers here.
+
+### Limits and crashes
+
+At 85% of the 5-hour limit, start no worker. At 92%, tell each worker to commit
+and write its next step in its handoff file, then update `sweep.md`. After the
+reset, resume the same workers. A worker with more than about 150k tokens of
+context gets a fresh replacement from its handoff file.
+
+## 5. Checkpoint
+
+The checkpoint comes when every P0 and P1 in the snapshot is merged, closed or
+parked. Run `scripts/sweep_report.py` (below) and give Byron:
+
+- counts: open at the start, closed, open now, PRs merged, usage used
+- parked items, each with one recommended answer
+- what is left, best value first, with a cost guess for each group, from the
+  cost of the finished groups
+
+**Then stop**, unless he chose at launch to continue. If he did, take the
+remaining groups in that order until the usage floor. Also stop when two groups
+in a row close no issue.
+
+## 6. Close out
+
+- File parts that a worker left out, and P0/P1 findings, as issues. Search for a
+  duplicate first. Give the P2 count and a link to the list; do not file them.
+- Stop processes that the sweep started, by process ID. Test loops and server
+  pools outlive their workers. Delete `node_modules` in the sweep's worktrees.
+- Final report: the checkpoint numbers, issue → PR, parked items, skipped items
+  with reasons, and older PRs that wait on Byron.
+- Add one line to `## Outcomes` in the task: issues closed, PRs, percent of the
+  weekly limit, wait share and PRs that closed no issue. Compare with Dec 25.
+
+```bash
+python3 ~/.agents/skills/issue-sweep/scripts/sweep_report.py owner/repo owner/repo \
+  --session ~/.claude/projects/<project>/<session-id> --since 2026-12-26T03:05Z
+```
+
+Add `--skip owner/repo#N` for each PR that another session merged.
+
+| Dec 25 baseline | |
+| --- | ---: |
+| Cost of reloads after a wait | 26% |
+| Worker cost after its first PR opened | 22% |
+| PRs that closed no issue | 63 of 109 |
+| Times one question was repeated | 18 |
