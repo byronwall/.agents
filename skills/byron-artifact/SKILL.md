@@ -36,6 +36,13 @@ Byron reads these pages to understand a large change or a pile of evidence fast,
   5. **Where it came from.** The pitch, the intent and the mockup rounds come after the evidence, not before it.
   6. **Try it**, with the exact command and URL, and no feature flag or setting a reader has to know about.
   7. **Making it real**, then **What it leaves behind**. Every planned row that isn't fully built has a row there, and the leftover row links back to it; have the page's script log a console error when one is missing.
+- **A findings handoff leads with the findings, and asks its owner nothing.** When the page hands a set of bugs or problems to the people who will fix them:
+  1. The problems come first, then where they sit (the map or explorer), then how they were found, then the fixes, then open questions, then what isn't covered.
+  2. Each problem shows highlighted code, a small table of the data it runs on, the expected result right beside the actual one with the wrong cells marked, one line on why, and a script to run plus the fix to copy. Run every example before publishing and build the tables from the output.
+  3. The search part gives the steps in order and follows one finding from start to finish, so readers see it can be repeated.
+  4. An interactive tool gets its own artifact, linked from the page. On the page, explain it with a zoom sequence from the whole view down to one item, and say that it's live.
+  5. No internal IDs. Every pull request or issue number is a link with a few words. Have the build fail on a bare ID.
+  6. Recommendations and choices for the page's owner go in a separate file, never on the page.
 - **Name page sections "Section N" when the items are "parts".** Two numbered sequences both called "part" make links like "part 6" ambiguous.
 - **"Who notices":** a Who / What happens / Action needed table in users' terms.
 - **Close with "What it leaves behind":** a table of What / Kind / From / Tracked / Next move, where Kind is a red **Gap** (people hit it once this lands; raise it now) or a blue **Future work** (capture it so it isn't lost). Say nothing is tracked unless the row says so.

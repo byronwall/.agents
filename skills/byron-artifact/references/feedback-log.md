@@ -94,3 +94,14 @@ A proposal to remove an observability system, built from a single planning one-p
 - A small usage count he hadn't known was interesting, but "we don't necessarily need to put it in the proposal here."
 - Done when: "lines of code on this is just not that helpful. If the skill is prompting that to be included, we should go revise the skill. These static analysis driven metrics are only useful in certain scenarios." Measures became behaviour on a running system.
 - The separate part for the one open choice worked: "I like that we're specifically calling out [that choice]."
+
+## Findings handoff page (December 28, 2026)
+
+A page handing a set of bugs, their fixes and an explorer to another team. The first version explained the work and helped Byron decide what to do with it. He recorded a walkthrough of it.
+
+- Each finding: "I want the query to have syntax highlighting… I want a data table for each one. And just a touch more information." The expected and actual results had to sit closer together. "Getting this well communicated is I think the most important thing."
+- Order: "flip this around so that we've got the practical, here are the problems," then the map of where they are, then how they were found.
+- The search needed "a bit more detail or content about exactly how it was done. That way people understand it's a repeatable process."
+- The interactive map "just looks like it's static": "zoom into it and show that it's got like really rich details when you zoom in." He also wanted it served as its own artifact, so "people can go explore."
+- IDs: "people don't know what the IDs are," and numbers should be links.
+- Audience: the page "switches over to more like operational questions for me to answer, rather than just info to handoff… I want this artifact to be exclusively focused on info to handoff."
