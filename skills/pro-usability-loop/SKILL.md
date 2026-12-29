@@ -12,7 +12,7 @@ Two rules shape everything:
 - **Pro lives in its own sandbox.** It clones, builds, runs, and drives the app with its own browser. Never Chrome integration, a browser connector, or anything on Byron's machine; the GitHub connector is allowed only to fetch a private repo's source. Pro solves its own setup problems.
 - **Pro is a context machine.** After an hour of hands-on work it can write more dense, accurate context than any other agent. The decision is the headline; the **context dossier** is the main product.
 
-The evidence for these rules is in [references/srcly-retro.md](references/srcly-retro.md) (Srcly, three runs).
+The evidence for these rules is in [references/srcly-retro.md](references/srcly-retro.md) (srcly, three runs).
 
 ## The loop
 

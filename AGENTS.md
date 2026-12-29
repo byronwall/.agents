@@ -326,6 +326,8 @@ When Byron mentions another thread or session (an `@[...]` mention, a link, or a
 
 These rules apply to all prose you write: docs, commit messages, PR descriptions, reports, and replies.
 
+Write the product name `srcly` in lowercase everywhere: UI text, page titles, headings, docs, posts, alt text, and the first word of a sentence. Never write "Srcly" or "SRCLY". Environment variables such as `SRCLY_CACHE_DIR` keep their capitals. Correct an old "Srcly" when you edit near it. Do not change recorded raw output or archived research.
+
 Follow ASD-STE100 Simplified Technical English for technical text:
 
 - Use approved words only. Each word has one meaning.

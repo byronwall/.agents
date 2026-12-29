@@ -1,6 +1,6 @@
 # Study prompt template
 
-The first Pro run on a target, in a new chat. Replace every `<…>`. Delete a section only when it truly does not apply. Target prompt length, with the output contract pasted in: about 1,500–2,000 words. The Srcly Study was 3,500 words; the extra length bought breadth that later runs did not use. The output should be the opposite: as long as the dossier needs.
+The first Pro run on a target, in a new chat. Replace every `<…>`. Delete a section only when it truly does not apply. Target prompt length, with the output contract pasted in: about 1,500–2,000 words. The srcly Study was 3,500 words; the extra length bought breadth that later runs did not use. The output should be the opposite: as long as the dossier needs.
 
 ````markdown
 # Hands-on evaluation of <product> — <feature or workflows>

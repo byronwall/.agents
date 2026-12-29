@@ -1,4 +1,4 @@
-# Retro: the Srcly UX Evaluation chat
+# Retro: the srcly UX Evaluation chat
 
 One chat, 2026-11-22 to 2026-11-23.
 

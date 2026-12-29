@@ -5,7 +5,7 @@ Pick the type from one question: what is the strongest real thing this project c
 | Type | Use when | Hero | Example |
 |---|---|---|---|
 | **Live demo** | The product, or a recording of it, runs in the browser with static files | The real product in a bounded frame, already loaded with demo data, with one obvious gesture to try | explorEDA (order book filters 500 rows to 167), Context Recorder (a 48 s session plays with marks, captions and inspector) |
-| **Own output** | The tool makes a visual from code or data, and it can run on its own repo at build time | The tool's output on its own source, rendered as HTML from build-time JSON, with a switch and a hover readout | Srcly (a treemap of its own 1,136 files, recolor by complexity, commits or findings) |
+| **Own output** | The tool makes a visual from code or data, and it can run on its own repo at build time | The tool's output on its own source, rendered as HTML from build-time JSON, with a switch and a hover readout | srcly (a treemap of its own 1,136 files, recolor by complexity, commits or findings) |
 | **Screenshot tour** | The app needs a server or database, and has a few main areas | Headline beside a tour: tabs, one screenshot per tab with numbered markers and matching notes | Visual Notes (7 tabs, markers highlight on hover, `#tour/<id>` deep links) |
 | **Page-by-page reference** | The app has many views and the reader wants depth | First-timer answers on top, then one section per view with route, screenshot and a list of what each part does | Planboard (23 reference sections under the what / why / worth it / how hard blocks) |
 | **Code-first** | A library, CLI or package with no UI of its own | The install line and a short real code sample or real command output, beside what it returns | explorEDA's React section (real files imported with `?raw`, the 3 props of the host boundary) |
@@ -37,7 +37,7 @@ Use this when the app has a server, but its frontend reads only a few GET routes
 
 - Live demo hero, then a gallery of the full app, then Agents and Install (Context Recorder).
 - First-timer blocks, then the page-by-page reference (Planboard).
-- Own-output hero, then the guide, reference generated from the code, and a short "How I built it" (Srcly).
+- Own-output hero, then the guide, reference generated from the code, and a short "How I built it" (srcly).
 - Tour hero, then Agents, then "How it's built" with real numbers (Visual Notes).
 
 ## Signs of the wrong type

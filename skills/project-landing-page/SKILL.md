@@ -7,7 +7,7 @@ user-invocable: true
 
 # Project landing page
 
-Byron gave each of his tools a site in its repo: Context Recorder, Planboard, Srcly and Visual Notes on `byronwall.github.io/<repo>`, explorEDA and Draftably on their own domains. Each one went through a first build, a `/10x` pass and a `/100x` pass, with corrections between them. This skill holds what those rounds taught. Build to the final state on the first try.
+Byron gave each of his tools a site in its repo: Context Recorder, Planboard, srcly and Visual Notes on `byronwall.github.io/<repo>`, explorEDA and Draftably on their own domains. Each one went through a first build, a `/10x` pass and a `/100x` pass, with corrections between them. This skill holds what those rounds taught. Build to the final state on the first try.
 
 Do not ask about scope. Infer the audience, page type and content from the repo, and record each call under **Decisions for you** in the PR. Ask only when one of these is true:
 

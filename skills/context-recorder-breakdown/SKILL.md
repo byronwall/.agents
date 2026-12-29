@@ -68,6 +68,6 @@ For sessions over ~40 minutes or 60 marks, split the ledger's blocks among subag
 - When a session has no Chrome events (older or joined sessions), the brief labels the host **UNRELIABLE**. It comes from macOS context, which has twice named a different tab than the one on screen, so trust the images.
 - Spans carry no user, so other people on the same environment show up in telemetry. Match on time, route and what's on screen. Telemetry `@offset`s assume one continuous recording; for joined sessions, use the segment table in `brief.md`.
 - When the UI and the URLs or telemetry use different names for the same thing, name both once.
-- Transcripts are speech-to-text and mangle names: "Sourcely" is Srcly. Check names against a people list if `notes.md` names one.
+- Transcripts are speech-to-text and mangle names: "Sourcely" is srcly. Check names against a people list if `notes.md` names one.
 - `prep` without a session.json means the session wasn't processed: run Context Recorder's `scripts/process_session.py <session>`.
 - Don't drop low-signal comments to tidy the list. Byron wants exhaustive, and `check` enforces it.

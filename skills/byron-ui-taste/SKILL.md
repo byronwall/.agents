@@ -192,7 +192,7 @@ Byron called the result of these rules "really nice" (Nov 2026, on a master/deta
 
 - Never use `window.alert`, `window.confirm`, or `window.prompt`. Ask for input (a reason, a note, a name) in a popover anchored to the control that started the action, with an auto-sized text area, Enter to submit, and Esc or Cancel to back out. Confirm a destructive action in that popover or with an undo. Show an error as an inline message or a toast. ("Very gross … just terrible", Nov 2026, about a `prompt` dialog.)
 - Interactive states are a must-have, not polish. A UI that lacks them is not complete; do not report it as done. ("Table stakes", Nov 2026.) Every interactive element (button, link, clickable row, tile, toggle, chip, tab, menu item, icon button) has all four:
-  - A visible hover under `@media (hover: hover)`. A one-shade text color shift on small text does not count. Fill the row or the control, or change the color clearly. (Nov 2026: Srcly file links went blue-600 to blue-700 on hover, and Byron saw no hover.)
+  - A visible hover under `@media (hover: hover)`. A one-shade text color shift on small text does not count. Fill the row or the control, or change the color clearly. (Nov 2026: srcly file links went blue-600 to blue-700 on hover, and Byron saw no hover.)
   - A pressed state (`:active`), as slight as it can be and still show: a color change by default.
   - No focus ring, native or custom. Set `outline: none` on focusable controls so the browser's blue ring never shows. Focus shows through the app's own highlight: the selected or active look the control already has, never a style that exists only for focus.
   - The pointer cursor, or a cursor that names the action (`zoom-in`, `grab`, `move`).
@@ -331,7 +331,7 @@ Add these details (adapted from `make-interfaces-feel-better` by Jakub Krehel, M
   - Read "NOT CHECKED" first. It lists controls in closed menus, dialogs, and tabs. Open each with `--open '<css>'` (or `--open 'text=Label'`) and run again. A pass does not cover what it did not check.
   - Apply "root cause" lines first. One base rule can fix many misses.
   - "suggested fix" uses the app's own tokens and syntax: CSS rules, Tailwind classes, or a Panda recipe change. Move it into the shared component or the Controls section, look at it, then run again.
-  - `--within <css>` checks one region. `--ready <css>` waits for a selector first, for an app that loads or scans (Srcly: `--ready '[data-scan-state=ready]'`). The page loads normally; after load, the script blocks non-GET requests and prints them.
+  - `--within <css>` checks one region. `--ready <css>` waits for a selector first, for an app that loads or scans (srcly: `--ready '[data-scan-state=ready]'`). The page loads normally; after load, the script blocks non-GET requests and prints them.
 - Audit control geometry with `node ~/.agents/skills/byron-ui-taste/scripts/audit-controls.mjs --base <url> --pages /,/list`. It lists targets under 24px, mixed heights in a toolbar row, and selections that change font weight. For a visual check, use the `state-sheet` skill: a contact sheet of every control at rest, on hover, with focus, and pressed.
 - Before adding a rule for a selector, search the stylesheet for it. Earlier passes may define the same selector again further down, and the later rule wins. Fix the existing rules in place instead of adding a third.
 - Prove a popover with numbers: the next element's `top` is the same before and after open, and `elementFromPoint` inside the popover hits the popover. A screenshot taken too early can miss it.

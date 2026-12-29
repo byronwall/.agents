@@ -1,6 +1,6 @@
 # Probe prompt template
 
-Every run after the Study. Send it **in the same chat** as the Study, so Pro can reuse its fixtures, revision pairs, ZIP, and results. Replace every `<…>`. Target prompt length, with the output contract pasted in: about 1,500–2,000 words. This is the shape of the Srcly run 3 prompt, which gave the best result in the chat.
+Every run after the Study. Send it **in the same chat** as the Study, so Pro can reuse its fixtures, revision pairs, ZIP, and results. Replace every `<…>`. Target prompt length, with the output contract pasted in: about 1,500–2,000 words. This is the shape of the srcly run 3 prompt, which gave the best result in the chat.
 
 ````markdown
 Continue the <product> evaluation in this chat. Run a **60–75 minute browser-based investigation** of <what changed: the fixes in #… / the new feature> and the workflows they are meant to unlock. This is not a rerun of the whole suite. Don't stop when the known happy paths pass; spend the extra time on adversarial controls, a second setting, and the first place each workflow breaks. Don't pad the run or claim time you didn't spend.
@@ -56,7 +56,7 @@ Don't change <product> code, open issues or PRs, or publish a release. Out of sc
 
 ## Notes for filling it
 
-- Phases sum to 65 minutes; Pro used 63 in the Srcly run. Keep the sum between 60 and 75.
+- Phases sum to 65 minutes; Pro used 63 in the srcly run. Keep the sum between 60 and 75.
 - Section 2's three "wrong" bullets come from [adversarial-patterns.md](adversarial-patterns.md). Pick the ones the fixes could have got wrong.
 - Section 3 comes from the "shape next" item of the last run. Section 2 comes from its "fix now" items, now merged.
-- A short Probe (one fix, one check) is allowed, but still give it minutes and a decision. Without them, Pro stops early (29 minutes in Srcly run 2).
+- A short Probe (one fix, one check) is allowed, but still give it minutes and a decision. Without them, Pro stops early (29 minutes in srcly run 2).
