@@ -32,7 +32,7 @@ For memory, open the list Memory (`page.html#m=memory`): the most on the heap, w
 - **unknown** is time that nothing recorded explains. Say it. Do not guess what it was.
 - A saving comes from a replay of the recording. It is a prediction: prove the fix with `perf.py run`. In a test with real fixes, the predicted saving was 1 to 25% higher than the measured one for the code that was fixed. Side effects on other requests were not reliable.
 - "Do not optimize" is about the time of requests only. Work of a timer can still hold the event loop, and a later request then waits for it.
-- perfly 0.3.0 does not count repeated work. When one function has most of the CPU, count its calls and compare their arguments before you make it faster: often the same call is made many times.
+- perfly 0.3.0 does not count repeated work. When one function has most of the CPU, count its calls and compare their arguments before you make it faster: often the same call is made many times. For Node, `NODE_V8_COVERAGE=DIR node build.js` writes the number of calls of each function. Then log the arguments of the heavy one in a copy of the program.
 - "Move off the loop" means that the code still takes its time for its own request, but the others do not wait for it.
 - "queue behind other work" means that the step was ready and another request's code held the thread. Fix that other code.
 - The end of the output says what the recorder did not see. Read it before you say that something did not happen.
