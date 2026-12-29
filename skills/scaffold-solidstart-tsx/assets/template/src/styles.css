@@ -66,9 +66,14 @@ button {
   cursor: pointer;
 }
 
+:focus {
+  outline: none;
+}
+
 button:hover,
 button:focus-visible,
-li label:hover {
+li label:hover,
+li label:has(input:focus-visible) {
   background: var(--hover);
 }
 

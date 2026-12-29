@@ -40,7 +40,7 @@ Finish “While I ___, I still need to see ___ and use ___.” Name the object, 
 Prefer stable rows, reserved space, dense summaries, exact return points and editing in place. When using byron-ui-taste, flag any hard-rule conflict explicitly. Try a compatible design first.
 
 - Show the trigger on touch. Keep optional previews closed until requested.
-- Let selection follow focus only for cheap, safe single previews. Keep keyboard focus visible and distinct when checked items or committed values must stay put.
+- Let selection follow focus only for cheap, safe single previews. Show keyboard focus with the hover look and no ring. Keep it distinct from checked items and committed values that must stay put.
 - Keep hover timing a local tuning choice. Evidence for 300–500 ms concerns desktop navigation menus. Never delay explicit activation for that timer.
 
 For recommendations, give the default, why it fits, what would change it and one realistic failure test. During implementation, check keyboard, touch, zoom, edge placement, failure and returning to the next object. Report only checks actually run.

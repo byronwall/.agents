@@ -18,7 +18,7 @@ These are follow-ups Byron sent *after* an agent finished a 10x, punch-up, or im
 - [ ] Tables get no totals, sum, or average rows unless the columns are numbers someone adds up. Generic Markdown tables don't. (expanded table: "That's not going to be helpful for the examples we have here.")
 - [ ] Horizontal dividers and rules are kept to a minimum.
 - [ ] No blue-on-blue or other low-contrast pairs in a hero or highlighted area.
-- [ ] No ugly focus ring around a whole chart or canvas. Show focus on the element being operated on.
+- [ ] Show keyboard focus on the element being operated on with its hover look. Keep the chart or canvas itself unmarked.
 - [ ] Filter pills don't overflow into a horizontal scroll. Use a menu, a popover, or wrapping.
 - [ ] No list pane scrolls sideways. Measure `scrollWidth` on every list page with the longest real values. (Nov 2026: one long chip made a whole list scroll.)
 
@@ -33,7 +33,7 @@ These are follow-ups Byron sent *after* an agent finished a 10x, punch-up, or im
 
 ## Stability and interaction
 
-- [ ] Every interactive element shows a visible hover, a pressed state, a focus ring, and the pointer cursor. `audit-states.mjs` exits 0 on each changed screen. (Nov 2026, srcly Capabilities rail: file links and toggles had no visible hover, and Tailwind 4 gave every button the arrow cursor. "Table stakes … a MUST HAVE.")
+- [ ] Every interactive element shows a visible hover that keyboard focus shares, a pressed state, and the pointer cursor. No control has a ring. `audit-states.mjs` exits 0 on each changed screen. (Nov 2026, srcly Capabilities rail: file links and toggles had no visible hover, and Tailwind 4 gave every button the arrow cursor. "Table stakes … a MUST HAVE.")
 
 - [ ] Switching views away and back (Charts → Rows → Charts) leaves the layout intact.
 - [ ] Opening an overlay, mode, or toggle (for example "show all x-ray moves") doesn't shift the layout.

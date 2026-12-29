@@ -50,10 +50,10 @@ Look at every sheet page. Read the flags in the terminal output:
 |---|---|
 | `no hover` | hover pixels equal rest |
 | `no press` | pressed pixels equal hover |
-| `no focus ring` | keyboard focus pixels equal rest, or the element is not focusable |
-| `focus ring may clip at viewport edge` | an outer ring on an element at the window edge |
+| `no visible focus` | keyboard focus pixels equal rest |
+| `focus differs from hover` | keyboard focus pixels differ from both rest and hover |
 
-A flag is a lead, not a verdict. A row with no focus ring may be correct when the list uses J/K keys, but say so.
+A flag is a lead. In a list, tree, menu, or tab row with a selection model, check that focus moves selection. The focus flags skip current items, focusable containers, disabled controls, and text fields. Screenshots hide the caret.
 
 ### 3. Define the system
 
@@ -63,7 +63,7 @@ Write one token block and one state model before you edit any rule. Reuse the ap
 - **Type:** a size scale (for example 10/11/12/13/15/20/24), weights, and line heights.
 - **Space and size:** a 4px space scale, control heights (xs–lg), an icon-button size, and a radius scale.
 - **Motion:** durations (instant 80, fast 120, base 160, slow 240, slower 320 ms) and easings (standard, out, in, in-out). Use explicit property lists, never `transition: all`.
-- **Focus:** color, width, and offset tokens, plus a field halo.
+- **Focus:** reuse the hover tokens.
 
 The state model, applied to every control family:
 
@@ -72,7 +72,7 @@ The state model, applied to every control family:
 | Hover | One step stronger. Wrap it in `@media (hover: hover)` so touch never sticks. |
 | Press | Two steps stronger, plus `scale(0.97)` on compact controls (0.9 on icons, none on rows and tabs). Snap in with the instant duration. |
 | Selected | Accent tint. It switches at once; only hover fades. Selected plus hover deepens the tint. |
-| Focus | Keyboard only (`:focus-visible`). A 2px ring outside compact controls, and inset (negative offset) on rows and full-width items so scroll containers don't clip it. Fields get a border plus a halo instead. |
+| Focus | Keyboard focus (`:focus-visible`) looks like hover, with no ring. Text fields show the caret and at most the hover border. Reachable disabled controls get no highlight. |
 | Disabled | 45% opacity and `cursor: not-allowed`, with no hover or press. |
 | Reduced motion | Keep color feedback; drop the press scale and thumb motion. |
 
@@ -92,7 +92,7 @@ Group controls into families and give each family one rule set: bordered buttons
 
 Run the same command with `--prefix after`, and look at every page of the sheet. Compare it with the before sheet: every row should show a visible, deliberate change in each state, and the flags should only cover cases you can explain. Then:
 
-- Tab through a page and confirm that the focus order works and every ring is visible.
+- Tab through a page. Check the focus order, confirm focus is as visible as hover, and look for any ring.
 - Take full-page screenshots at about 1440px and check that nothing shifted or changed size.
 - Run the project's typecheck and lint.
 - Confirm in `git status` that the runs changed no data.

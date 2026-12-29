@@ -44,14 +44,14 @@ Load `byron-ui-taste` in full, then `../10x/references/repeat-corrections.md` (t
 Use realistic data to capture each region of the target in each state that applies:
 
 - **Data:** empty, one item, typical, many (the realistic maximum), long names and values, and missing or null values
-- **Interaction:** rest, hover, pressed, focus-visible, selected, disabled, and dragging
+- **Interaction:** rest, hover, pressed, keyboard focus (same as hover, never a ring), selected, disabled, and dragging
 - **Lifecycle:** loading, success, error, and stale or refreshing
 - **Overlays:** each popover, hover card, menu, dialog, and toast, both open and closed
 - **Viewport:** about 1440 px, about 1100 px (the in-between width that usually breaks), about 800 px, the narrow target, and dark mode if the app has it
 
 Save the images to `./tmp/100x/<slug>/`. Use the browser's zoom capture on each region; small defects don't show up in full-page screenshots.
 
-**If you can't view images, fail fast.** When opening a screenshot fails or times out twice in a row (for example "hook did not respond"), stop trying. Each attempt can block for about 10 minutes. Keep capturing the matrix for the PR, but build the ledger from scripted measurements: overflow, overlap, clipping, alignment offsets, contrast, focus rings, and console errors. Mark the ledger "visuals unverified" at the top. Try one more image read just before delivery. If the handoff says the 10x pass was visuals unverified, look at its after images first.
+**If you can't view images, fail fast.** When opening a screenshot fails or times out twice in a row (for example "hook did not respond"), stop trying. Each attempt can block for about 10 minutes. Keep capturing the matrix for the PR, but build the ledger from scripted measurements: overflow, overlap, clipping, alignment offsets, contrast, keyboard focus visibility and its match to hover, and console errors. Mark the ledger "visuals unverified" at the top. Try one more image read just before delivery. If the handoff says the 10x pass was visuals unverified, look at its after images first.
 
 ### 2. Write the defect ledger
 

@@ -427,7 +427,8 @@
 
 /* The comment draft: the kit's Draft, in Docs' blue */
 .gd-draft {
-  --ss-draft-ring: var(--gd-blue);
+  --ss-draft-border: var(--gd-blue);
+  --ss-draft-caret: var(--gd-blue);
   --ss-draft-radius: 6px;
   --ss-draft-pad-y: 6px;
   --ss-draft-pad-x: 8px;

@@ -22,13 +22,13 @@ Inspect each zoomed region against this list. Each item describes something you 
 ## Color and surface
 
 - Color is used for meaning (status, selection, deltas), not decoration. One accent color, used consistently.
-- Selected, hover, and focus states can be told apart, and they look the same across every component.
+- Selected and hover states can be told apart, and they look the same across every component. Keyboard focus uses the hover look, or moves the selection in a list, tree, menu, or tab row.
 - Dark mode, if the app has it, doesn't flatten contrast, invert charts badly, or leave light-mode-only images.
 - No stacked shadows, nested borders, or cards inside cards.
 
 ## States
 
-- **Gate:** every interactive element (button, link, clickable row, tile, toggle, chip, tab, menu item, icon button) has a visible hover, a pressed state, a `:focus-visible` ring, and the pointer cursor or an action cursor. Run `node ~/.agents/skills/byron-ui-taste/scripts/audit-states.mjs <url>`; it must exit 0, with each "NOT CHECKED" group opened by `--open` and run again. Each miss is an S1, because the UI is not complete without these states. Controls that appear on row hover also show on keyboard focus and on touch screens.
+- **Gate:** every interactive element (button, link, clickable row, tile, toggle, chip, tab, menu item, icon button) has a visible hover that keyboard focus shares, a pressed state, and the pointer cursor or an action cursor. No control has a ring. Run `node ~/.agents/skills/byron-ui-taste/scripts/audit-states.mjs <url>`; it must exit 0, with each "NOT CHECKED" group opened by `--open` and run again. Each miss is an S1, because the UI is not complete without these states. Controls that appear on row hover also show on keyboard focus and on touch screens.
 - Empty states say what goes here and offer the one action that fills it.
 - **Gate: no layout shift.** Nothing moves or resizes when data arrives, a filter or toggle changes counts, a control's label changes, a badge or icon appears, a row is hovered or expanded, or a scrollbar appears. Measure element boxes before and after each interaction; any move over 0.5px is an S1. Loading reserves the final layout with skeletons or fixed heights.
 - Error states say what happened and what to do, sit next to the cause, and clear once it's fixed.

@@ -7,7 +7,7 @@ export interface FieldProps extends Omit<HTMLAttributes<HTMLDivElement>, 'childr
   /** The typed value. Drive it with act.type(). */
   value: string
   placeholder?: string
-  /** Focus ring and a blinking caret. */
+  /** Show the caret. */
   focused?: boolean
   /** Dots instead of the value. */
   password?: boolean
@@ -26,10 +26,9 @@ export interface FieldProps extends Omit<HTMLAttributes<HTMLDivElement>, 'childr
 }
 
 /**
- * A text field: label, box, value and caret. The focus ring fades in without
- * moving the text, the placeholder leaves the moment the first character
- * lands (and fades back when emptied), and the caret sits solid while typing,
- * blinking only once it rests. Put data-target on `box`, the part a cursor clicks.
+ * A text field with a label, box, value and caret. The placeholder leaves when
+ * the first character lands and fades back when emptied. Focus shows the caret,
+ * which stays solid while typing and blinks at rest. Put data-target on `box`, the part a cursor clicks.
  */
 export function Field({ label, value, placeholder, focused, password, status, chip, remove, leading, trailing, box, className, style, ...rest }: FieldProps) {
   // A cleared chip keeps its text while it fades, then lets go

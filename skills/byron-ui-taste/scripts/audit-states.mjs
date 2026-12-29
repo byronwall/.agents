@@ -1,5 +1,5 @@
-// Gate: every interactive element has a visible hover, a pressed state and the pointer cursor, and keyboard focus
-// never shows the browser's native focus ring (Byron, Dec 2026: "we basically never want to do it").
+// Gate: controls show hover, pressed and pointer cursor. Keyboard focus shares the hover look with no ring.
+// Text fields show their caret. Disabled and current items are exempt from the hover/focus comparison.
 // usage: node audit-states.mjs <url> [<url> ...] [--ready css] [--within css] [--open css]... [--shots dir|none] [--width 1440] [--sample 3]
 //
 // It hovers each control with the real mouse and compares computed styles on the control, its children, and
@@ -111,7 +111,7 @@ function install({ stateRe, within }) {
     else if (getComputedStyle(e).cursor === "pointer" && e.parentElement && getComputedStyle(e.parentElement).cursor !== "pointer") found.add(e);
   }
   // After --open, check only what the clicks made appear: the menu or dialog itself.
-  const usable = [...found].filter((e) => !window.__pre?.has(e)).filter((e) => !e.disabled && !e.closest("[aria-disabled=true],[inert],fieldset:disabled,template"));
+  const usable = [...found].filter((e) => !window.__pre?.has(e)).filter((e) => !e.matches(":disabled") && !e.closest("[aria-disabled=true],[inert],fieldset:disabled,template"));
   // Drop an element that is the same box as a clickable ancestor (a <span> inside its <button>).
   const set = new Set(usable);
   const all = usable.filter((e) => {
@@ -180,7 +180,7 @@ function install({ stateRe, within }) {
   probe.remove();
   const token = (c) => { const n = tokens.get(rgba(c).join()); return n ? `var(${n})` : c; };
 
-  const PROPS = ["backgroundColor", "color", "borderTopColor", "borderBottomColor", "borderLeftColor", "outlineColor", "textDecorationColor", "boxShadow", "outlineStyle", "textDecorationLine", "opacity", "transform", "filter", "backgroundImage", "visibility", "display", "fill", "stroke"];
+  const PROPS = ["backgroundColor", "color", "borderTopColor", "borderBottomColor", "borderLeftColor", "outlineColor", "textDecorationColor", "boxShadow", "outlineStyle", "outlineWidth", "outlineOffset", "textDecorationLine", "opacity", "transform", "filter", "backgroundImage", "visibility", "display", "fill", "stroke"];
   const COLOR = new Set(["backgroundColor", "color", "borderTopColor", "borderBottomColor", "borderLeftColor", "outlineColor", "textDecorationColor", "fill", "stroke"]);
   const TEXT = new Set(["color", "textDecorationColor", "fill", "stroke"]);
   // The element, its children, and ancestors of about its height (the row around a link).
@@ -199,7 +199,9 @@ function install({ stateRe, within }) {
     const v = Object.fromEntries(PROPS.map((p) => [p, cs[p]]));
     // Border, outline and decoration colors follow currentColor; count them only when they draw.
     for (const [c, w] of [["borderTopColor", "borderTopWidth"], ["borderBottomColor", "borderBottomWidth"], ["borderLeftColor", "borderLeftWidth"]]) if (!parseFloat(cs[w])) v[c] = "";
-    if (cs.outlineStyle === "none" || !parseFloat(cs.outlineWidth)) v.outlineColor = "";
+    if (cs.outlineStyle === "none" || !parseFloat(cs.outlineWidth)) {
+      v.outlineStyle = v.outlineColor = v.outlineWidth = v.outlineOffset = "";
+    }
     if (cs.textDecorationLine === "none") v.textDecorationColor = "";
     return v;
   });
@@ -217,7 +219,9 @@ function install({ stateRe, within }) {
     const out = [];
     const fills = [];
     let text = 0;
+    if (a.length !== b.length) out.push("scope");
     a.forEach((s, i) => {
+      if (!b[i]) return;
       for (const p of PROPS) {
         if (s[p] === b[i][p]) continue;
         if (COLOR.has(p)) {
@@ -240,7 +244,7 @@ function install({ stateRe, within }) {
   const shifted = (a, b) => a.some((v, k) => Math.abs(v - b[k]) > 0.5);
   // A point inside e where e (or its child) is on top. With avoid, a point inside e that is not over avoid.
   const point = (e, avoid) => {
-    e.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    if (!avoid) e.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
     const b = e.getBoundingClientRect();
     const no = avoid?.getBoundingClientRect();
     for (const [fx, fy] of [[0.5, 0.5], [0.15, 0.5], [0.85, 0.5], [0.05, 0.5], [0.95, 0.5], [0.5, 0.25], [0.5, 0.75]]) {
@@ -253,43 +257,27 @@ function install({ stateRe, within }) {
   };
   const hitCursor = (x, y) => getComputedStyle(document.elementFromPoint(x, y)).cursor;
   const pressed = (e) => scope(e).some((x) => active.some((a) => { try { return x.matches(a.sel); } catch { return false; } }));
-  // How far a focus ring draws outside the box, and whether a clipping ancestor cuts it off.
-  const ring = (e) => {
-    const cs = getComputedStyle(e);
-    let out = cs.outlineStyle !== "none" ? parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset) : 0;
-    for (const m of cs.boxShadow.matchAll(/(?:^|,)(?![^(]*\))([^,]*)/g)) {
-      if (!m[1] || m[1].includes("inset") || m[1].trim() === "none") continue;
-      const px = [...m[1].replace(/rgba?\([^)]*\)|oklab\([^)]*\)|oklch\([^)]*\)|color\([^)]*\)/g, "").matchAll(/(-?[\d.]+)px/g)].map((x) => +x[1]);
-      out = Math.max(out, (px[3] ?? 0) + (px[2] ?? 0) / 2);
-    }
-    if (out < 1) return null;
-    const r = e.getBoundingClientRect();
-    for (let p = e.parentElement; p && p !== document.documentElement; p = p.parentElement) {
-      const pc = getComputedStyle(p);
-      if (pc.overflowX === "visible" && pc.overflowY === "visible") continue;
-      const pr = p.getBoundingClientRect();
-      const cl = { l: pr.left + p.clientLeft, t: pr.top + p.clientTop, r: pr.left + p.clientLeft + p.clientWidth, b: pr.top + p.clientTop + p.clientHeight };
-      if (r.left - out < cl.l - 0.5 || r.top - out < cl.t - 0.5 || r.right + out > cl.r + 0.5 || r.bottom + out > cl.b + 0.5) return key(p).slice(0, 50);
-      return null;
-    }
-    return null;
-  };
-  // Keyboard focus: focus after a key press so :focus-visible applies, then diff the same scope.
-  const focus = (e) => {
-    const before = snap(e), b0 = box(e);
+  // Keyboard modality is set by the caller before measuring focus.
+  const focus = (e, rest, hover) => {
+    const b0 = box(e);
     e.focus({ preventScroll: true });
     if (document.activeElement !== e) return { state: "not focusable" };
-    const d = diff(before, snap(e));
-    const cs = getComputedStyle(e);
     const res = {
-      state: d.props.length ? "ok" : "no ring",
+      state: "ok",
       shown: visible(e),
-      clipped: d.props.length ? ring(e) : null,
       // Chromium and Safari draw their default focus ring as `outline-style: auto`.
-      native: cs.outlineStyle === "auto",
+      native: getComputedStyle(e).outlineStyle === "auto",
       shift: shifted(b0, box(e)),
-      style: d.props.length && cs.outlineStyle !== "none" ? `outline: ${cs.outlineWidth} ${cs.outlineStyle} ${token(cs.outlineColor)}; outline-offset: ${cs.outlineOffset}` : null,
     };
+    const textField = e.matches('textarea, [role="textbox"], [role="searchbox"]') || e.isContentEditable ||
+      (e instanceof HTMLInputElement && /^(text|search|email|url|tel|password|number)$/.test(e.type));
+    const container = e.matches('dialog, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tree"], [role="tabpanel"], [role="region"]');
+    if (rest && hover && !textField && !container && !isCurrent(e)) {
+      const focused = snap(e);
+      res.noVisibleFocus = !diff(rest, focused).props.length;
+      const compared = diff(hover, focused);
+      res.differsFromHover = !res.noVisibleFocus && !!(compared.props.length || compared.weak);
+    }
     e.blur();
     return res;
   };
@@ -373,27 +361,46 @@ for (const url of urls) {
   // Test one control. For a hover-revealed control, rest is "mouse on its row" and hover is "mouse on it".
   const test = async (i, host) => {
     await page.mouse.move(-10, -10);
+    await page.evaluate(() => document.activeElement?.blur());
     if (host) {
       const hp = await page.evaluate(({ i }) => { const e = __st.els[i], h = __st.hostOf(e); return h && __st.point(h, null); }, { i });
       if (!hp) return null;
       await page.mouse.move(hp.x, hp.y);
       if (!(await page.evaluate((i) => __st.visible(__st.els[i]), i))) return { hiddenOnly: true };
-      const hp2 = await page.evaluate((i) => { const e = __st.els[i]; return __st.point(__st.hostOf(e), e); }, i);
-      if (hp2) await page.mouse.move(hp2.x, hp2.y);
     }
     let pt = await page.evaluate((i) => __st.point(__st.els[i]), i);
     // A hover card from the last control can still cover this one. Wait for it to close once.
     if (!pt && !host) { await page.keyboard.press("Escape"); await page.waitForTimeout(700); pt = await page.evaluate((i) => __st.point(__st.els[i]), i); }
     if (!pt) return null;
+    const rowPoint = host ? await page.evaluate((i) => {
+      const e = __st.els[i];
+      const row = __st.hostOf(e);
+      return row && __st.point(row, e);
+    }, i) : null;
+    if (host && !rowPoint) return null;
+    if (rowPoint) await page.mouse.move(rowPoint.x, rowPoint.y);
     const rest = await page.evaluate((i) => ({ s: __st.snap(__st.els[i]), b: __st.box(__st.els[i]) }), i);
     await page.mouse.move(pt.x, pt.y);
     const r = await page.evaluate(({ i, rest, pt }) => {
       const e = __st.els[i];
-      return { i, pt, changed: __st.diff(rest.s, __st.snap(e)), shift: __st.shifted(rest.b, __st.box(e)), cursor: __st.hitCursor(pt.x, pt.y), pressed: __st.pressed(e), motion: __st.motions[i], ...__st.info(e) };
+      const hover = __st.snap(e);
+      return { i, pt, hover, changed: __st.diff(rest.s, hover), shift: __st.shifted(rest.b, __st.box(e)), cursor: __st.hitCursor(pt.x, pt.y), pressed: __st.pressed(e), motion: __st.motions[i], ...__st.info(e) };
     }, { i, rest, pt });
     await page.mouse.move(-10, -10);
     await page.keyboard.press("Shift");
-    r.focus = await page.evaluate((i) => __st.focus(__st.els[i]), i);
+    r.focus = await page.evaluate(({ i, rest, hover, host }) =>
+      host ? __st.focus(__st.els[i]) : __st.focus(__st.els[i], rest, hover), { i, rest: rest.s, hover: r.hover, host });
+    // Hold row hover constant for the comparison. The run above checks keyboard reveal on its own.
+    if (rowPoint && r.focus.state === "ok" && r.focus.shown) {
+      await page.mouse.move(rowPoint.x, rowPoint.y);
+      await page.keyboard.press("Shift");
+      const compared = await page.evaluate(({ i, rest, hover }) =>
+        __st.focus(__st.els[i], rest, hover), { i, rest: rest.s, hover: r.hover });
+      r.focus.noVisibleFocus = compared.noVisibleFocus;
+      r.focus.differsFromHover = compared.differsFromHover;
+      r.focus.native ||= compared.native;
+    }
+    delete r.hover;
     // In a roving-focus list (tree, listbox) a row action is reached through its row: it must show when
     // the row has keyboard focus.
     if (host && r.focus.state === "not focusable") {
@@ -417,7 +424,7 @@ for (const url of urls) {
   const skipped = [];
   const unchecked = [];
   const revealedFull = [];
-  const learned = { fill: {}, focus: {} };
+  const learned = { fill: {} };
   let checked = 0;
   for (const { k, ix, hidden } of groups) {
     const res = [];
@@ -439,6 +446,8 @@ for (const url of urls) {
     if (most((r) => BAD_CURSOR.includes(r.cursor))) why.push(`cursor (${live[0].cursor})`);
     if (most((r) => !r.pressed)) why.push("pressed");
     if (most((r) => r.shift)) why.push("hover changes size or moves neighbors");
+    if (most((r) => r.focus.noVisibleFocus)) why.push("no visible focus");
+    if (most((r) => r.focus.differsFromHover)) why.push("focus differs from hover");
     if (most((r) => r.focus.native, res)) why.push("native browser focus ring (set outline: none on the control)");
     if (most((r) => r.focus.state === "not focusable", res)) why.push("keyboard (not focusable)");
     if (most((r) => r.focus.shift, res)) why.push("focus changes size or moves neighbors");
@@ -447,7 +456,6 @@ for (const url of urls) {
     // Learn what this app does when it gets a state right, to suggest fixes in its own terms.
     for (const r of live) {
       for (const f of r.changed.fills ?? []) learned.fill[f] = (learned.fill[f] ?? 0) + 1;
-      if (r.focus.style) learned.focus[r.focus.style] = (learned.focus[r.focus.style] ?? 0) + 1;
       if (r.changed.props.length && r.motion) {
         if (r.motion.all) advice.all.push(r.sel ?? r.key.slice(0, 40));
         else if (!r.motion.fade) advice.snap.push(r.sel ?? r.key.slice(0, 40));
@@ -509,7 +517,6 @@ for (const url of urls) {
   const top = (c) => Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0];
   const fill = top(learned.fill) ?? "color-mix(in oklab, currentColor 8%, transparent)";
   const pressFill = meta.press ?? (top(learned.fill) ? `color-mix(in oklab, ${fill} 100%, currentColor 6%)` : "color-mix(in oklab, currentColor 14%, transparent)");
-  const ringCss = top(learned.focus) ?? "outline: 2px solid AccentColor; outline-offset: 2px";
   const rank = (m) => (m.why.some((w) => /^(hover|cursor|keyboard|hidden)/.test(w)) ? 0 : 1);
   bad.sort((a, b) => rank(a) - rank(b));
   const tally = {};
@@ -524,7 +531,7 @@ for (const url of urls) {
     for (const u of unchecked.sort((a, b) => b.count - a.count).slice(0, 5)) console.log(`    ${u.k.slice(0, 80)}${u.count > 1 ? ` ×${u.count}` : ""}`);
   }
   if (skipped.length) console.log(`  skipped (covered by another element): ${skipped.map((s) => s.k.slice(0, 50)).join(", ")}`);
-  if (!bad.length) console.log("  PASS: every checked control has hover, pressed and pointer cursor, and no native focus ring");
+  if (!bad.length) console.log("  PASS: checked controls have visible hover, matching keyboard focus, pressed and pointer cursor where required, with no native focus ring");
   else {
     fail += bad.length;
     console.log(`  FAIL: ${bad.length} components miss a state (${Object.entries(tally).map(([w, c]) => `${w} ${c}`).join(", ")})`);
@@ -541,25 +548,35 @@ for (const url of urls) {
     }
 
     // Suggested CSS, in the app's own tokens. A utility-only component gets Tailwind classes or Panda css() instead.
-    const css = { hover: [], link: [], press: [], focus: [], other: [], tw: [] };
+    const css = { hover: [], link: [], focus: [], press: [], other: [], tw: [] };
     for (const m of bad) {
       const need = (s) => m.why.some((w) => w.startsWith(s));
+      const focusMiss = need("no visible focus") || need("focus differs from hover") || need("native browser focus ring");
       const cur = need("cursor") && !(arrow.length >= 2 && m.tag === "button");
       if (m.recipe || !m.sel) {
         if (!m.util && !m.recipe) { css.other.push(`/* ${m.k.slice(0, 60)}: no class to target; add one in the component */`); continue; }
         // Utility-class components get the fix in their own syntax: Tailwind variants or a Panda css() object.
         const twv = (v) => (v.startsWith("var(") ? `(${v.slice(4, -1)})` : `[${v.replace(/\s/g, "_")}]`);
         const pv = (v) => (v.startsWith("var(--colors-") ? `"${v.slice(13, -1).replace(/-/g, ".")}"` : JSON.stringify(v));
-        const fix = m.util === "panda" || m.recipe
-          ? [cur && `cursor: "pointer"`, need("hover") && `_hover: { bg: ${pv(fill)} }`, need("pressed") && `_active: { bg: ${pv(pressFill)} }`, need("focus ring") && `_focusVisible: { outline: "2px solid", outlineOffset: "${need("focus ring clipped") ? "-2px" : "2px"}" }`].filter(Boolean)
-          : [cur && "cursor-pointer", need("hover") && `hover:bg-${twv(fill)}`, need("pressed") && `active:bg-${twv(pressFill)}`, need("focus ring") && `focus-visible:outline-2 focus-visible:${need("focus ring clipped") ? "-outline-offset-2" : "outline-offset-2"}`].filter(Boolean);
-        if (fix.length) css.tw.push(`"${m.label}" (${m.k.slice(0, 40)}…): ${m.recipe ? `in the Panda ${m.recipe}, add { ${fix.join(", ")} }` : m.util === "panda" ? `add to its css({ ${fix.join(", ")} })` : `add classes ${fix.join(" ")}`}`);
+        const panda = m.util === "panda" || m.recipe;
+        const fix = panda
+          ? [cur && `cursor: "pointer"`, need("hover") && `_hover: { bg: ${pv(fill)} }, _focusVisible: { bg: ${pv(fill)}, outline: "none" }`, need("pressed") && `_active: { bg: ${pv(pressFill)} }`].filter(Boolean)
+          : [cur && "cursor-pointer", need("hover") && `hover:bg-${twv(fill)} focus-visible:bg-${twv(fill)} focus-visible:outline-none`, need("pressed") && `active:bg-${twv(pressFill)}`].filter(Boolean);
+        const target = `"${m.label}" (${m.k.slice(0, 40)}…)`;
+        if (fix.length) css.tw.push(`${target}: ${m.recipe ? `in the Panda ${m.recipe}, add { ${fix.join(", ")} }` : panda ? `add to its css({ ${fix.join(", ")} })` : `add classes ${fix.join(" ")}`}`);
+        if (focusMiss && !need("hover")) css.tw.push(`${target}: ${panda ? 'reuse _hover styles in _focusVisible with outline: "none"' : "pair each hover: class with the same focus-visible: class and add focus-visible:outline-none"}`);
         continue;
       }
-      if (need("hover")) (m.textLink ? css.link : css.hover).push(m.row && !m.wide ? `${m.row}:has(${m.sel}:hover)` : m.sel + ":hover");
+      const on = (state) => (m.row && !m.wide ? `${m.row}:has(${m.sel}${state})` : m.sel + state);
+      const hoverTarget = on(":hover");
+      if (need("hover")) {
+        (m.textLink ? css.link : css.hover).push(hoverTarget);
+        css.focus.push(on(":focus-visible"));
+      }
+      if (focusMiss && !need("hover")) css.other.push(`/* Give ${on(":focus-visible")} the declarations of the existing hover rule, and remove any focus-only highlight. */`);
+      if (focusMiss || need("hover")) css.other.push(`${m.sel}:focus-visible { outline: none; }`);
       if (cur) css.other.push(`${m.sel}:not(:disabled) { cursor: pointer; }`);
       if (need("pressed")) css.press.push(`${m.sel}:active`);
-      if (need("focus ring") || need("focus ring clipped")) css.focus.push(need("focus ring clipped") || m.wide ? `${m.sel}:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }` : `${m.sel}:focus-visible { ${ringCss}; }`);
       if (need("keyboard")) css.other.push(`/* ${m.sel}: use a <button> (or tabindex="0" plus Enter and Space) so the keyboard can reach it */`);
       if (need("hover changes size") || need("focus changes size")) css.other.push(`/* ${m.sel}: keep font-weight, border width, and padding the same in every state */`);
       if (need("hidden on keyboard")) css.other.push(`${m.row ?? "/* row */"}:focus-within ${m.sel} { opacity: 1; visibility: visible; }`);
@@ -567,8 +584,9 @@ for (const url of urls) {
     }
     const lines = [];
     if (css.hover.length || css.link.length) lines.push("@media (hover: hover) {", ...(css.hover.length ? [`  ${css.hover.join(",\n  ")} { background: ${fill}; }`] : []), ...(css.link.length ? [`  ${css.link.join(",\n  ")} { background: ${fill}; } /* or the link hover this app has named */`] : []), "}");
+    if (css.focus.length) lines.push(`${css.focus.join(",\n")} { background: ${fill}; }`);
     if (css.press.length) lines.push(`${css.press.join(",\n")} { background: ${pressFill}; }`);
-    lines.push(...css.focus, ...new Set(css.other));
+    lines.push(...new Set(css.other));
     if (lines.length || css.tw.length) {
       console.log(`\n  suggested fix (from this app's ${meta.tokens ? "tokens and states" : "states"}; put it in the Controls section, then check it looks right):`);
       for (const l of lines) console.log(l.split("\n").map((x) => `    ${x}`).join("\n"));

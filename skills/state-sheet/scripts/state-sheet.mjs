@@ -123,6 +123,7 @@ const diff = (a, b) =>
 const rows = [];
 for (const t of targets.slice(0, max)) {
   await open(t.page);
+  await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important}" });
   const el = page.locator(t.selector).nth(t.index);
   if (!(await el.isVisible().catch(() => false))) continue;
   await el.scrollIntoViewIfNeeded().catch(() => {});
@@ -131,9 +132,10 @@ for (const t of targets.slice(0, max)) {
   const pad = 10;
   const clip = { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: Math.min(box.width + pad * 2, 560), height: Math.min(box.height + pad * 2, 120) };
   const mid = { x: box.x + Math.min(box.width / 2, 40), y: box.y + box.height / 2 };
-  const shot = async () => (await page.screenshot({ clip, animations: "allow" })).toString("base64");
+  const shot = async () => (await page.screenshot({ clip, caret: "hide" })).toString("base64");
 
-  await page.mouse.move(1, 1);
+  await page.mouse.move(-10, -10);
+  await page.evaluate(() => document.activeElement?.blur());
   await page.waitForTimeout(settle);
   const restStyle = await styleOf(el);
   const rest = await shot();
@@ -142,11 +144,18 @@ for (const t of targets.slice(0, max)) {
   await page.waitForTimeout(settle);
   const hoverStyle = await styleOf(el);
   const hover = await shot();
-  await page.mouse.move(1, 1);
+  await page.mouse.move(-10, -10);
 
-  // Keyboard modality: focus the element, then press a modifier so :focus-visible matches.
-  await el.evaluate((n) => n.focus({ focusVisible: true })).catch(() => {});
+  // Set keyboard modality before focusing without scrolling the clip.
   await page.keyboard.press("Shift");
+  const skipFocusFlags = await el.evaluate((n) => {
+    const textField = n.matches('textarea, [role="textbox"], [role="searchbox"]') || n.isContentEditable ||
+      (n instanceof HTMLInputElement && /^(text|search|email|url|tel|password|number)$/.test(n.type));
+    const container = n.matches('dialog, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tree"], [role="tabpanel"], [role="region"]');
+    n.focus({ focusVisible: true, preventScroll: true });
+    const current = n.matches('[aria-selected="true"], [aria-current]:not([aria-current="false"])');
+    return textField || container || current || n.closest(':disabled, [aria-disabled="true"]') !== null;
+  });
   await page.waitForTimeout(settle);
   const focusStyle = await styleOf(el);
   const focus = await shot();
@@ -158,20 +167,20 @@ for (const t of targets.slice(0, max)) {
   await page.waitForTimeout(Math.min(settle, 150));
   const pressStyle = await styleOf(el);
   const press = await shot();
-  await page.mouse.move(1, 1);
+  await page.mouse.move(-10, -10);
   await page.mouse.up();
   await page.keyboard.press("Escape");
 
   const flags = [];
   if (hover === rest) flags.push("no hover");
-  if (focus === rest) flags.push("no focus ring");
+  if (!skipFocusFlags && focus === rest) flags.push("no visible focus");
+  if (!skipFocusFlags && focus !== rest && focus !== hover) flags.push("focus differs from hover");
   if (press === hover) flags.push("no press");
-  const fClip = focusStyle.outlineStyle !== "none" && Number.parseFloat(focusStyle.outlineOffset) >= 0 && (box.x < 4 || box.x + box.width > width - 4) ? ["focus ring may clip at viewport edge"] : [];
   rows.push({
     label: t.label,
     page: t.page,
     imgs: [rest, hover, focus, press],
-    flags: [...flags, ...fClip],
+    flags,
     changes: { hover: diff(restStyle, hoverStyle), focus: diff(restStyle, focusStyle), press: diff(hoverStyle, pressStyle) },
   });
 }

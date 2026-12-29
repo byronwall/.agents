@@ -84,12 +84,10 @@
   transition-duration: var(--dur-instant);
 }
 
-/* Focus: no ring, native or custom (Byron, Dec 2026). Focus is selection: in lists, arrow keys move the
-   selection itself. A lone control with no selection model borrows its hover fill. */
+/* Focus: no ring, native or custom (Byron, Dec 2026). Keyboard focus uses the control's hover look, so each
+   hover rule below also matches :focus-visible. In a list with a selection model, arrow keys move the
+   selection itself. */
 :focus, :focus-visible { outline: none; }
-:is(.btn, .text-btn, .icon-btn, .seg, .tag, .row, .tab, .nav-item):focus-visible {
-  background: var(--hover);
-}
 
 :is(button, .field):disabled, [aria-disabled="true"] {
   opacity: 0.45;
@@ -114,7 +112,7 @@
   cursor: pointer;
 }
 @media (hover: hover) {
-  .btn:hover { background: var(--accent-tint); border-color: var(--accent-line); color: var(--accent-hover); }
+  .btn:is(:hover, :focus-visible) { background: var(--accent-tint); border-color: var(--accent-line); color: var(--accent-hover); }
 }
 .btn:active {
   background: var(--accent-tint-press);
@@ -132,13 +130,13 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(47 91 211 / 0.3);
 }
 @media (hover: hover) {
-  .btn.primary:hover { color: #fff; border-color: var(--blue-800); background: linear-gradient(var(--blue-600), var(--blue-700)); }
+  .btn.primary:is(:hover, :focus-visible) { color: #fff; border-color: var(--blue-800); background: linear-gradient(var(--blue-600), var(--blue-700)); }
 }
 .btn.primary:active { color: #fff; background: var(--blue-800); box-shadow: inset 0 1px 2px rgb(10 20 60 / 0.3); }
 
 .btn.danger { color: var(--bad); }
 @media (hover: hover) {
-  .btn.danger:hover { background: var(--bad-tint); border-color: var(--bad-line); color: var(--bad-ink); }
+  .btn.danger:is(:hover, :focus-visible) { background: var(--bad-tint); border-color: var(--bad-line); color: var(--bad-ink); }
 }
 .btn.danger:active { background: var(--red-100); color: var(--bad-ink); }
 
@@ -160,9 +158,9 @@
 .icon-btn { width: var(--ctl-icon); height: var(--ctl-icon); display: inline-grid; place-items: center; color: var(--muted); }
 .tag { min-height: var(--ctl-icon); color: var(--muted); font-weight: var(--fw-regular); }
 @media (hover: hover) {
-  .text-btn:hover, .icon-btn:hover { background: var(--accent-tint); color: var(--accent-hover); }
-  .tag:hover { background: var(--veil-hover); color: var(--text); }
-  .tag.on:hover { background: var(--accent-tint-hover); }
+  .text-btn:is(:hover, :focus-visible), .icon-btn:is(:hover, :focus-visible) { background: var(--accent-tint); color: var(--accent-hover); }
+  .tag:is(:hover, :focus-visible) { background: var(--veil-hover); color: var(--text); }
+  .tag.on:is(:hover, :focus-visible) { background: var(--accent-tint-hover); }
 }
 .text-btn:active { background: var(--accent-tint-press); transform: scale(var(--press-scale)); }
 .icon-btn:active { background: var(--accent-tint-press); transform: scale(var(--press-scale-sm)); }
@@ -193,10 +191,14 @@
   cursor: pointer;
 }
 @media (hover: hover) {
-  .seg-group .seg:hover { background: var(--lift-hover); color: var(--text); }
+  .seg-group .seg:is(:hover, :focus-visible) { background: var(--lift-hover); color: var(--text); }
 }
 .seg-group .seg:active { background: var(--lift-press); }
 .seg-group .seg.on { background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--ring), var(--shadow-1); }
+
+@media (hover: hover) {
+  .nav-item:is(:hover, :focus-visible) { background: var(--hover); }
+}
 
 /* Tabs: underline marks the current tab; hover previews it in gray. Same weight in every state. */
 .tab {
@@ -208,23 +210,23 @@
   cursor: pointer;
 }
 @media (hover: hover) {
-  .tab:hover { color: var(--text); border-bottom-color: var(--line-hover); }
+  .tab:is(:hover, :focus-visible) { color: var(--text); border-bottom-color: var(--line-hover); }
 }
 .tab:active { background: var(--veil-hover); }
-.tab.on, .tab.on:hover { color: var(--text); border-bottom-color: var(--accent); }
+.tab.on, .tab.on:is(:hover, :focus-visible) { color: var(--text); border-bottom-color: var(--accent); }
 
 /* Rows: lists and table rows that select an item. Selection snaps; only hover fades. */
 .row { cursor: pointer; }
 @media (hover: hover) {
-  .row:hover { background: var(--hover); }
-  .row.selected:hover { background: var(--accent-tint-hover); }
+  .row:is(:hover, :focus-visible) { background: var(--hover); }
+  .row.selected:is(:hover, :focus-visible) { background: var(--accent-tint-hover); }
 }
 .row:active { background: var(--press); transition-duration: var(--dur-instant); }
 .row.selected { background: var(--accent-tint); transition-duration: 0ms; }
 .row.selected:active { background: var(--accent-tint-press); }
 /* Rows on a tinted sidebar lift to white */
 @media (hover: hover) {
-  .sidebar .row:hover { background: var(--lift-hover); }
+  .sidebar .row:is(:hover, :focus-visible) { background: var(--lift-hover); }
 }
 .sidebar .row.selected { background: var(--panel); box-shadow: 0 0 0 1px var(--ring), var(--shadow-1); }
 
@@ -238,7 +240,7 @@
   box-shadow: var(--shadow-field);
 }
 @media (hover: hover) {
-  .field:hover { border-color: var(--line-hover); }
+  .field:is(:hover, :focus-visible) { border-color: var(--line-hover); }
 }
 .field:focus, .field:focus-within {
   outline: none;
@@ -278,7 +280,7 @@ input[type="checkbox"]::after {
   transition: transform var(--dur-fast) var(--ease-out);
 }
 @media (hover: hover) {
-  input[type="checkbox"]:hover { border-color: var(--accent); }
+  input[type="checkbox"]:is(:hover, :focus-visible) { border-color: var(--accent); }
 }
 input[type="checkbox"]:active { transform: scale(var(--press-scale-sm)); }
 input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
@@ -286,10 +288,15 @@ input[type="checkbox"]:checked::after { transform: scale(1); }
 
 /* Switch: never display:none the input, or the keyboard can't reach it */
 .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+@media (hover: hover) {
+  .switch:hover input + .track { background: var(--hover); }
+}
 .switch input:focus-visible + .track { background: var(--hover); }
 
 /* Touch screens have no hover: show anything that hover reveals */
 @media (hover: none) {
+  /* A keyboard on a touch screen still needs to show its place */
+  :is(.btn, .text-btn, .icon-btn, .seg, .tag, .row, .tab, .nav-item, input[type="checkbox"]):focus-visible { background: var(--hover); }
   .reveal-on-hover { opacity: 1; }
 }
 

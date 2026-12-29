@@ -30,7 +30,7 @@ Index: [Restraint](#restraint), [Type](#type), [Spacing and alignment](#spacing-
 - **Compose objects, not an inventory of cards:** hierarchy from proportion, space, material and ground, not more boxes (`examples/story`).
 - **The heaviest marks sit on what the story is about;** never a 2px black underline under a gray bar.
 - **Space follows the story.** The payoff gets the room; no empty band mid-window while the result is pushed into the crop. No gap above a card, no cream under a phone's last row, no void between a stat's label and its number.
-- **Dots, halos, badges and focus rings sit fully inside the content edge.**
+- **Dots, halos and badges sit fully inside the content edge.**
 - **Check imagery at its smallest size and over every surface it crosses;** a pale thumbnail can look see-through.
 - **A specimen still describes one plausible app:** title, toolbar, navigation and body agree.
 - **Nothing outsized.** The hero element sits in proportion to a real screen.
@@ -106,7 +106,7 @@ Index: [Restraint](#restraint), [Type](#type), [Spacing and alignment](#spacing-
 - **No redundant tonal borders.** Try the fill alone; add the border for separation, state, or because the product draws it.
 - **Quiet is not faint:** check text, actions and surface against the real ground.
 - **A gradient or glow serves the story or goes.**
-- **The hero isn't outlined to point at it.** An accent ring with a soft halo around the card the story is about reads as a focus state nobody gave it, and a dot beside its label is a mark with no meaning. Lift it the way the product would: its own surface, the raised shadow, a label in the accent. A ring is for a field that really has focus.
+- **The hero isn't outlined to point at it.** An accent ring with a soft halo around the card the story is about reads as a focus state nobody gave it, and a dot beside its label is a mark with no meaning. Lift it the way the product would: its own surface, the raised shadow, a label in the accent. Keyboard focus uses the control’s hover look. A focused text field shows its caret.
 - **A filled button keeps its color under the pointer:** one step of its own color, never a gray swap; success is the one real change.
 - **In mono, mark the thing acted on with a solid step** in surface and weight, never a translucent wash (`examples/dark-bento`).
 - **Nothing translucent overlaps.** Overlapping avatars are `Facepile`; stacked chips or cards take opaque fills (`onion skin`, `examples/figma`).

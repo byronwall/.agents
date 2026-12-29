@@ -3,17 +3,17 @@
 .tc-lessons .tc-picker label { color: #888; }
 .tc-lessons .tc-picker select { appearance: none; box-sizing: border-box; min-width: 0; max-width: calc(100% - 72px); height: 34px; border: 1px solid #e4e4e4; border-radius: 6px; background-color: transparent; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%23787870' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; color: #333; font: inherit; padding: 0 32px 0 10px; cursor: pointer; transition: border-color 140ms ease, box-shadow 140ms ease; }
 .tc-lessons .tc-picker select:hover { border-color: #ccc; }
-.tc-lessons .tc-picker select:focus-visible { outline: 2px solid transparent; border-color: #9eb5c8; box-shadow: 0 0 0 2px #3e9fff18; }
-@media (forced-colors: active) { .tc-lessons .tc-picker select { appearance: auto; background-image: none; padding-right: 10px; } .tc-lessons .tc-picker select:focus-visible { outline-color: Highlight; } }
+.tc-lessons .tc-picker select:focus-visible { border-color: #ccc; }
+.tc-lessons .tc-picker select:focus, .tc-lessons .tc-replay:focus { outline: none; }
+@media (forced-colors: active) { .tc-lessons .tc-picker select { appearance: auto; background-image: none; padding-right: 10px; } }
 .tc-lessons .tc-guide { max-width: 650px; padding: 0 4px; color: #888; font: 12px/1.65 system-ui, sans-serif; margin: 0; }
 .tc-lessons header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 20px; padding: 0 4px 14px; }
 .tc-lessons header > div { flex: 1 1 360px; min-width: 0; }
 .tc-lessons h2 { font: 550 15px/1.4 system-ui, sans-serif; color: #111; margin: 0 0 6px; }
 .tc-lessons header p { font: 12px/1.65 system-ui, sans-serif; color: #888; margin: 0; max-width: 660px; }
 .tc-lessons .tc-replay { flex: none; margin-top: 1px; padding: 7px 10px; border: 0; border-radius: 6px; background: #fff; color: #777; font: 500 11px/16px system-ui, sans-serif; cursor: pointer; transition: background .15s ease, transform .12s ease; }
-.tc-lessons .tc-replay:hover { background: #f2f2f2; }
+.tc-lessons .tc-replay:is(:hover, :focus-visible) { background: #f2f2f2; }
 .tc-lessons .tc-replay:active { transform: scale(.97); }
-.tc-lessons .tc-replay:focus-visible { outline: 1.5px solid #7ca9d1; outline-offset: 2px; }
 .tc-lessons .ss-stage { background: transparent; }
 .tc-lessons .tc-pair { display: grid; grid-template-columns: repeat(2, 340px); gap: 24px; }
 .tc-lessons [data-layout=compact] .tc-pair { grid-template-columns: 340px; gap: 16px; }
