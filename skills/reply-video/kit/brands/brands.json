@@ -1,0 +1,7 @@
+{
+  "draftably": { "name": "draftably", "url": "draftably.dev", "accent": "#6650d9", "logo": "draftably.svg" },
+  "exploreda": { "name": "explorEDA", "url": "exploreda.dev", "accent": "#0b2946", "logo": "exploreda.svg" },
+  "srcly": { "name": "srcly", "url": "byronwall.github.io/srcly", "accent": "#2563eb", "logo": "srcly.svg" },
+  "perfly": { "name": "perfly", "url": "byronwall.github.io/perfly", "accent": "#2563eb", "logo": "perfly.svg" },
+  "planboard": { "name": "Planboard", "url": "byronwall.github.io/planboard", "accent": "#3157d5", "logo": "planboard.svg" }
+}

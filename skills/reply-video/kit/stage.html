@@ -1,0 +1,144 @@
+<!doctype html><meta charset="utf-8">
+<style>
+/* The caption leads in a news serif on the product's color. The header and the labels stay quiet in a grotesk.
+   Header, caption, cover panels and end card share one left edge, at 40 px.
+   Both bars are on top: X's controls cover the bottom 72 of 425 px (183 of 1080) on hover or tap. */
+@font-face{font-family:Serif;font-weight:500;src:url(/kit/fonts/newsreader-latin-500-normal.woff2)}
+@font-face{font-family:Sans;font-weight:500;src:url(/kit/fonts/schibsted-grotesk-latin-500-normal.woff2)}
+@font-face{font-family:Sans;font-weight:700;src:url(/kit/fonts/schibsted-grotesk-latin-700-normal.woff2)}
+*{margin:0;box-sizing:border-box}
+body{width:1440px;height:1080px;overflow:hidden;background:var(--paper);font-family:Sans;color:#17181c;position:relative;--paper:#f9f7f2}
+#head{position:absolute;left:0;top:0;width:1440px;height:84px;padding:0 40px;display:flex;align-items:center;gap:15px;background:var(--paper);font-weight:700;font-size:42px;letter-spacing:-.025em}
+#head img{width:48px;height:48px}
+#head span{margin-left:auto;font-weight:500;font-size:34px;letter-spacing:-.01em;color:#55575f}
+#bar{position:absolute;left:0;top:84px;width:1440px;height:150px;background:var(--accent);color:#fff}
+#bar div{position:absolute;inset:0;display:flex;align-items:center;padding:4px 40px 0}
+#bar span{display:flex;align-items:center;gap:26px;font:500 88px/1 Serif;letter-spacing:-.024em;white-space:nowrap}
+kbd{font:500 42px/1 Sans;letter-spacing:.02em;padding:13px 18px 14px;border:2px solid #ffffff8c;border-radius:9px}
+#win{position:absolute;left:0;top:234px;width:1440px;height:846px;overflow:hidden;background:#fff}
+.plate{position:absolute;left:0;top:234px;width:1440px;height:846px;background:var(--paper)}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#world>img,.L,.L img{position:absolute;left:0;top:0;width:var(--w);height:var(--h)}
+.mask{position:absolute}
+.tok{position:absolute;overflow:hidden;mix-blend-mode:multiply}
+.tok img{position:absolute;width:var(--w);height:var(--h)}
+.mark{position:absolute;border-radius:3px;background:color-mix(in srgb,var(--accent) 13%,transparent);mix-blend-mode:multiply}
+.mark b{position:absolute;left:100%;top:0;bottom:0;margin-left:5px;padding-left:9px;border-left:1.5px solid var(--accent);display:flex;align-items:center;font-weight:500;font-size:14px;color:var(--accent);white-space:nowrap}
+#ring,#cur{position:absolute;left:0;top:0}
+#ring{width:90px;height:90px;border-radius:50%;border:5px solid var(--accent)}
+#cur{width:46px;height:46px;filter:drop-shadow(0 2px 3px #0005)}
+.panel{position:absolute;overflow:hidden;background:#fff;border:2px solid #dcd8cd;border-radius:6px}
+.panel img{position:absolute;transform-origin:0 0;left:0;top:0;width:var(--w);height:var(--h)}
+#end{padding:0 40px 90px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:44px}
+#end img{width:132px;height:132px}
+#end b{font:500 210px/1 Serif;letter-spacing:-.04em;white-space:nowrap}
+#guide{display:none;position:absolute;left:0;right:0;top:897px;border-top:4px dashed #e11d48}
+</style>
+<div id="win"><div id="world"><img id="a"><img id="b"><div id="morph"></div><div id="marks"></div></div>
+<div id="ring"></div><svg id="cur" viewBox="0 0 24 24"><path d="M5 2.5v17l4.2-4 2.7 6.2 3-1.3-2.7-6.1h5.9z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></div>
+<div id="cover" class="plate"></div>
+<div id="end" class="plate"></div>
+<div id="head"></div>
+<div id="bar"><div></div><div></div></div>
+<div id="guide"></div>
+<script type="module">
+const $ = s => document.querySelector(s), cl = x => Math.max(0, Math.min(1, x)), lerp = (a, b, t) => a + (b - a) * t;
+const io = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+const VW = 1440, VH = 846, COVER = .6;
+const g = await (await fetch('/cap/geo.json')).json(), [W, H] = g.page;
+const v = (await import('/video.mjs')).default(g), brand = (await (await fetch('/kit/brands/brands.json')).json())[v.brand];
+if (!brand) throw Error(`no brand "${v.brand}" in kit/brands/brands.json`);
+const src = n => `/cap/${n}.png`, bad = [];
+for (const [k, x] of [['accent', brand.accent], ['w', W + 'px'], ['h', H + 'px']]) document.body.style.setProperty('--' + k, x);
+
+// A view is [x, y, width] in page px, or { on: rect, w } to center on a rect.
+const view = q => {
+  let [x, y, w] = Array.isArray(q) ? q : (() => { const [rx, ry, rw, rh] = q.on, w = Math.min(W, H * VW / VH, q.w ?? Math.max(480, rw * 1.06, rh * 1.06 * VW / VH)); return [rx + rw / 2 - w / 2, ry + rh / 2 - w * VH / VW / 2, w]; })();
+  const h = w * VH / VW;
+  return [Math.max(0, Math.min(W - w, x)), Math.max(0, Math.min(H - h, y)), w];
+};
+let at = COVER, last = view([0, 0, Math.min(W, H * VW / VH)]), cap = '';
+const shots = v.shots.map((s, i) => {
+  const o = { ...s, i, t: at, from: last }; at += s.d;
+  o.view = s.view ? view(s.view) : last; o.same = o.view.join() === last.join() || !!s.move; last = o.view;
+  o.cap = s.cap ?? cap; o.key = s.cap ? s.key : s.key ?? v.shots[i - 1]?.key; cap = o.cap;
+  if (s.frames) { o.f = g.frames[s.frames]; if (!o.f) throw Error(`shot ${i}: no frames "${s.frames}" in geo.json`); o.at ??= .3; o.play ??= 1.2; }
+  return o;
+});
+const END = at, total = at + (v.end.d ?? 1.8);
+const nameAt = (s, u) => s.f ? `${s.frames}-${String(Math.round(cl((u - s.at) / s.play) * (s.f.n - 1))).padStart(3, '0')}` : s.img;
+
+// Plates
+$('#head').innerHTML = `<img src="/kit/brands/${brand.logo}">${brand.name}<span>${brand.url}</span>`;
+$('#end').innerHTML = `<img src="/kit/brands/${brand.logo}"><b>${brand.url}</b>`;
+const P = v.cover.panels, GAP = 26, asp = P.map(p => p.crop[2] / p.crop[3]);
+const PH = 794, ph = Math.min(PH, (1360 - GAP * (P.length - 1)) / asp.reduce((a, b) => a + b)); let px = (VW - asp.reduce((a, b) => a + b * ph, 0) - GAP * (P.length - 1)) / 2;
+P.forEach((p, i) => { const [x, y, , h] = p.crop, k = ph / h; $('#cover').insertAdjacentHTML('beforeend', `<div class="panel" style="left:${px}px;top:${26 + (PH - ph) / 2}px;width:${asp[i] * ph}px;height:${ph}px"><img src="${src(p.img)}" style="transform:translate(${-x * k}px,${-y * k}px) scale(${k})"></div>`); px += asp[i] * ph + GAP; if (k > 3.01) bad.push(`cover panel ${i + 1} is enlarged ${k.toFixed(1)}x, so it is blurred: use a larger crop`); });
+const text = (c, k) => `<span>${c}${k ? ` <kbd>${k}</kbd>` : ''}</span>`;
+const caps = [{ t: 0, h: text(v.cover.claim) }, ...shots.filter((s, i) => !i || s.cap !== shots[i - 1].cap).map(s => ({ t: s.t, h: text(s.cap, s.key) })), { t: END, h: text(v.end.line) }];
+
+// Morph: words of one capture slide to their place in the next one. A word is [line, text, nth].
+const word = (set, [li, s, n = 0]) => { const L = g.lines[set][li]; let i = -1; do i = L.text.indexOf(s, i + 1); while (i >= 0 && n--); if (i < 0) throw Error(`morph: no "${s}" on line ${li} of ${set}: ${L.text}`); const c = L.ch.slice(i, i + s.length); return [c[0][0], c[0][1] - 1, c.at(-1)[0] + c.at(-1)[2] - c[0][0], c[0][3] + 2]; };
+const box = r => `left:${r[0]}px;top:${r[1]}px;width:${r[2]}px;height:${r[3]}px;`;
+const morphs = shots.filter(s => s.morph).map(s => {
+  const m = s.morph, bg = m.bg ?? '#fff', pairs = m.words.map(([a, b]) => [word(m.from, a), word(s.img, b)]), el = document.createElement('div');
+  const layer = (n, rs) => `<div class="L"><img src="${src(n)}">${rs.map(r => `<div class="mask" style="${box(r)}background:${bg}"></div>`).join('')}</div>`;
+  el.innerHTML = layer(m.from, pairs.map(p => p[0])) + `<div class="mask" style="${box(m.area)}background:${bg}"></div>` + layer(s.img, pairs.map(p => p[1])) + pairs.map(() => `<div class="tok"><img src="${src(m.from)}"><img src="${src(s.img)}"></div>`).join('');
+  $('#morph').append(el);
+  const [LA, wipe, LB, ...toks] = el.children, top = Math.max(...pairs.map(p => p[1][1])), span = top - Math.min(...pairs.map(p => p[1][1])) || 1;
+  return { s, el, wipe, LB, toks, pairs, play: m.play ?? .9, lag: p => (top - p[1][1]) / span * .4 };
+});
+
+await Promise.all(['500 20px Serif', '500 20px Sans', '700 20px Sans'].map(f => document.fonts.load(f)));
+const url = $('#end b'); url.style.fontSize = Math.min(210, 210 * 1360 / url.offsetWidth) + 'px'; // a long URL still fits on one line
+await Promise.all([...document.images].filter(i => i.src).map(i => i.decode().catch(() => { throw Error('missing image ' + i.src); })));
+
+// Checks that a person would otherwise find by watching.
+const lum = brand.accent.match(/\w\w/g).map(x => parseInt(x, 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4), con = 1.05 / (.2126 * lum[0] + .7152 * lum[1] + .0722 * lum[2] + .05);
+if (con < 4.5) bad.push(`white on ${brand.accent} has contrast ${con.toFixed(1)}: use a darker accent`);
+shots.forEach(s => { if (s.view[2] < W * .374) bad.push(`shot ${s.i + 1}: view is ${Math.round(s.view[2])} px wide, so it is blurred: use ${Math.ceil(W * .375)} or more`); if (s.f && s.at + s.play > s.d) bad.push(`shot ${s.i + 1}: frames end at ${s.at + s.play}s, after the shot (${s.d}s)`); });
+caps.forEach((c, i) => {
+  $('#bar').children[0].innerHTML = c.h; const el = $('#bar span'), w = el.offsetWidth, txt = el.textContent, d = (caps[i + 1]?.t ?? total) - c.t, need = .5 + .22 * txt.trim().split(/\s+/).length;
+  if (w > 1360) bad.push(`caption "${txt}" is ${w} px wide, the limit is 1360: use fewer words`);
+  if (i && d < need) bad.push(`caption "${txt}" shows for ${d.toFixed(1)}s and needs ${need.toFixed(1)}s`);
+});
+if (total > (v.max ?? 20)) bad.push(`${total.toFixed(1)}s long, the limit is ${v.max ?? 20}s`);
+
+const now = ['', ''], put = async (el, i, n) => { if (now[i] === n) return; now[i] = n; el.src = src(n); await el.decode(); };
+window.info = { total, bad, sheet: [0, ...shots.map(s => s.t + s.d - .08), total - .1], starts: shots.map(s => s.t) };
+window.render = async t => {
+  const key = [], cov = +(t < COVER), e = +(t >= END);
+  $('#cover').style.opacity = cov; $('#end').style.opacity = e; key.push(cov, e);
+  // Caption
+  const c = caps.findLastIndex(x => x.t <= t), f = c ? cl((t - caps[c].t) / .2) : 1, [A, B] = $('#bar').children;
+  if (A.dataset.c !== '' + c) { A.dataset.c = c; A.innerHTML = caps[c].h; B.innerHTML = caps[c - 1]?.h ?? ''; }
+  A.style.opacity = cl(f * 2 - 1); A.style.transform = `translateY(${(1 - io(f)) * 16}px)`; B.style.opacity = c ? cl(1 - f * 2) : 0; key.push(c, f);
+  if (cov === 1 || e === 1) return JSON.stringify(key);
+  const s = shots.findLast(x => x.t <= t) ?? shots[0], u = Math.max(0, t - s.t), name = nameAt(s, u), prev = shots[s.i - 1];
+  // Same framing: fade the change. New framing: hard cut.
+  const fade = prev && s.same && !s.f && !s.morph ? cl(u / .12) : 1;
+  await put($('#a'), 0, name); if (fade < 1) await put($('#b'), 1, nameAt(prev, prev.d));
+  $('#b').style.opacity = 1 - fade; key.push(name, fade);
+  for (const m of morphs) {
+    const p = m.s === s ? (u - .1) / m.play : 1, on = p < 1; m.el.style.display = on ? '' : 'none'; if (!on) continue;
+    m.wipe.style.opacity = cl(p / .22); m.LB.style.opacity = cl((p - .5) / .4); key.push(p);
+    m.toks.forEach((el, i) => {
+      const [a, b] = m.pairs[i], q = io(cl((p - .04 - m.lag([a, b])) / .52)), r = a.map((x, j) => lerp(x, b[j], q));
+      el.style.cssText = box(r); [a, b].forEach((o, j) => { el.children[j].style.cssText = `left:${-o[0]}px;top:${-o[1]}px;opacity:${j ? cl((q - .3) / .4) : 1}`; });
+    });
+  }
+  const mk = s.marks ?? []; if ($('#marks').dataset.s !== '' + s.i) { $('#marks').dataset.s = s.i; $('#marks').innerHTML = mk.map(m => `<div class="mark" style="${box(m.box)}">${m.label ? `<b>${m.label}</b>` : ''}</div>`).join(''); }
+  mk.forEach((m, i) => { const o = cl((u - (m.at ?? .15 + i * .25)) / .18); $('#marks').children[i].style.opacity = o; key.push(o); });
+  const z = s.move ? io(cl(u / s.move)) : 1, V = s.from.map((x, i) => lerp(x, s.view[i], z)), S = VW / V[2], ox = -V[0] * S, oy = -V[1] * S;
+  $('#world').style.transform = `translate(${ox}px,${oy}px) scale(${S})`; key.push(ox, oy, S);
+  // Pointer: eased between marks [seconds, x, y]; recorded frames move it themselves.
+  let pt, down = false; const cu = s.cursor ?? [];
+  if (s.f?.cursor) { const q = cl((u - s.at) / s.play); pt = s.f.cursor[Math.round(q * (s.f.n - 1))]; down = u >= s.at - .08 && q < 1; }
+  else if (cu.length) { const i = Math.max(0, cu.findLastIndex(x => x[0] <= u)), p = cu[i], q = cu[i + 1] ?? p, k = q === p ? 0 : io(cl((u - p[0]) / (q[0] - p[0]))); pt = [lerp(p[1], q[1], k), lerp(p[2], q[2], k)]; }
+  const ck = s.click != null ? (u - s.click) / .35 : -1, X = pt ? pt[0] * S + ox : 0, Y = pt ? pt[1] * S + oy : 0; if (ck > -.2 && ck < .4) down = true;
+  $('#cur').style.cssText = `opacity:${pt ? 1 : 0};transform:translate(${X - 9}px,${Y - 5}px) scale(${down ? .88 : 1})`;
+  $('#ring').style.cssText = `opacity:${pt && ck >= 0 && ck < 1 ? 1 - ck : 0};transform:translate(${X - 45}px,${Y - 45}px) scale(${.3 + .7 * cl(ck)})`; key.push(X, Y, down, ck >= 0 && ck < 1 && ck);
+  return JSON.stringify(key);
+};
+window.ready = true;
+</script>
