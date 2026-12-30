@@ -19,7 +19,7 @@ Do not design a new look for each video. The kit draws all of this:
 - **One header on every frame,** cover and end card included: logo, name and URL in a small bar at the top.
 - **One caption bar below it,** in the product's accent color. The caption is the largest text on the frame, so it leads. All text is Schibsted Grotesk, and the caption is medium weight, left-aligned. Byron rejected a serif here. Both bars are at the top because X's controls (seek bar, pause, time, sound) cover the bottom 17% on hover or tap. That is 72 of 425 px on x.com, measured on the Mermaid post, where they hid the captions. The controls have a fixed size, so a narrow player loses more.
 - **Cover (0.6 s).** The claim in the caption bar, and one or two crops of the finished result. It is the first frame, so X uses it as the thumbnail.
-- **Shots.** Real captures of the live product. A new framing is a hard cut.
+- **Shots.** Real captures of the live product. The camera glides to a new framing in 0.6 s, and each change of state fades in 0.3 s, so a viewer always knows where they are. Only the cover, the end card and a move to a different page are cuts.
 - **End card (2 s).** Logo, a very large URL, and one line that removes the last doubt ("No sign-in").
 
 Change the theme in `kit/stage.html`, for all videos, and only when Byron asks.
@@ -53,9 +53,22 @@ Put the work in the task folder: `capture.mjs`, `video.mjs`, the input, the MP4 
 - Aim for 12 to 18 seconds. The renderer refuses more than 20.
 - One idea for each shot and one caption for each idea. Two to six words, about 34 characters at most, in plain verbs: "Drag a box. The lines follow."
 - Cut anything a viewer waits for: loading, pointer travel, typing, menus. A shot starts just before its event and ends when its caption has been read.
-- Go close for the action and wide for context. Alternate them. A viewer on a phone cannot read a full screen.
 - Name no other product in a negative way in the video. The comparison is in the post.
 - The cover never shows someone else's tool.
+
+## Framing
+
+Decide this before the shot list. Ask: **where does the effect of the action show?**
+
+| The effect shows | Framing |
+| --- | --- |
+| In the thing you touch, or in one place beside it (draftably: a box, then its line of text) | Go close for the action and wide for context. |
+| In several places at once (explorEDA: a drag in one chart filters the others) | Keep one framing that holds the cause and every effect. Do not zoom in. The change across the screen is the subject. |
+
+- For the second kind, make the product fit the frame, not the camera. Use a smaller page (960 wide gives readable chart text), fewer panels, shorter rows, and remove what the story does not use. Four charts in a 2 × 2 grid read well.
+- Point at one part with `marks: [{ box, outline: true }]`. The rest stays on screen.
+- Keep each thing in one place from shot to shot. Set up the layout off camera if a panel would jump. In [the explorEDA capture](/Users/byronwall/Projects/planning/tasks/TASK-0307/exploreda/capture.mjs), the first chart stays still while the others arrive.
+- Byron rejected a first explorEDA cut that showed one chart at a time: a viewer could not see the charts change together.
 
 ## The kit
 
@@ -102,10 +115,10 @@ export default g => ({
 });
 ```
 
-- A shot with no `view` keeps the last one, and its change fades in 0.12 s. A new `view` cuts. Add `move: .6` for a camera move, once in a video at most.
+- A shot with no `view` keeps the last one, and its change fades in. A new `view` makes the camera glide. `move` sets the glide in seconds, and `cut: true` makes a hard cut, for a different page only.
 - A shot with no `cap` keeps the last caption.
-- `click` brings the pointer to a rect and presses. `after` is the image from that moment. Photograph both states and save the rect in `capture.mjs`.
-- `cursor: [[seconds, x, y], …]` sets another pointer path. A drag moves the pointer itself.
+- `click` brings the pointer to a rect and presses. `after` is the image from that moment. After `frames`, it is the state when the drag ends. Photograph both states and save the rect in `capture.mjs`.
+- `cursor: [[seconds, x, y], …]` sets another pointer path. A drag moves the pointer itself. The pointer goes on from where the last shot left it. `cursor: false` hides it.
 - `morph` slides matching words from one text capture to the next. Use it when the change is a conversion. The Mermaid example shows how.
 
 ### A new product
@@ -122,7 +135,9 @@ Read every frame at full size, and the feed image at its own size.
 - No error text, tooltip, half-typed word or cookie banner.
 - Read the captions alone, in order. They tell the story with no pictures.
 
-Use `--at` on every morph, drag start and drag end. Then send the MP4 to Byron.
+- The cause and all of its effects are in the same frame.
+
+Use `--at` in the middle of every transition, morph, drag start and drag end. No panel jumps to a new place, and no "before" state already holds the result. Then send the MP4 to Byron.
 
 ## Hand over
 
