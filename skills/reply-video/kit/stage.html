@@ -1,9 +1,8 @@
 <!doctype html><meta charset="utf-8">
 <style>
-/* The caption leads in a news serif on the product's color. The header and the labels stay quiet in a grotesk.
+/* One family, Schibsted Grotesk. The caption leads by size and color, not by weight: medium, large, tight, on the product's color.
    Header, caption, cover panels and end card share one left edge, at 40 px.
    Both bars are on top: X's controls cover the bottom 72 of 425 px (183 of 1080) on hover or tap. */
-@font-face{font-family:Serif;font-weight:500;src:url(/kit/fonts/newsreader-latin-500-normal.woff2)}
 @font-face{font-family:Sans;font-weight:500;src:url(/kit/fonts/schibsted-grotesk-latin-500-normal.woff2)}
 @font-face{font-family:Sans;font-weight:700;src:url(/kit/fonts/schibsted-grotesk-latin-700-normal.woff2)}
 *{margin:0;box-sizing:border-box}
@@ -12,8 +11,8 @@ body{width:1440px;height:1080px;overflow:hidden;background:var(--paper);font-fam
 #head img{width:48px;height:48px}
 #head span{margin-left:auto;font-weight:500;font-size:34px;letter-spacing:-.01em;color:#55575f}
 #bar{position:absolute;left:0;top:84px;width:1440px;height:150px;background:var(--accent);color:#fff}
-#bar div{position:absolute;inset:0;display:flex;align-items:center;padding:4px 40px 0}
-#bar span{display:flex;align-items:center;gap:26px;font:500 88px/1 Serif;letter-spacing:-.024em;white-space:nowrap}
+#bar div{position:absolute;inset:0;display:flex;align-items:center;padding:0 40px}
+#bar span{display:flex;align-items:center;gap:26px;font:500 77px/1 Sans;letter-spacing:-.032em;white-space:nowrap}
 kbd{font:500 42px/1 Sans;letter-spacing:.02em;padding:13px 18px 14px;border:2px solid #ffffff8c;border-radius:9px}
 #win{position:absolute;left:0;top:234px;width:1440px;height:846px;overflow:hidden;background:#fff}
 .plate{position:absolute;left:0;top:234px;width:1440px;height:846px;background:var(--paper)}
@@ -31,7 +30,7 @@ kbd{font:500 42px/1 Sans;letter-spacing:.02em;padding:13px 18px 14px;border:2px 
 .panel img{position:absolute;transform-origin:0 0;left:0;top:0;width:var(--w);height:var(--h)}
 #end{padding:0 40px 90px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:44px}
 #end img{width:132px;height:132px}
-#end b{font:500 210px/1 Serif;letter-spacing:-.04em;white-space:nowrap}
+#end b{font:500 200px/1 Sans;letter-spacing:-.05em;white-space:nowrap}
 #guide{display:none;position:absolute;left:0;right:0;top:897px;border-top:4px dashed #e11d48}
 </style>
 <div id="win"><div id="world"><img id="a"><img id="b"><div id="morph"></div><div id="marks"></div></div>
@@ -62,11 +61,13 @@ const shots = v.shots.map((s, i) => {
   const o = { ...s, i, t: at, from: last }; at += s.d;
   o.view = s.view ? view(s.view) : last; o.same = o.view.join() === last.join() || !!s.move; last = o.view;
   o.cap = s.cap ?? cap; o.key = s.cap ? s.key : s.key ?? v.shots[i - 1]?.key; cap = o.cap;
+  // click: { on: rect, at } brings the pointer to the rect and presses; `after` is the image from then on.
+  if (s.click?.on) { const [x, y, w, h] = s.click.on, c = [x + w / 2, y + h / 2], n = s.click.at ??= .6; o.click = n; o.cursor = s.cursor ?? [[0, c[0] + o.view[2] * .14, c[1] + o.view[2] * .12], [n - .1, ...c]]; }
   if (s.frames) { o.f = g.frames[s.frames]; if (!o.f) throw Error(`shot ${i}: no frames "${s.frames}" in geo.json`); o.at ??= .3; o.play ??= 1.2; }
   return o;
 });
-const END = at, total = at + (v.end.d ?? 1.8);
-const nameAt = (s, u) => s.f ? `${s.frames}-${String(Math.round(cl((u - s.at) / s.play) * (s.f.n - 1))).padStart(3, '0')}` : s.img;
+const END = at, total = at + (v.end.d ?? 2);
+const nameAt = (s, u) => s.f ? `${s.frames}-${String(Math.round(cl((u - s.at) / s.play) * (s.f.n - 1))).padStart(3, '0')}` : s.after && u >= s.click + .06 ? s.after : s.img;
 
 // Plates
 $('#head').innerHTML = `<img src="/kit/brands/${brand.logo}">${brand.name}<span>${brand.url}</span>`;
@@ -89,9 +90,11 @@ const morphs = shots.filter(s => s.morph).map(s => {
   return { s, el, wipe, LB, toks, pairs, play: m.play ?? .9, lag: p => (top - p[1][1]) / span * .4 };
 });
 
-await Promise.all(['500 20px Serif', '500 20px Sans', '700 20px Sans'].map(f => document.fonts.load(f)));
-const url = $('#end b'); url.style.fontSize = Math.min(210, 210 * 1360 / url.offsetWidth) + 'px'; // a long URL still fits on one line
+await Promise.all(['500 20px Sans', '700 20px Sans'].map(f => document.fonts.load(f)));
+const url = $('#end b'); url.style.fontSize = Math.min(200, 200 * 1360 / url.offsetWidth) + 'px'; // a long URL still fits on one line
 await Promise.all([...document.images].filter(i => i.src).map(i => i.decode().catch(() => { throw Error('missing image ' + i.src); })));
+
+for (const n of new Set(shots.flatMap(s => [nameAt(s, 0), s.after]).filter(Boolean))) if (!(await fetch(src(n), { method: 'HEAD' })).ok) throw Error(`no capture "${n}.png"`);
 
 // Checks that a person would otherwise find by watching.
 const lum = brand.accent.match(/\w\w/g).map(x => parseInt(x, 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4), con = 1.05 / (.2126 * lum[0] + .7152 * lum[1] + .0722 * lum[2] + .05);
@@ -100,7 +103,7 @@ shots.forEach(s => { if (s.view[2] < W * .374) bad.push(`shot ${s.i + 1}: view i
 caps.forEach((c, i) => {
   $('#bar').children[0].innerHTML = c.h; const el = $('#bar span'), w = el.offsetWidth, txt = el.textContent, d = (caps[i + 1]?.t ?? total) - c.t, need = .5 + .22 * txt.trim().split(/\s+/).length;
   if (w > 1360) bad.push(`caption "${txt}" is ${w} px wide, the limit is 1360: use fewer words`);
-  if (i && d < need) bad.push(`caption "${txt}" shows for ${d.toFixed(1)}s and needs ${need.toFixed(1)}s`);
+  if (i && d < need) bad.push(`caption "${txt}" shows for ${d.toFixed(2)}s and needs ${need.toFixed(2)}s`);
 });
 if (total > (v.max ?? 20)) bad.push(`${total.toFixed(1)}s long, the limit is ${v.max ?? 20}s`);
 

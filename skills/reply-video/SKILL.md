@@ -17,10 +17,10 @@ Do not design a new look for each video. The kit draws all of this:
 
 - 1440 × 1080 (4:3, tall in the feed), 60 fps, no sound. Captions carry the story, because X plays videos muted.
 - **One header on every frame,** cover and end card included: logo, name and URL in a small bar at the top.
-- **One caption bar below it,** in the product's accent color. The caption is the largest text on the frame, so it leads. It is set in Newsreader, left-aligned. All other text is Schibsted Grotesk. Both bars are at the top because X's controls (seek bar, pause, time, sound) cover the bottom 17% on hover or tap. That is 72 of 425 px on x.com, measured on the Mermaid post, where they hid the captions. The controls have a fixed size, so a narrow player loses more.
+- **One caption bar below it,** in the product's accent color. The caption is the largest text on the frame, so it leads. All text is Schibsted Grotesk, and the caption is medium weight, left-aligned. Byron rejected a serif here. Both bars are at the top because X's controls (seek bar, pause, time, sound) cover the bottom 17% on hover or tap. That is 72 of 425 px on x.com, measured on the Mermaid post, where they hid the captions. The controls have a fixed size, so a narrow player loses more.
 - **Cover (0.6 s).** The claim in the caption bar, and one or two crops of the finished result. It is the first frame, so X uses it as the thumbnail.
 - **Shots.** Real captures of the live product. A new framing is a hard cut.
-- **End card (1.8 s).** Logo, a very large URL, and one line that removes the last doubt ("No sign-in").
+- **End card (2 s).** Logo, a very large URL, and one line that removes the last doubt ("No sign-in").
 
 Change the theme in `kit/stage.html`, for all videos, and only when Byron asks.
 
@@ -48,7 +48,7 @@ Put the work in the task folder: `capture.mjs`, `video.mjs`, the input, the MP4 
 | The action | 2 to 2.5 | One thing you do that theirs cannot |
 | The proof | 2 | What the action left behind |
 | One more turn | 3 to 5 | Optional: a second action that is larger than the first |
-| End card | 1.8 | URL |
+| End card | 2 | URL |
 
 - Aim for 12 to 18 seconds. The renderer refuses more than 20.
 - One idea for each shot and one caption for each idea. Two to six words, about 34 characters at most, in plain verbs: "Drag a box. The lines follow."
@@ -72,7 +72,7 @@ node $K/render.mjs video.mjs <captures>             # video.mp4 and video-cover.
 
 ### Capture
 
-Copy [examples/mermaid/capture.mjs](examples/mermaid/capture.mjs). `start(url, out, options)` opens the page at 1280 × 752, which fills the product area at full width, three times sharp. It gives you:
+Copy [examples/mermaid/capture.mjs](examples/mermaid/capture.mjs). In a task folder, change its import to ``const { start } = await import(`${homedir()}/.agents/skills/reply-video/kit/capture.mjs`)``, with `homedir` from `node:os`. `start(url, out, options)` opens the page at 1280 × 752, which fills the product area at full width, three times sharp. If the product needs more room, such as a dashboard, set `size` to the smallest page that shows the result, up to about 1640 wide. The closest view is 37% of the page width, so a larger page means smaller text on a phone. It gives you:
 
 - `page`: the Playwright page, for everything else.
 - `shot(name)`: one still state.
@@ -95,7 +95,7 @@ export default g => ({
   shots: [
     { d: 1.5, img: 'paste', view: [0, 134, 610], cap: 'Paste Mermaid', key: '⌘ V' },     // view: [x, y, width]
     { d: 2.3, frames: 'drag', view: { on: g.rects.diagram }, at: .3, play: 1.3, cap: 'Drag a box. The lines follow.' },
-    { d: 1.6, img: 'menu', cursor: [[0, 900, 500], [.5, 640, 200]], click: .6, cap: 'Pick a view' },
+    { d: 1.9, img: 'all', click: { on: g.rects.bar, at: .6 }, after: 'filtered', cap: 'Click a bar. Every chart filters.' },
     { d: 1.9, img: 'rest', marks: [{ box: [60, 460, 460, 100], label: 'saved' }], cap: 'The move is saved as text' },
   ],
   end: { line: 'Paste your own. No sign-in.' },
@@ -104,7 +104,8 @@ export default g => ({
 
 - A shot with no `view` keeps the last one, and its change fades in 0.12 s. A new `view` cuts. Add `move: .6` for a camera move, once in a video at most.
 - A shot with no `cap` keeps the last caption.
-- `cursor` is `[seconds, x, y]` from the start of the shot. A drag moves the pointer itself.
+- `click` brings the pointer to a rect and presses. `after` is the image from that moment. Photograph both states and save the rect in `capture.mjs`.
+- `cursor: [[seconds, x, y], …]` sets another pointer path. A drag moves the pointer itself.
 - `morph` slides matching words from one text capture to the next. Use it when the change is a conversion. The Mermaid example shows how.
 
 ### A new product

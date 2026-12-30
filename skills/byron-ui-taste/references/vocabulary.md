@@ -27,3 +27,5 @@ Byron's plain phrase, the term, and what to build when he uses the term. Use the
 | "small blobs with width showing they're used in many areas" | Fan-in | Size a shared module by how many parts use it. |
 | "start with constraints, not arbitrary labels" | Controlled vocabulary | Start with a fixed list of a few labels. Open it later. |
 | "show what happens to each order before and after" | Unit chart with small multiples | Draw one mark per order. Keep the scale and positions fixed across the three states. |
+| "captions are not occluded by the controls" | Safe area | Keep text and the subject out of the zone that the player's or the phone's own controls cover. Measure that zone on the real player. |
+| "a common header on all frames, the caption leads" | Masthead and headline | A small fixed masthead (logo, name, URL) with one much larger headline below it. |

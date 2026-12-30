@@ -10,7 +10,7 @@ export async function start(url, out, { size = [1280, 752], scale = 3, css = '',
   const geo = { page: size, rects: {}, lines: {}, frames: {} };
   await page.goto(url); await page.waitForTimeout(2500);
   // A blinking caret makes two photographs of one state differ.
-  await page.addStyleTag({ content: '*{caret-color:transparent}.cm-cursorLayer{animation:none!important}' + css });
+  await page.addStyleTag({ content: '[role=tooltip]{visibility:hidden!important}*{caret-color:transparent}.cm-cursorLayer{animation:none!important}' + css });
   const shot = n => page.screenshot({ path: path.join(out, n + '.png') });
   const seq = async (name, n, step) => { const cursor = []; for (let i = 0; i < n; i++) { const c = await step(i); if (c) cursor.push(c); await shot(`${name}-${String(i).padStart(3, '0')}`); } geo.frames[name] = { n, ...(cursor.length && { cursor }) }; };
   const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
