@@ -42,7 +42,7 @@ Do not start a step before the gate of the last one passes.
    - the claim for the cover, in eight words or less, and the first line of the post
 
    *Gate:* the claim says why to care, not how the tool works ("Make a pattern, or play with a classic", not "One flower fills the sheet"). The claim and the post say the same thing.
-3. **Make the story sheet.** Take one `shot()` for each shot. Write the whole shot list with `img` only, then run `--sheet`.
+3. **Make the story sheet.** Take one `shot()` for each shot. Write the whole shot list, then run `--sheet`. For motion that is not captured yet, give the shot `stills: ['drag-0', 'drag-4']` beside `frames`.
    *Gate:* [the story checks](#the-story-checks) pass.
 4. **Review the story.** Run pass A of [the review](references/review.md): a fresh Opus subagent and Astra, at the same time. Correct the sheet. Then send Byron the sheet, the claim, the post text and a table of what the reviewers said and what you refused. Ask one question: is this the story? Continue without an answer. His correction is still cheap here.
 5. **Capture the motion:** the action and the payoff first, with `kit/capture.mjs`.
@@ -97,7 +97,7 @@ Decide this before the shot list. Ask: **where does the effect of the action sho
 
 | The effect shows | Framing |
 | --- | --- |
-| In the thing you touch, or in one place beside it (draftably: a box, then its line of text) | Go close for the action and wide for context. |
+| In the thing you touch, or in one place beside it (draftably: a box, then its line of text) | Go close for the action and wide for context. When an edit of the text moves the picture, show both in one frame: pan the product beside the text off camera. |
 | In several places at once (explorEDA: a drag in one chart filters the others) | Keep one framing that holds the cause and every effect. Do not zoom in. The change across the screen is the subject. |
 
 - For the second kind, make the product fit the frame, not the camera. Use a smaller page (960 wide gives readable chart text), fewer panels, shorter rows, and remove what the story does not use. Four charts in a 2 × 2 grid read well.
@@ -131,7 +131,7 @@ It gives you:
 - `page`: the Playwright page, for everything else.
 - `shot(name)`: one still state.
 - `rect(name, selector)` and `lines(name, selector)`: places on the page, saved in `geo.json`. Take views, crops and marks from them when you can.
-- `drag(name, from, to)`: one image for each step, with the pointer path. The motion is smooth because it is not a recording.
+- `drag(name, from, to, n, { check, stills })`: one image for each step, with the pointer path. The motion is smooth because it is not a recording. A list of points in `to` makes one long path. `check(i)` measures a claim on each frame. `stills` saves five images for the story sheet.
 - `type(name, text)`: one image for each letter.
 - `seq(name, n, step)`: one image after each `step(i)`, for any other motion: a zoom, a scroll, a slider. For the product's own CSS animation, pause `document.getAnimations()` and set `currentTime` for each step.
 - `hold()` and `release()`: stop the page's short timers, to photograph a state that the page skips past.

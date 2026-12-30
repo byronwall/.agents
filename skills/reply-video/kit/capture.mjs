@@ -29,10 +29,16 @@ export async function start(url, out, { size = [1280, 752], scale = 3, css = '',
       while ((n = w.nextNode())) for (let i = 0; i < n.length; i++) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1); const q = r.getBoundingClientRect(); ch.push([q.x, q.y, q.width, q.height]); }
       return { text: l.textContent, ch };
     }), sel); save(); return geo.lines[name]; },
-    // Press at `from`, move to `to`, release. The pointer path is saved with the frames.
-    drag: async (name, from, to, n = 72) => {
+    // Press at `from`, move to `to`, release. The pointer path is saved with the frames. A list of points in `to` gives one smooth path through them.
+    // check(i) runs on each frame before its image: use it to measure a claim. stills: true saves only name-0 to name-4, for the story sheet.
+    drag: async (name, from, to, n = 72, { check, stills } = {}) => {
+      const P = Array.isArray(to[0]) ? [from, from, ...to, to.at(-1)] : null, at = i => {
+        const e = i / (n - 1); if (!P) return from.map((v, j) => v + (to[j] - v) * ease(e));
+        const t = (e - Math.sin(2 * Math.PI * e) / (2 * Math.PI) * .75) * to.length, j = Math.min(to.length - 1, Math.floor(t)), u = t - j, [a, b, c, d] = P.slice(j, j + 4);
+        return from.map((_, q) => .5 * (2 * b[q] + (c[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * u ** 3)); };
       await page.mouse.move(...from); await page.waitForTimeout(300); await page.mouse.down();
-      await seq(name, n, async i => { const e = ease(i / (n - 1)), p = from.map((v, j) => v + (to[j] - v) * e); await page.mouse.move(...p); await page.waitForTimeout(40); return p; });
+      const step = async i => { const p = at(i); await page.mouse.move(...p); await page.waitForTimeout(40); await check?.(i); return p; };
+      if (stills) for (let i = 0; i < n; i++) { await step(i); if (i * 4 % (n - 1) < 4) await shot(`${name}-${Math.floor(i * 4 / (n - 1))}`); } else await seq(name, n, step);
       await page.mouse.up(); await page.waitForTimeout(1000);
     },
     type: (name, text) => seq(name, text.length + 1, async i => { if (i) await page.keyboard.insertText(text[i - 1]); await page.waitForTimeout(30); }),

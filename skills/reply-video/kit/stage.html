@@ -75,7 +75,7 @@ const shots = v.shots.map((s, i) => {
   o.cap = s.cap ?? cap; o.key = s.cap ? s.key : s.key ?? v.shots[i - 1]?.key; cap = o.cap;
   // click: { on: rect, at } brings the pointer to the rect and presses; `after` is the image from then on.
   if (s.click?.on) { const [x, y, w, h] = s.click.on, c = [x + w / 2, y + h / 2], n = s.click.at ??= .6; o.click = n; o.cursor = s.cursor ?? [[0, ...ptr ?? [c[0] + o.view[2] * .14, c[1] + o.view[2] * .12]], [n - .1, ...c]]; }
-  if (s.frames) { o.f = g.frames[s.frames]; if (!o.f) throw Error(`shot ${i}: no frames "${s.frames}" in geo.json`); o.at ??= Math.max(.3, o.move + .1); o.play ??= 1.2; }
+  if (s.frames) { o.f = g.frames[s.frames] ?? (s.stills && { n: s.stills.length, names: s.stills }); if (!o.f) throw Error(`shot ${i}: no frames "${s.frames}" in geo.json`); o.at ??= Math.max(.3, o.move + .1); o.play ??= 1.2; }
   // `after` is the state once the click or the frames are done. The pointer goes on from where the last shot left it.
   o.then = s.after ? o.f ? o.at + o.play + .08 : o.click + .06 : Infinity;
   const path = o.f?.cursor; if (path) o.p0 = ptr ?? [path[0][0] + o.view[2] * .1, path[0][1] + o.view[2] * .08];
@@ -83,7 +83,7 @@ const shots = v.shots.map((s, i) => {
   return o;
 });
 const END = at, total = at + (v.end.d ?? 2);
-const nameAt = (s, u) => u >= s.then ? s.after : s.f ? `${s.frames}-${String(Math.round(cl((u - s.at) / s.play) * (s.f.n - 1))).padStart(3, '0')}` : s.img;
+const nameAt = (s, u) => u >= s.then ? s.after : s.f ? (i => s.f.names?.[i] ?? `${s.frames}-${String(i).padStart(3, '0')}`)(Math.round(cl((u - s.at) / s.play) * (s.f.n - 1))) : s.img;
 
 // Plates
 $('#head').innerHTML = `<img src="/kit/brands/${brand.logo}">${brand.name}<span>${brand.url}</span>`;
