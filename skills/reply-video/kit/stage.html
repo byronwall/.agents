@@ -37,6 +37,7 @@ kbd{font:500 42px/1 Sans;letter-spacing:.02em;padding:13px 18px 14px;border:2px 
 .art{--paper:#f7f0e0}.art #head{height:140px;background:none;z-index:2;font-size:0;pointer-events:none}.art #head img{order:2;width:52px;height:52px}.art #head span{order:1;font:600 33px/1 Bodoni;letter-spacing:0;color:#4d463c}
 .art #bar{top:0;height:140px;background:var(--paper);color:#231f1b;border-bottom:3px solid #231f1b}.art #bar span{font:600 72px/1 Bodoni;letter-spacing:-.005em;word-spacing:.05em}.art #win,.art .plate{top:140px;height:940px}
 .art .panel{border:0;border-radius:0}.art #end{padding:0 0 150px;align-items:center;background-size:cover;background-position:center}.art #end img{display:none}.art #end b{font-family:Bodoni;font-weight:600;letter-spacing:-.02em;background:var(--paper);color:#231f1b;padding:34px 54px 44px;box-shadow:0 0 0 5px var(--paper),0 0 0 8px #231f1b,0 18px 50px #0006}
+#stamp{display:none;position:absolute;left:0;bottom:0;padding:6px 18px;background:#111;color:#fff;font:700 44px Sans}
 #guide{display:none;position:absolute;left:0;right:0;top:897px;border-top:4px dashed #e11d48}
 </style>
 <div id="win"><div id="world"><img id="a"><img id="b"><div id="morph"></div><div id="marks"></div></div>
@@ -45,12 +46,12 @@ kbd{font:500 42px/1 Sans;letter-spacing:.02em;padding:13px 18px 14px;border:2px 
 <div id="end" class="plate"></div>
 <div id="head"></div>
 <div id="bar"><div></div><div></div></div>
-<div id="guide"></div>
+<div id="guide"></div><div id="stamp"></div>
 <script type="module">
 const $ = s => document.querySelector(s), cl = x => Math.max(0, Math.min(1, x)), lerp = (a, b, t) => a + (b - a) * t;
 const io = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 const VW = 1440, COVER = .6;
-const g = await (await fetch('/cap/geo.json')).json(), [W, H] = g.page;
+const g = await (await fetch('/cap/geo.json')).json(), [W, H] = g.page, SCALE = g.scale ?? 3;
 const v = (await import('/video.mjs')).default(g), VH = v.art ? 940 : 846, brand = (await (await fetch('/kit/brands/brands.json')).json())[v.brand];
 if (!brand) throw Error(`no brand "${v.brand}" in kit/brands/brands.json`);
 if (v.art) document.body.classList.add('art');
@@ -68,6 +69,8 @@ let at = COVER, ptr, last = view([0, 0, Math.min(W, H * VW / VH)]), cap = '';
 const shots = v.shots.map((s, i) => {
   const o = { ...s, i, t: at, from: last }; at += s.d;
   o.view = s.view ? view(s.view) : last; o.cut = !i || !!s.cut; o.move = o.cut || o.view.join() === last.join() ? 0 : s.move ?? GLIDE; last = o.view;
+  // `from` is a slow push: the camera starts there and moves for the whole shot, so a still picture is never dead.
+  if (s.from) { o.from = view(s.from); o.move = s.move ?? s.d; }
   if (o.cut) ptr = null;
   o.cap = s.cap ?? cap; o.key = s.cap ? s.key : s.key ?? v.shots[i - 1]?.key; cap = o.cap;
   // click: { on: rect, at } brings the pointer to the rect and presses; `after` is the image from then on.
@@ -87,7 +90,7 @@ $('#head').innerHTML = `<img src="/kit/brands/${brand.logo}">${brand.name}<span>
 $('#end').innerHTML = `<img src="/kit/brands/${brand.logo}"><b>${brand.url}</b>`; if (v.end.img) $('#end').style.backgroundImage = `url(${src(v.end.img)})`;
 const P = v.cover.panels, GAP = v.art ? 6 : 26, asp = P.map(p => p.crop[2] / p.crop[3]);
 const PH = v.art ? VH : 794, ph = Math.min(PH, ((v.art ? 1441 : 1360) - GAP * (P.length - 1)) / asp.reduce((a, b) => a + b)); let px = (VW - asp.reduce((a, b) => a + b * ph, 0) - GAP * (P.length - 1)) / 2;
-P.forEach((p, i) => { const [x, y, , h] = p.crop, k = ph / h; $('#cover').insertAdjacentHTML('beforeend', `<div class="panel" style="left:${px}px;top:${(v.art ? 0 : 26) + (PH - ph) / 2}px;width:${asp[i] * ph}px;height:${ph}px"><img src="${src(p.img)}" style="transform:translate(${-x * k}px,${-y * k}px) scale(${k})"></div>`); px += asp[i] * ph + GAP; if (k > 3.01) bad.push(`cover panel ${i + 1} is enlarged ${k.toFixed(1)}x, so it is blurred: use a larger crop`); });
+P.forEach((p, i) => { const [x, y, , h] = p.crop, k = ph / h; $('#cover').insertAdjacentHTML('beforeend', `<div class="panel" style="left:${px}px;top:${(v.art ? 0 : 26) + (PH - ph) / 2}px;width:${asp[i] * ph}px;height:${ph}px"><img src="${src(p.img)}" style="transform:translate(${-x * k}px,${-y * k}px) scale(${k})"></div>`); px += asp[i] * ph + GAP; if (k > SCALE * 1.01) bad.push(`cover panel ${i + 1} is enlarged ${(k / SCALE).toFixed(1)}x, so it is blurred: use a larger crop`); });
 const text = (c, k) => `<span>${c}${k ? ` <kbd>${k}</kbd>` : ''}</span>`;
 const caps = [{ t: 0, h: text(v.cover.claim) }, ...shots.filter((s, i) => !i || s.cap !== shots[i - 1].cap).map(s => ({ t: s.t, h: text(s.cap, s.key) })), { t: END, h: text(v.end.line) }];
 
@@ -112,7 +115,7 @@ for (const n of new Set(shots.flatMap(s => [nameAt(s, 0), s.after]).filter(Boole
 // Checks that a person would otherwise find by watching.
 const lum = brand.accent.match(/\w\w/g).map(x => parseInt(x, 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4), con = 1.05 / (.2126 * lum[0] + .7152 * lum[1] + .0722 * lum[2] + .05);
 if (con < 4.5) bad.push(`white on ${brand.accent} has contrast ${con.toFixed(1)}: use a darker accent`);
-shots.forEach(s => { if (s.view[2] < W * .374) bad.push(`shot ${s.i + 1}: view is ${Math.round(s.view[2])} px wide, so it is blurred: use ${Math.ceil(W * .375)} or more`); if (s.f && s.at + s.play > s.d + .001) bad.push(`shot ${s.i + 1}: frames end at ${s.at + s.play}s, after the shot (${s.d}s)`); });
+shots.forEach(s => { const near = Math.min(s.view[2], s.from[2]), min = Math.ceil(VW / SCALE); if (near < min - 1) bad.push(`shot ${s.i + 1}: view is ${Math.round(near)} px wide, so it is blurred: use ${min} or more, or capture at a larger scale`); if (s.f && s.at + s.play > s.d + .001) bad.push(`shot ${s.i + 1}: frames end at ${s.at + s.play}s, after the shot (${s.d}s)`); });
 caps.forEach((c, i) => {
   $('#bar').children[0].innerHTML = c.h; const el = $('#bar span'), w = el.offsetWidth, txt = el.textContent, d = (caps[i + 1]?.t ?? total) - c.t, need = .5 + .22 * txt.trim().split(/\s+/).length;
   const lim = !v.art ? 1360 : i ? 980 : 1270; if (w > lim) bad.push(`caption "${txt}" is ${w} px wide, the limit is ${lim}: use fewer words`);
@@ -121,7 +124,7 @@ caps.forEach((c, i) => {
 if (total > (v.max ?? 20)) bad.push(`${total.toFixed(1)}s long, the limit is ${v.max ?? 20}s`);
 
 const now = ['', ''], put = async (el, i, n) => { if (now[i] === n) return; now[i] = n; el.src = src(n); await el.decode(); };
-window.info = { total, bad, sheet: [0, ...shots.map(s => s.t + s.d - .08), total - .1], starts: shots.map(s => s.t) };
+window.info = { total, bad, end: END, sheet: [0, total - .1, ...shots.flatMap(s => [s.t + (s.cut || s.click != null && s.click < FADE ? .01 : FADE + .02), s.t + s.d - .08])], starts: shots.map(s => s.t) };
 window.render = async t => {
   const key = [], cov = +(t < COVER), e = +(t >= END);
   if (v.art) $('#head span').style.opacity = 1 - cov - e;   // the claim needs the width, and the end card holds the URL
@@ -155,8 +158,19 @@ window.render = async t => {
   else if (s.p0) pt = s.p0;
   const ck = s.click != null ? (u - s.click) / .35 : -1, X = pt ? pt[0] * S + ox : 0, Y = pt ? pt[1] * S + oy : 0; if (ck > -.2 && ck < .4) down = true;
   $('#cur').style.cssText = `opacity:${pt ? 1 : 0};transform:translate(${X - 9}px,${Y - 5}px) scale(${down ? .88 : 1})`;
+  // What moves in the picture, without the caption. motion() reads it.
   $('#ring').style.cssText = `opacity:${pt && ck >= 0 && ck < 1 ? 1 - ck : 0};transform:translate(${X - 45}px,${Y - 45}px) scale(${.3 + .7 * cl(ck)})`; key.push(X, Y, down, ck >= 0 && ck < 1 && ck);
   return JSON.stringify(key);
+};
+// Finds when the picture first moves inside a shot (a cut is not movement), and how long it stands still.
+window.motion = async () => {
+  const cuts = [COVER, ...shots.filter(s => s.cut).map(s => s.t), END], out = []; let prev, since = 0, first = null;
+  for (let i = 0; i / 20 <= END; i++) {
+    const t = i / 20, k = JSON.stringify(JSON.parse(await render(t)).filter((_, j) => j !== 2 && j !== 3)), end = t >= END - .001;
+    if (prev !== undefined && (k !== prev || end)) { if (first === null && k !== prev && !cuts.some(c => c > t - .051 && c <= t + .001)) first = t; if (t - since > .24) out.push([since, t]); since = t; }
+    prev = k;
+  }
+  return { first, still: out };
 };
 window.ready = true;
 </script>
