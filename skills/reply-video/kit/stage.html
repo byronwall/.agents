@@ -5,6 +5,7 @@
    Both bars are on top: X's controls cover the bottom 72 of 425 px (183 of 1080) on hover or tap. */
 @font-face{font-family:Sans;font-weight:500;src:url(/kit/fonts/schibsted-grotesk-latin-500-normal.woff2)}
 @font-face{font-family:Sans;font-weight:700;src:url(/kit/fonts/schibsted-grotesk-latin-700-normal.woff2)}
+@font-face{font-family:Bodoni;font-weight:600;src:url(/kit/fonts/libre-bodoni-latin-600-normal.woff2)}
 *{margin:0;box-sizing:border-box}
 body{width:1440px;height:1080px;overflow:hidden;background:var(--paper);font-family:Sans;color:#17181c;position:relative;--paper:#f9f7f2}
 #head{position:absolute;left:0;top:0;width:1440px;height:84px;padding:0 40px;display:flex;align-items:center;gap:15px;background:var(--paper);font-weight:700;font-size:42px;letter-spacing:-.025em}
@@ -32,6 +33,10 @@ kbd{font:500 42px/1 Sans;letter-spacing:.02em;padding:13px 18px 14px;border:2px 
 #end{padding:0 40px 90px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:44px}
 #end img{width:132px;height:132px}
 #end b{font:500 200px/1 Sans;letter-spacing:-.05em;white-space:nowrap}
+/* `art: true` in a shot list, for a product whose picture is the point: one slim paper strip, and the cover and end card are full-bleed pictures. */
+.art{--paper:#f7f0e0}.art #head{height:140px;background:none;z-index:2;font-size:0;pointer-events:none}.art #head img{order:2;width:52px;height:52px}.art #head span{order:1;font:600 33px/1 Bodoni;letter-spacing:0;color:#4d463c}
+.art #bar{top:0;height:140px;background:var(--paper);color:#231f1b;border-bottom:3px solid #231f1b}.art #bar span{font:600 72px/1 Bodoni;letter-spacing:-.005em;word-spacing:.05em}.art #win,.art .plate{top:140px;height:940px}
+.art .panel{border:0;border-radius:0}.art #end{padding:0 0 150px;align-items:center;background-size:cover;background-position:center}.art #end img{display:none}.art #end b{font-family:Bodoni;font-weight:600;letter-spacing:-.02em;background:var(--paper);color:#231f1b;padding:34px 54px 44px;box-shadow:0 0 0 5px var(--paper),0 0 0 8px #231f1b,0 18px 50px #0006}
 #guide{display:none;position:absolute;left:0;right:0;top:897px;border-top:4px dashed #e11d48}
 </style>
 <div id="win"><div id="world"><img id="a"><img id="b"><div id="morph"></div><div id="marks"></div></div>
@@ -44,10 +49,11 @@ kbd{font:500 42px/1 Sans;letter-spacing:.02em;padding:13px 18px 14px;border:2px 
 <script type="module">
 const $ = s => document.querySelector(s), cl = x => Math.max(0, Math.min(1, x)), lerp = (a, b, t) => a + (b - a) * t;
 const io = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
-const VW = 1440, VH = 846, COVER = .6;
+const VW = 1440, COVER = .6;
 const g = await (await fetch('/cap/geo.json')).json(), [W, H] = g.page;
-const v = (await import('/video.mjs')).default(g), brand = (await (await fetch('/kit/brands/brands.json')).json())[v.brand];
+const v = (await import('/video.mjs')).default(g), VH = v.art ? 940 : 846, brand = (await (await fetch('/kit/brands/brands.json')).json())[v.brand];
 if (!brand) throw Error(`no brand "${v.brand}" in kit/brands/brands.json`);
+if (v.art) document.body.classList.add('art');
 const src = n => `/cap/${n}.png`, bad = [];
 for (const [k, x] of [['accent', brand.accent], ['w', W + 'px'], ['h', H + 'px']]) document.body.style.setProperty('--' + k, x);
 
@@ -78,10 +84,10 @@ const nameAt = (s, u) => u >= s.then ? s.after : s.f ? `${s.frames}-${String(Mat
 
 // Plates
 $('#head').innerHTML = `<img src="/kit/brands/${brand.logo}">${brand.name}<span>${brand.url}</span>`;
-$('#end').innerHTML = `<img src="/kit/brands/${brand.logo}"><b>${brand.url}</b>`;
-const P = v.cover.panels, GAP = 26, asp = P.map(p => p.crop[2] / p.crop[3]);
-const PH = 794, ph = Math.min(PH, (1360 - GAP * (P.length - 1)) / asp.reduce((a, b) => a + b)); let px = (VW - asp.reduce((a, b) => a + b * ph, 0) - GAP * (P.length - 1)) / 2;
-P.forEach((p, i) => { const [x, y, , h] = p.crop, k = ph / h; $('#cover').insertAdjacentHTML('beforeend', `<div class="panel" style="left:${px}px;top:${26 + (PH - ph) / 2}px;width:${asp[i] * ph}px;height:${ph}px"><img src="${src(p.img)}" style="transform:translate(${-x * k}px,${-y * k}px) scale(${k})"></div>`); px += asp[i] * ph + GAP; if (k > 3.01) bad.push(`cover panel ${i + 1} is enlarged ${k.toFixed(1)}x, so it is blurred: use a larger crop`); });
+$('#end').innerHTML = `<img src="/kit/brands/${brand.logo}"><b>${brand.url}</b>`; if (v.end.img) $('#end').style.backgroundImage = `url(${src(v.end.img)})`;
+const P = v.cover.panels, GAP = v.art ? 6 : 26, asp = P.map(p => p.crop[2] / p.crop[3]);
+const PH = v.art ? VH : 794, ph = Math.min(PH, ((v.art ? 1441 : 1360) - GAP * (P.length - 1)) / asp.reduce((a, b) => a + b)); let px = (VW - asp.reduce((a, b) => a + b * ph, 0) - GAP * (P.length - 1)) / 2;
+P.forEach((p, i) => { const [x, y, , h] = p.crop, k = ph / h; $('#cover').insertAdjacentHTML('beforeend', `<div class="panel" style="left:${px}px;top:${(v.art ? 0 : 26) + (PH - ph) / 2}px;width:${asp[i] * ph}px;height:${ph}px"><img src="${src(p.img)}" style="transform:translate(${-x * k}px,${-y * k}px) scale(${k})"></div>`); px += asp[i] * ph + GAP; if (k > 3.01) bad.push(`cover panel ${i + 1} is enlarged ${k.toFixed(1)}x, so it is blurred: use a larger crop`); });
 const text = (c, k) => `<span>${c}${k ? ` <kbd>${k}</kbd>` : ''}</span>`;
 const caps = [{ t: 0, h: text(v.cover.claim) }, ...shots.filter((s, i) => !i || s.cap !== shots[i - 1].cap).map(s => ({ t: s.t, h: text(s.cap, s.key) })), { t: END, h: text(v.end.line) }];
 
@@ -97,8 +103,8 @@ const morphs = shots.filter(s => s.morph).map(s => {
   return { s, el, wipe, LB, toks, pairs, play: m.play ?? .9, lag: p => (top - p[1][1]) / span * .4 };
 });
 
-await Promise.all(['500 20px Sans', '700 20px Sans'].map(f => document.fonts.load(f)));
-const url = $('#end b'); url.style.fontSize = Math.min(200, 200 * 1360 / url.offsetWidth) + 'px'; // a long URL still fits on one line
+await Promise.all(['500 20px Sans', '700 20px Sans', '600 20px Bodoni'].map(f => document.fonts.load(f)));
+const url = $('#end b'); url.style.fontSize = Math.min(v.art ? 104 : 200, 200 * 1360 / url.offsetWidth) + 'px'; // a long URL still fits on one line
 await Promise.all([...document.images].filter(i => i.src).map(i => i.decode().catch(() => { throw Error('missing image ' + i.src); })));
 
 for (const n of new Set(shots.flatMap(s => [nameAt(s, 0), s.after]).filter(Boolean))) if (!(await fetch(src(n), { method: 'HEAD' })).ok) throw Error(`no capture "${n}.png"`);
@@ -109,7 +115,7 @@ if (con < 4.5) bad.push(`white on ${brand.accent} has contrast ${con.toFixed(1)}
 shots.forEach(s => { if (s.view[2] < W * .374) bad.push(`shot ${s.i + 1}: view is ${Math.round(s.view[2])} px wide, so it is blurred: use ${Math.ceil(W * .375)} or more`); if (s.f && s.at + s.play > s.d + .001) bad.push(`shot ${s.i + 1}: frames end at ${s.at + s.play}s, after the shot (${s.d}s)`); });
 caps.forEach((c, i) => {
   $('#bar').children[0].innerHTML = c.h; const el = $('#bar span'), w = el.offsetWidth, txt = el.textContent, d = (caps[i + 1]?.t ?? total) - c.t, need = .5 + .22 * txt.trim().split(/\s+/).length;
-  if (w > 1360) bad.push(`caption "${txt}" is ${w} px wide, the limit is 1360: use fewer words`);
+  const lim = !v.art ? 1360 : i ? 980 : 1270; if (w > lim) bad.push(`caption "${txt}" is ${w} px wide, the limit is ${lim}: use fewer words`);
   if (i && d < need) bad.push(`caption "${txt}" shows for ${d.toFixed(2)}s and needs ${need.toFixed(2)}s`);
 });
 if (total > (v.max ?? 20)) bad.push(`${total.toFixed(1)}s long, the limit is ${v.max ?? 20}s`);
@@ -118,9 +124,10 @@ const now = ['', ''], put = async (el, i, n) => { if (now[i] === n) return; now[
 window.info = { total, bad, sheet: [0, ...shots.map(s => s.t + s.d - .08), total - .1], starts: shots.map(s => s.t) };
 window.render = async t => {
   const key = [], cov = +(t < COVER), e = +(t >= END);
+  if (v.art) $('#head span').style.opacity = 1 - cov - e;   // the claim needs the width, and the end card holds the URL
   $('#cover').style.opacity = cov; $('#end').style.opacity = e; key.push(cov, e);
   // Caption
-  const c = caps.findLastIndex(x => x.t <= t), f = c ? cl((t - caps[c].t) / .2) : 1, [A, B] = $('#bar').children;
+  const c = caps.findLastIndex(x => x.t <= t), f = c && !v.art ? cl((t - caps[c].t) / .2) : 1, [A, B] = $('#bar').children;
   if (A.dataset.c !== '' + c) { A.dataset.c = c; A.innerHTML = caps[c].h; B.innerHTML = caps[c - 1]?.h ?? ''; }
   A.style.opacity = cl(f * 2 - 1); A.style.transform = `translateY(${(1 - io(f)) * 16}px)`; B.style.opacity = c ? cl(1 - f * 2) : 0; key.push(c, f);
   if (cov === 1 || e === 1) return JSON.stringify(key);

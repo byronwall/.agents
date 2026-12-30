@@ -17,12 +17,14 @@ Do not design a new look for each video. The kit draws all of this:
 
 - 1440 × 1080 (4:3, tall in the feed), 60 fps, no sound. Captions carry the story, because X plays videos muted.
 - **One header on every frame,** cover and end card included: logo, name and URL in a small bar at the top.
-- **One caption bar below it,** in the product's accent color. The caption is the largest text on the frame, so it leads. All text is Schibsted Grotesk, and the caption is medium weight, left-aligned. Byron rejected a serif here. Both bars are at the top because X's controls (seek bar, pause, time, sound) cover the bottom 17% on hover or tap. That is 72 of 425 px on x.com, measured on the Mermaid post, where they hid the captions. The controls have a fixed size, so a narrow player loses more.
+- **One caption bar below it,** in the product's accent color. The caption is the largest text on the frame, so it leads. All text is Schibsted Grotesk, and the caption is medium weight, left-aligned. Byron rejected a serif here, except in the `art` look below. Both bars are at the top because X's controls (seek bar, pause, time, sound) cover the bottom 17% on hover or tap. That is 72 of 425 px on x.com, measured on the Mermaid post, where they hid the captions. The controls have a fixed size, so a narrow player loses more.
 - **Cover (0.6 s).** The claim in the caption bar, and one or two crops of the finished result. It is the first frame, so X uses it as the thumbnail.
 - **Shots.** Real captures of the live product. The camera glides to a new framing in 0.6 s, and each change of state fades in 0.3 s, so a viewer always knows where they are. Only the cover, the end card and a move to a different page are cuts.
 - **End card (2 s).** Logo, a very large URL, and one line that removes the last doubt ("No sign-in").
 
 Change the theme in `kit/stage.html`, for all videos, and only when Byron asks.
+
+**`art: true`** in a shot list is the one other look, for a product whose picture is the point (Pattern studies). One slim paper strip holds the caption in Libre Bodoni and the URL, captions change on the cut, the cover panels fill the frame, and `end: { line, img }` puts the URL over a picture. Capture its pages at 1280 × 836. Limits: 1270 px for the claim and 980 px for a caption. Two reviewers said the standard bars took too much of the frame there.
 
 ## Steps
 
