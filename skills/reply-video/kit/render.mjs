@@ -27,6 +27,8 @@ let code = 0;
 try {
   const first = await open(), info = await first.evaluate('info'), base = path.resolve(file).replace(/\.mjs$/, '');
   console.log(`${info.total.toFixed(1)}s, shots start at ${info.starts.map(x => x.toFixed(1)).join(' ')}`);
+  // `stills` stand in for motion on the sheet and in the review, never in the video.
+  if (!flag) info.planned.forEach(x => info.bad.push(`the motion "${x}" is not captured, only its stills`));
   info.bad.forEach(x => console.error('FIX: ' + x)); code = info.bad.length ? 1 : 0;
   const m = flag !== '--at' && await first.evaluate('motion()'), s1 = x => x.toFixed(1);
   if (m) { if (!(m.first <= 1.05)) console.error(`LOOK: nothing moves until ${m.first?.toFixed(1) ?? 'the end'}s. In the feed it looks like a photo: start with motion, or give shot 1 a slow push with \`from\``); m.still.filter(([a, z]) => z - a > 1.5).forEach(x => console.error(`LOOK: the picture is still from ${x.map(s1).join(' to ')}s`)); }

@@ -124,7 +124,7 @@ caps.forEach((c, i) => {
 if (total > (v.max ?? 20)) bad.push(`${total.toFixed(1)}s long, the limit is ${v.max ?? 20}s`);
 
 const now = ['', ''], put = async (el, i, n) => { if (now[i] === n) return; now[i] = n; el.src = src(n); await el.decode(); };
-window.info = { total, bad, end: END, sheet: [0, total - .1, ...shots.flatMap(s => [s.t + (s.cut || s.click != null && s.click < FADE ? .01 : FADE + .02), s.t + s.d - .08])], starts: shots.map(s => s.t) };
+window.info = { total, bad, planned: shots.filter(s => s.f?.names).map(s => s.frames), end: END, sheet: [0, total - .1, ...shots.flatMap(s => [s.t + (s.cut || s.click != null && s.click < FADE ? .01 : FADE + .02), s.t + s.d - .08])], starts: shots.map(s => s.t) };
 window.render = async t => {
   const key = [], cov = +(t < COVER), e = +(t >= END);
   if (v.art) $('#head span').style.opacity = 1 - cov - e;   // the claim needs the width, and the end card holds the URL
