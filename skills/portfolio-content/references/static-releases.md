@@ -3,6 +3,8 @@
 Use this workflow for games, demos, tools, and other static artifacts hosted on the portfolio.
 Keep source code in its project. Treat the portfolio copy as generated output.
 
+**Small creative tools are the exception.** Their source is in the portfolio repository, in `tools/<name>`, and `pnpm publish:blog` there replaces `public/tools/<name>`. Read `tools/README.md` in that repository first. Work in a branch and a worktree, and put the source, the built files, the card and the post in one PR. Merge a PR that brings in a tool's history with a merge commit, not a squash.
+
 ## Find the release target
 
 1. Inspect source instructions, package scripts, and release documentation. Inspect Git status in both repositories.

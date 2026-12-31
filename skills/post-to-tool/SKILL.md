@@ -83,6 +83,8 @@ Run each row on every item, not on a sample. Report the worst case with a pictur
 
 ## What to build with
 
+Start in `tools/<name>` of `~/Projects/wall-portfolio`, in a worktree, not in a new folder in `~/Projects`. Its `tools/README.md` says how to add and publish a tool. Keep video files and contact sheets out of git.
+
 A static tool: Vite, SolidJS and TypeScript, pnpm, built to one HTML file so that release is one command. `pattern-studies` is the model: its `vite.config.ts` has the one-file build, and `tools/trace/` finds the repeat in a photo, averages it, cuts out each ink and makes the pair sheet. Read those before you write your own. Use `scaffold-solidstart-tsx` only when the tool needs a server.
 
 Use one renderer for the tool, the sheets and the pair, so that a sheet shows what a person gets.
