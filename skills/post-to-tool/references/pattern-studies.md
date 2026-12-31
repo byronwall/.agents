@@ -1,6 +1,6 @@
 # Case: Pattern studies (2026-12-30)
 
-The tool is at https://byroni.us/patterns, and the code is in `~/Projects/pattern-studies`. The full retros are in `~/Projects/planning/tasks/TASK-0314/`: `tool.md`, `video.md` and `review.md`.
+The tool is at https://byroni.us/tools/pattern-studies, and the code is in `~/Projects/wall-portfolio/tools/pattern-studies`. The full retros are in `~/Projects/planning/tasks/TASK-0314/`: `tool.md`, `video.md` and `review.md`.
 
 ## What he asked for, and where the answer already was
 
