@@ -79,7 +79,20 @@ Run each row on every item, not on a sample. Report the worst case with a pictur
 | Copy | Delete each help sentence. Is the control still clear? |
 | Claims | Each date, count and "traced from" agrees with the source sheet |
 | Export | Open each file in a program that reads it, or say that you did not |
+| Events | `node tools/events.mjs <name>`: one page view, one line for each act in the steps, and no line that nobody caused |
 | Speed | A click answers in 100 ms, and no control moves |
+
+## Say what people do
+
+Each tool reports how it is used from its first release, so that the next version is built on facts. The first release of Pattern studies did not, and nobody could say whether a person had saved a file. Build this in step 5, with the views. The rules, the kinds and the names are in `tools/README.md` of the portfolio, under "Say what people do". Follow them, do not invent others.
+
+1. Put `data-tool="<name>"` on the `/ga.js` script tag. Without it, each address change counts as a page view.
+2. Call `track(kind, action, item?)` from `tools/track.ts` in the few places where state changes: the undo step, the function that opens a view, the function that saves a file.
+3. Cover these at least: the touch, each view, more from here, undo and reset, each save by its kind, a copied link, and each failure.
+4. One gesture is one event. Hints, animations, restored links and Back send nothing. Send only names that the tool owns, never what a person typed, loaded or drew.
+5. Write the steps in `tools/<name>/tools/events.mjs` and run the check. It uses the real Analytics script and stops every hit, so it adds no false visits.
+
+A week after the release, read the events and compare them with what you expected (`site-metrics`).
 
 ## What to build with
 
