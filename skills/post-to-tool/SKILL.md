@@ -35,15 +35,15 @@ Open a task first. Load `byron-ui-taste` before step 3.
 
 4. **Prove the look, or the copy.**
    - *Always:* render the best item in three or four looks, as large stills on one sheet, with letters. Check the material: does it read as ice, ink or paper, and not as plastic?
-   - *When the request says faithful, exact or reproduce:* take the hardest typical source to a finished pair, the source beside what the tool draws, at one scale. Trace from the file or fit to it. Do not draw from what you see on a screen. Decide what a **part** is, a thing that a person can name, and group a trace into parts now.
+   - *When the request says faithful, exact or reproduce:* take the hardest typical source to a finished pair, the source beside what the tool draws, at one scale. Trace from the file or fit to it. Do not draw from what you see on a screen. **Before the first trace, and again on the first pair, ask a model that did not build it for the best approach to a one to one match:** [references/copy-review.md](references/copy-review.md). Decide what a **part** is, a thing that a person can name, and group a trace into parts now.
 
-   *Gate:* send Byron the sheet or the pair, and the live address with the touch in it. He likes to play early: the first versions of Pattern studies and Snow Studies ran in about 30 minutes. Then continue, unless his brief has a stop here. For a copy, a fresh subagent also gets the two pictures without labels and cannot name an obvious difference. If the copy cannot pass, say so in the tool and in the post.
+   *Gate:* send Byron the sheet or the pair, and the live address with the touch in it. He likes to play early: the first versions of Pattern studies and Snow Studies ran in about 30 minutes. Then continue, unless his brief has a stop here. For a copy, a fresh subagent also gets the two pictures without labels and cannot name an obvious difference. If the copy cannot pass after the second reader's change, say so in the tool and in the post.
 
 5. **Take one item through every view** on the sheet.
    *Gate:* one script walks every view with a real mouse, at 1440 and at 390 px. Views 1 to 3 need no search: they are the first screen. Each other view is one labeled step away, and the sign for it is on the first screen.
 
 6. **Fill the set.** A first show needs breadth: 48 items worked twice. If his brief gives a count, that count ships. Choose by eye from at least four times as many.
-   *Gate:* a contact sheet, drawn by the tool's own renderer, where no two items look the same at 100 px. Look at each one at its largest size, and several repeats wide if it repeats. A pair sheet for copies, with the known differences by number.
+   *Gate:* a contact sheet, drawn by the tool's own renderer, where no two items look the same at 100 px. Look at each one at its largest size, and several repeats wide if it repeats. A pair sheet for copies, with the known differences by number. No copy is dropped or held back before the [second reader](references/copy-review.md) has looked at it and its change was tried.
 
 7. **Run `10x` on each view by itself,** the small ones too, with type scale and grouping. "The draw one UI needs a 10x. Looks like a child made it." Then run the sweep. Then one stranger pass by Opus and one by Astra, at the same time, each blind to the other, on a desktop size and a phone size. Where they agree, do it.
    *Gate:* every row of [the sweep](#the-sweep) passes.
