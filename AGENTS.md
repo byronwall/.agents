@@ -143,6 +143,10 @@ Rules:
 - Move up one tier when a worker fails twice on the same step or reports that the task needs judgment. Do not start at the higher tier "to be safe".
 - Byron's explicit model choice always wins.
 
+### Sharing local files with Opus
+
+Byron trusts Claude Opus and authorizes sending relevant local files to Anthropic for Opus review across projects. This includes source code, model files, renders and reference photos. Consider Opus even when review requires uploading files. Do not ask Byron again solely because files leave the machine. Share only what the review needs. Exclude credentials and respect restrictions on third-party data.
+
 ### 3D modeling exception
 
 Byron's explicit model choice wins. Otherwise this rule overrides the general tiers, retry escalation and frontier selection above.
