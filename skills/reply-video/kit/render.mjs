@@ -32,6 +32,11 @@ try {
   info.bad.forEach(x => console.error('FIX: ' + x)); code = info.bad.length ? 1 : 0;
   const m = flag !== '--at' && await first.evaluate('motion()'), s1 = x => x.toFixed(1);
   if (m) { if (!(m.first <= 1.05)) console.error(`LOOK: nothing moves until ${m.first?.toFixed(1) ?? 'the end'}s. In the feed it looks like a photo: start with motion, or give shot 1 a slow push with \`from\``); m.still.filter(([a, z]) => z - a > 1.5).forEach(x => console.error(`LOOK: the picture is still from ${x.map(s1).join(' to ')}s`)); }
+  if (m) {
+    console.log(`first touch at ${info.touch === null ? 'never' : s1(info.touch) + 's'}, payoff complete at ${info.payoff === null ? 'unknown: put payoff: true on its shot' : s1(info.payoff) + 's'}`);
+    if (!(info.touch !== null && info.touch <= 1.8)) console.error('LOOK: nobody touches the product in the first 1.8s. More than half of the viewers leave before 5s: open with the hand on the thing');
+    if (info.payoff > 5.5) console.error(`LOOK: the payoff is complete at ${s1(info.payoff)}s. Most viewers have left: aim for 5s`);
+  }
   const name = i => path.join(tmp, String(i).padStart(5, '0') + '.png');
   if (flag === '--review') {
     const out = path.join(cap, 'review'), stamp = v => first.evaluate(v => { const e = document.querySelector('#stamp'); e.style.display = v ? 'block' : 'none'; e.textContent = v; }, v);

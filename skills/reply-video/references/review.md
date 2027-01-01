@@ -35,7 +35,12 @@ Do not invent praise or statistics.
 <the quoted post: who, what it shows, the screenshot>
 
 ## The goals, in his words
-<2 to 4 exact quotes from Byron>
+"I want the video to be immediately compelling for someone to think 'this is an amazing tool, let me click and explore'. I want them to like and repost my tweet immediately."
+<1 to 3 more exact quotes from Byron, about this video>
+
+## The viewer
+On a phone, does not follow him, sound off. On the last video of this kind, 55% left before 4.8 s.
+The video uses the tool's default look on purpose.
 
 ## Settled: do not reopen
 <each thing Byron asked for or decided, in his words>
@@ -55,8 +60,9 @@ real tool. <The look of THIS cut>: say so if it hurts this video, and what you w
 
 ## Answer, in this order, in under 700 words
 1. Verdict: would a <reader of the quoted post> who has never heard of him stop, watch to the
-   end, and click? Scores from 1 to 10 for: first second, aesthetics, design and typography,
-   flow and pace, <love for the subject>, clarity of the tool, reason to click.
+   end, and click? Scores from 1 to 10 for: first second, first 5 seconds, aesthetics, design and
+   typography, flow and pace, <love for the subject>, clarity of the tool, reason to repost, reason to click.
+   Then: what does a viewer know if they leave at 5.0 s?
 2. The three largest problems, each with the time it happens and what a viewer thinks at that point.
 3. What works and must stay.
 4. The recut you would post: a table of shots with seconds, what is on screen, the motion, and

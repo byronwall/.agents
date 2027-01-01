@@ -27,5 +27,9 @@ Byron's plain phrase, the term, and what to build when he uses the term. Use the
 | "small blobs with width showing they're used in many areas" | Fan-in | Size a shared module by how many parts use it. |
 | "start with constraints, not arbitrary labels" | Controlled vocabulary | Start with a fixed list of a few labels. Open it later. |
 | "show what happens to each order before and after" | Unit chart with small multiples | Draw one mark per order. Keep the scale and positions fixed across the three states. |
+| "show ALL of them, not one with a slider" | Small multiples; ladder of abstraction | Draw every value in a labeled row or grid, at one scale. He named Bret Victor for this. |
+| "I want it to hesitate before it goes all the way out" | Detent | The zoom stops at the whole item. A pause and a second push leaves it. |
+| "vary from here" | Branching variations | Keep the base, show 3 or 4 results that differ after that point, and let each one be the next base. |
+| "make it look perfect, but the same shape" | Render style, not geometry | A look setting changes shading and line only. Prove the outline with a pixel count. |
 | "captions are not occluded by the controls" | Safe area | Keep text and the subject out of the zone that the player's or the phone's own controls cover. Measure that zone on the real player. |
 | "a common header on all frames, the caption leads" | Masthead and headline | A small fixed masthead (logo, name, URL) with one much larger headline below it. |

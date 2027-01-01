@@ -103,6 +103,17 @@ Byron likes dense hover cards on entity links (a company, person, project, or ta
 - Render it in a portal with fixed position, so a scrolling pane cannot clip it. Flip it above the trigger when there is no room below. Keep it about 400–450px wide.
 - Read from data the page already has (the shared index). Do not fetch on hover when the data can come with the list.
 
+## Choices that change a picture
+
+From the three creative tools (Dec 2026). They hold for any control whose effect is visual: a style, a theme, a layout, a chart type, a setting of a model.
+
+- **The option is a picture of its result,** made from the current item by the real renderer, with the name as a small label. "It says 'fern' but I don't know what that is." It is clear at rest, and clearer on hover.
+- **Show every value at once,** in a row or a grid with two axes, in place of a slider and one result. "We are showing 1. We should show ALL and label them." Put a plain word and an arrow on each axis, and time goes to the right. Do not draw the current state again: a line marks "now".
+- **Keep all the choices on one side of the work.** Split around it, they do not read as one scale.
+- **Explanation does not lie on the work.** "I think we don't want to mix explaining with art." Give it its own page or panel.
+- **A look setting never changes the content,** and a mode changes only when he changes it.
+- When you ask Byron about a look, do the same for him: three or four lettered stills on one sheet, before you build.
+
 ## Hierarchy and placement
 
 - The most useful content goes at the top. Completed and deferred items are hidden by default behind a toggle and rendered below the active work when shown.
