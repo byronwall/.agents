@@ -145,7 +145,7 @@ One PR in the portfolio repository holds the tool, its card and its post (`portf
 
 - The address is short: `byroni.us/<word>`.
 - **The first visit, the link picture and the video show the same item in the same default look.** One item, large, reads at phone size.
-- Each finished act and each save sends one event, by the guide in `tools/README.md`. A change to the address is not a page view. (On 2026-12-31 this guide was still in the `tool-events` worktree, TASK-0321.)
+- The events check passes. See [Say what people do](#say-what-people-do).
 - The page links to its article and to the sibling tools. The goal is that people find the rest of Byron's work.
 - Test every claim of the post in the release build, and make step 6's sheet again from it. State the limits.
 - The article tells how it was made, in the order that it happened, with real pictures from along the way, the failures included. So **save a picture at each stage.** A separate session can write it while you make the video. It goes live before the reply on X, because the reply links to it.
