@@ -51,7 +51,7 @@ Do not start a step before the gate of the last one passes.
    *Gate:* no `FIX:` line. Each `LOOK:` line is corrected, or you can say why it stays.
 7. **Check the render.** Run pass B of the review with one fresh reader. Stop after it.
    *Gate:* the must-fix list is empty.
-8. **Write the post, the reply and the page title together** with `write-byron-voice` (`references/x-posts.md`). Names and numbers agree in all three and in the video. The post ends with the link to the page where a reader can do the same thing now, not the home page.
+8. **Write the post, the reply and the page title together** with `write-byron-voice` (`references/x-posts.md`). The reply goes under the original post that Byron quoted, never under his own post. It carries something that gets noticed there: a picture that fits their subject, and a link to the blog article, or to the exact page when there is no article. Names and numbers agree in all three and in the video. The post ends with the link to the page where a reader can do the same thing now, not the home page.
 9. **Hand it over.** See the last section.
 
 Put the work in the task folder: `story.md`, `capture.mjs`, `video.mjs`, the input, the MP4 and the cover. Captures go to `~/Projects/planning/tmp/tasks/TASK-NNNN/<run>/`. Delete them after Byron posts; the script makes them again.

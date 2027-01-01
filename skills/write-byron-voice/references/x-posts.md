@@ -39,6 +39,10 @@ The blog rule "open with the ordinary context" does not apply here. An X post op
 - Before you post, check that the blog page is live, its share image loads, and its card type is `summary_large_image`.
 - A quote post shows the quoted post and not the image card. Keep the blog link there too.
 
+## The reply that goes with a quote post
+
+The reply goes under the original post that Byron quoted, never under his own post. It carries something that gets noticed there: a picture that fits their subject, and a link to the blog article, or to the exact page when there is no article. Byron chose this on 2026-12-31.
+
 ## Three modes
 
 1. **Deadpan and minimal (default).** Say what you ran or built, give the exact numbers or outcome, land one plain takeaway, and stop.
