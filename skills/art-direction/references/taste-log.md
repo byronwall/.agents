@@ -28,3 +28,11 @@ When a reaction comes up in two runs, move it into `byron-ui-taste` as a rule, a
 - One strip for the key and its picker, near the top: "Right now we have two controls on opposite sides of the screen." Users may pick the value behind the dots, but not the dot form.
 - The key stays on one line when space is short; the dots part of the key gives way first (#1084).
 - "How to see live? What is URL." Always give the live URL.
+
+## Ornament Studies, recorded walkthrough (2027-01-01)
+
+- Controls at the right edge that opened sheets on the left: "That's just crazy." Rule: a control sits beside what it opens, and all settings share one column.
+- A new plate printed itself on each click: "cute once, but then they're just a nuisance". Rule: a click shows the result at once; motion belongs to a gesture that the person makes.
+- Words with underlines as buttons: "I can't tell what are controls, specifically which ones are buttons and which ones are toggles." Rule: a button has a box, a setting that stays has a check box, even in an art style.
+- Hairline engraving: real plates have "legitimately sharp lines. Whereas all of our stuff is super fine." Rule: cut lines are tapered wedges, thick at the rib, out to the edge, with a heavier dark outline.
+- A full old page beside one of ours: "we should zoom in on the one we're matching and not show the others". Rule: compare one design with one design, and drop a pair that does not match.
